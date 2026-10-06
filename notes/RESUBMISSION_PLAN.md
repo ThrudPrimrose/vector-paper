@@ -69,7 +69,7 @@ SoftHier (one retargetability paragraph at most), the "scientists resist restric
 Arms per kernel: (a) upstream source, each compiler; (b) best of (a); (c) DaCe default output; (d) Vectra
 knobs only on DaCe output; (e) Vectra knobs + rewrites; (f) agent alone from numpy; (g) agent starting from
 Vectra-best C++ with the candidate report. (c) vs (d)/(e) shows Vectra improving DaCe's own output. Metrics: speedup over (b) with paired geomean and bootstrap
-CI, win/tie/loss counts, vectorized loops from remarks, search cost in compile+run seconds, and for (e)/(f)
+CI, win/tie/loss counts, vectorized loops from remarks, search cost in compile+run seconds, and for (f)/(g)
 tokens, dollars and failed submissions. Platforms: Xeon (AVX-512), EPYC (AVX2), Grace (NEON/SVE2). GCC, LLVM,
 oneAPI, NVHPC where present.
 
@@ -103,7 +103,7 @@ with the HPCAgent-Bench paper.
 |---|---|
 | 1-2 | knob axis wired into stage 6; clean baselines (a)/(b) on LLR + CloudSC; one platform first |
 | 2-4 | full sweep three platforms; remarks table; held-out slice |
-| 3-5 | agent arms (e)/(f) on LLR40 |
+| 3-5 | agent arms (f)/(g) on LLR40 |
 | 5-7 | rewrite in ICS format; every listing compiled from source; contribution-vs-DaCe table; related work |
 | 7-8 | cold read by a coauthor hunting D-style errors; anonymize artifact |
 
