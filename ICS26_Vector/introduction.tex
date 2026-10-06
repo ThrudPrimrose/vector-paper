@@ -1,0 +1,63 @@
+\section{Introduction}
+
+
+
+\begin{figure}[!h]
+\captionsetup{belowskip=0em}
+\centering
+
+\begin{subfigure}{\linewidth}
+\centering
+\includegraphics[width=\linewidth, trim=0 10mm 0 0, clip]{figures/vectorizer_workflow_two.pdf}
+\vspace{-4.5em}
+\caption{Our framework applies semantics-preserving transformations, generates candidate variants, profiles vectorization performance, and selects the best-performing candidate-compiler pairing.}
+\label{fig:vec-framework-stage2}
+\end{subfigure}
+
+% \vspace{-0.4em}
+
+\begin{subfigure}{\linewidth}
+\centering
+\includegraphics[width=\linewidth, trim=0 3mm 0 0, clip]{figures/compiler_speedup_min_cpp_dace_normalized.pdf}
+\caption{Our approach consistently reduces cross-compiler performance variability on the TSVC vector benchmarks and real-world workloads.}
+\label{fig:vec-framework-stage1}
+\end{subfigure}
+
+% \vspace{-0.4em}
+
+\begin{comment}
+\vspace{-0.4em}
+
+\begin{subfigure}{\linewidth}
+\centering
+\includegraphics[width=\linewidth, trim=0 7mm 0 0, clip]{figures/s441_v1_barplot_by_compiler_size_34373632.pdf}
+\caption{Our framework improves the performance by up to \(4.76\times\) and eliminates performance variability across compilers, bringing the generated code to parity.}
+\label{fig:vec-framework-stage3}
+\end{subfigure}
+\end{comment}
+\vspace{-1.5em}
+\end{figure}
+
+
+Modern high-performance processors rely heavily on SIMD execution units to achieve high throughput, yet effectively exploiting these units in practice remains challenging due to architectural diversity, non-uniform compiler support, and the fragility of auto-vectorization pipelines. Although developers can hand-tune kernels using intrinsics or inline assembly, such approaches are error-prone, labor-intensive, and inherently non-portable across ISAs with different vector lengths, predication models, and memory-access capabilities, motivating robust automatic vectorization as the preferred path toward portable performance.
+
+
+Automatic vectorization enables a single high-level program to efficiently target multiple hardware architectures. Despite substantial progress in compiler research, modern compilers must balance generality, providing reasonable performance across a wide range of programs and edge cases, with conservative correctness guarantees, which can limit the effectiveness of auto-vectorization for code patterns involving complex control flow, irregular memory access, data-dependent indexing, or subtle loop-carried dependences. Prior empirical studies and practical experience show that semantically equivalent code variants can yield markedly different performance across compilers and optimization pipelines\cite{autovec-survey}, as minor syntactic differences, such as loop ordering and inlining choices, often influence vectorization decisions. Compounding this challenge, production compilers emphasize different optimization heuristics and cost models, resulting in divergent vectorization behavior across code patterns, target platforms, and toolchains, as documented in prior surveys~\cite{autovec-survey, maleki2011tsvc}. Consequently, different compilers frequently make inconsistent optimization choices, and no single compiler reliably delivers optimal performance across all benchmarks or architectures. Together, these observations reflect the inherent sensitivity of heuristic-driven optimization and the practical limits of static program analysis. Moreover, the absence of compiler-aided metadata, such as alignment annotations, loop bounds, or \texttt{restrict} qualifiers, can further constrain vectorization opportunities and amplify performance divergence across toolchains~\cite{siso2019evaluating}. Motivated by these challenges, we present an approach that selectively reintroduces high-level semantic cues where appropriate and evaluates multiple semantically equivalent program variants to identify the best-performing candidate for a given compiler and target. By enabling structured, introspective communication between source-level transformations and the compiler backend, our method complements existing compiler analyses and helps reduce performance variability while improving vectorization effectiveness across compilers.
+
+We explored semantically equivalent program representations by exploring a rich space of program variants transformed by source-level transformations. Our framework generates multiple candidate representations of the input program, compiles each candidate with various compilers, and automatically selects the best-performing compiler–representation pair.
+
+The framework is implemented on top of the DaCe~\cite{dace} framework and uses its Stateful DataFlow multiGraph (SDFG) intermediate representation. This data-centric IR simplifies the implementation of analyses such as loop-carried dependency detection, symbolic access range reasoning, and identification of overlapping memory regions. Written entirely in Python, the transformation infrastructure provides a lower barrier to experimentation than traditional compiler frameworks and enables rapid development and testing of new rewrite strategies. In addition to compiler-driven lowering, we also support direct emission of vector intrinsics for AVX2, AVX-512, ARM NEON, ARM SVE2, and RISC-V RVV targets. This enables more precise control over emitted instructions and facilitates rapid retargeting for new architectures, such as SoftHier~\cite{softhier}. This dual approach allows us to use compilers when profitable while falling back to intrinsic-level generation when necessary.
+
+The goal of the framework is to reduce the substantial manual effort typically required to write code amenable to auto-vectorization. By automating transformations such as control-flow restructuring, tiling, scalarization, predication, loop scheduling, and reordering of memory accesses, we enable developers to focus on algorithm design while delegating low-level performance engineering to a transformation engine. To support these goals, the framework provides the following key capabilities:
+\begin{itemize}
+    \item \textbf{Semantics-Preserving Program Transformations:} 
+    Our framework generates diverse code variants using a broad suite of transformations, including loop tiling and unrolling, branch flattening, conditional motion, access-pattern normalization and scalarization, compiler-aided buffering, and explicit memory-movement generation.
+    \item \textbf{ISA-Aware Lowering and Intrinsics:} 
+    Supports both compiler-driven vectorization and explicit intrinsic generation across multiple vector ISAs.
+    \item \textbf{Microbenchmark-Informed Compiler Selection:} 
+    Uses fine-grained measurements of vector features, such as masking, gather, and scatter, to guide compiler and variant selection.
+    \item \textbf{Configurable Vectorization Guidance:} 
+    Exposes a transparent interface for supplying vectorization rules and cost hints, enabling explicit control over transformation and vectorization decisions.
+\end{itemize}
+
+Finally, we present empirical insights from an extensive evaluation across multiple compilers and hardware platforms. We first evaluate our approach on the TSVC~\cite{tsvc2github, callahan1988tsvc} benchmarks and demonstrate the impact of the implemented code transformations across a range of vectorization patterns, thereby better understanding their interaction with compiler heuristics. We then demonstrate the performance improvements obtained on real-world workloads using multiple loop nests extracted from CloudSC, a cloud microphysics scheme developed initially within the European Centre for Medium-Range Weather Forecasts’ Integrated Forecasting System (IFS) and made available as a standalone mini-app for research and benchmarking purposes.

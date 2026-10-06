@@ -1,0 +1,334 @@
+\section{Implementation}
+This section describes the implementation of our approach, which integrates semantics-preserving code transformations with microarchitectural characterization to generate SIMD-optimized program variants. The implementation consists of the following major components: (i) a code-transformation pipeline that rewrites programs to eliminate structural barriers to vectorization, (ii) a vector ISA feature microbenchmark suite that quantifies compiler performance across vector ISA features such as masked execution and unstructured accesses, (iii) arithmetic instruction characterization that measures performance and accuracy trade-offs for transcendental operations, (iv) the pipeline that runs and evaluates programs. Each transformation in our pipeline is designed to address a specific and recurring failure mode in compiler auto-vectorization, where compilers miss semantically valid vectorization opportunities due to brittle pattern matching, conservative analysis, or limited visibility into program structure. We first describe the transformation pipeline, then discuss the microbenchmarking and arithmetic-analysis layers that inform backend lowering decisions.
+
+Our framework assumes that input programs obey strict aliasing rules and do not produce subnormal values or floating-point exceptions. These assumptions allow us to reason soundly about memory independence and to reorder floating-point operations without violating program semantics. Accordingly, all generated program variants and microbenchmarks are compiled with flags that enforce strict aliasing semantics (e.g., \texttt{-fstrict-aliasing}) and explicitly communicate our floating-point assumptions to the compiler through appropriate compiler options (e.g., \texttt{-fno-math-errno}), enabling consistent optimization decisions across variants and ensuring fair and comparable vectorization behavior.
+
+\subsection{Code Transformations}
+Our code-transformation pipeline systematically eliminates impediments to compiler auto-vectorization through semantics-preserving rewrites that normalize control flow, restructure memory access patterns, and expose vectorizable parallelism better to the underlying compiler.
+
+\subsubsection{Control-Flow Normalization and Predication}
+
+Control-flow constructs such as nested \texttt{if}-statements, early exits, and partial writes frequently inhibit auto-vectorization. This transformation rewrites control flow into explicit, vector-friendly predicate expressions, exposing per-lane conditional semantics in a form that compilers and vector ISAs can reliably exploit. Our pipeline rewrites these constructs into predicate forms expressed in terms of arithmetic operations. A typical case is a conditional branch in which both paths write to the same memory location, as shown in Figure~\ref{fig:branchdependentwritecode}, which can be directly converted into an arithmetic expression controlled by a lane-wise predicate.
+
+\begin{figure}[!h]
+\centering
+\begin{subfigure}{\linewidth}
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# Original
+for i in range(N):
+    if B[i] > C[i]:
+        A[i] = B[i] * alpha
+    else:
+        A[i] = C[i] * beta
+\end{minted}
+\caption{SIMT-style branch-dependent assignment.}
+\vspace{1em}
+\end{subfigure}
+\begin{subfigure}{\linewidth}
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# Transformed
+for i in range(N):
+    fcond = 1.0 if cond(i) else 0.0
+    A[i] = (B[i] * alpha) * fcond + (C[i] * beta) * (1.0 - fcond)
+\end{minted}
+\caption{Branch-flattened assignment using arithmetic predication.}
+\end{subfigure}
+\vspace{-1.5em}
+\caption{Control-flow normalization via predicate-based flattening.}
+\label{fig:branchdependentwritecode}
+\end{figure}
+
+We eliminate single-branch assignments by injecting identity writes, whereas branches with disjoint write sets are handled via branch splitting and independent predicate generation. Arithmetic predication, implemented through multiplication with zero–one mask vectors, is used by default to ensure portability across ISAs that lack dedicated hardware mask registers; when available, hardware masking can be introduced during ISA-specific lowering.
+
+\begin{comment}
+Early-exit control flow, such as \texttt{break} statements, is handled by decoupling the loop-exit condition from the computation and generating independent predicates for termination and expression evaluation, thereby enabling correct and vectorizable execution.  
+\end{comment}
+
+
+\subsubsection{Floating-Point Safety During Branch Elimination}
+
+Flattening control flow may require evaluating previously guarded floating-point operations, potentially introducing exceptions such as division by zero, that may propagate throughout the program~\cite{ieee754}. This transformation preserves the original program’s floating-point safety guarantees by restructuring potentially unsafe expressions into exception-free forms, enabling aggressive predication without altering numerical correctness. It applies value clamping to the smallest normal floating-point value, ensuring exception-free execution on ISAs that lack masked floating-point operations, as shown in Figure~\ref{fig:div-0}. 
+
+\begin{figure}[!h]
+\centering
+\begin{subfigure}{\linewidth}
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# Original: condition guarantees no division by zero
+if A[i] > 0.0:
+    B[i] = B[i] / A[i]
+else:
+    B[i] = 0.0
+\end{minted}
+\caption{Conditional guarding a potentially unsafe division.}
+\end{subfigure}
+\vspace{0em}
+\begin{subfigure}{\linewidth}
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# FP-exception avoiding rewrite
+float_min = 1.17549435e-308
+fcond = 1.0 if cond(i) else 0.0
+B[i] = (B[i] / max(abs(A[i]), float_min)) * fcond
+\end{minted}
+\caption{Safe predication using minimum normal float.}
+\end{subfigure}
+\begin{subfigure}{0.95\linewidth}
+\centering
+\includegraphics[width=\linewidth, trim=0 4mm 0 0, clip]{figures/p2.pdf}
+\caption{Our framework improves performance by finding vectorization opportunities that compilers otherwise miss.}
+\label{fig:vec-epyc-div-0}
+\end{subfigure}
+\vspace{-0.5em}
+\caption{Floating-point safety transformation during branch elimination.}
+\label{fig:div-0}
+\vspace{-0.5em}
+\end{figure}
+
+
+When the mask is one, the \texttt{max} operation evaluates to \texttt{A[i]}, since it exceeds the minimal representable floating-point value. Using \texttt{max} avoids floating-point exceptions and \texttt{NaN} propagation, while multiplication by zero prevents any intermediate error from propagating. This transformation preserves program semantics, assuming no subnormal values are introduced.
+
+% \subsubsection{Loop-Local Memory Reduction}
+% Reducing memory traffic is essential for efficient execution on any modern hardware, especially for memory-bound programs. Our framework repeatedly accesses global memory values into loop-local temporaries or compact circular buffers unless the arrays are accessed elsewhere. This reduces the program's memory footprint. The circular buffer operations are mapped to vector-shift instructions as seen in Figure~\ref{fig:llmr}.
+
+% \begin{figure}[!h]
+% \centering
+
+% \begin{subfigure}{\linewidth}
+% \centering
+% \begin{minted}[
+%   linenos,
+%   tabsize=2,
+%   breaklines,
+%   xleftmargin=1.25em,
+%   numbersep=6pt
+% ]{python}
+% # Original loop with direct global-memory accesses
+% for i in range(2, N):
+%     v[i] = a[i - 1] + a[i - 2]
+%     a[i] = b[i] * 2
+% \end{minted}
+% \caption{Original loop with repeated global accesses.}
+% \end{subfigure}
+
+% \begin{subfigure}{\linewidth}
+% \centering
+% \begin{minted}[
+%   linenos,
+%   tabsize=2,
+%   breaklines,
+%   xleftmargin=1.25em,
+%   numbersep=6pt
+% ]{python}
+% # Use a buffer to avoid repeated global reads
+% for i in range(2, N):
+%     v[i] = aBuf[(i - 1) % 3] + aBuf[(i - 2) % 3]
+%     aBuf[i % 3] = b[i] * 2
+% \end{minted}
+% \caption{Circular-buffer formulation that reduces global accesses.}
+% \end{subfigure}
+
+% \vspace{1em}
+
+% \begin{subfigure}{\linewidth}
+% \centering
+% \begin{minted}[
+%   linenos,
+%   tabsize=2,
+%   breaklines,
+%   xleftmargin=1.25em,
+%   numbersep=6pt
+% ]{python}
+% # Replace modulo addressing with window rotation
+% for i in range(2, N):
+%     v[i] = aBuf[0] + aBuf[1]
+%     aBuf[2] = b[i] * 2
+%     shift_left(aBuf, 1)
+% \end{minted}
+% \caption{Modulo removal via sliding-window rotation.}
+% \end{subfigure}
+
+% \vspace{1em}
+
+% \begin{subfigure}{\linewidth}
+% \centering
+% \begin{minted}[
+%   linenos,
+%   tabsize=2,
+%   breaklines,
+%   xleftmargin=1.25em,
+%   numbersep=6pt
+% ]{python}
+% # Vectorized window operating on VLEN elements
+% for i in range(2, N, VLEN):
+%     v[i:i+VLEN]    = aBuf[0:VLEN] + aBuf[1:VLEN+1]
+%     aBuf[2:VLEN+2] = b[i:i+VLEN] * 2
+%     shift_left(aBuf, 1)
+% \end{minted}
+% \caption{Vectorized sliding-window update.}
+% \end{subfigure}
+% \caption{Vectorization of modulo-indexed loops via windowed buffer updates.}
+% \vspace{-1em}
+% \label{fig:llmr}
+% \end{figure}
+
+
+\subsubsection{Control-Flow Movement Across Loop Nests}
+When conditionals remain invariant across inner-loop iterations, the pipeline can hoist them or sink them to the appropriate loop level to enlarge uniformly vectorizable regions. This transformation tries to maximize regions of uniform control flow, increasing the size of vectorizable loop bodies and improving the effectiveness of subsequent vectorization passes.
+
+\begin{comment}
+\begin{figure}[!h]
+\centering
+\begin{subfigure}{0.95\linewidth}
+\centering
+\begin{minted}[linenos,tabsize=2,breaklines]{python}
+for i in range(N):
+    for j in range(M):
+        if cond(i):
+            for k in range(L):
+                A[i,j,k] = f1(A[i,j,k])
+        else:
+            for k in range(L):
+                A[i,j,k] = f2(A[i,j,k])
+\end{minted}
+\caption{Original nest with mid-level conditional.}
+\end{subfigure}
+\vspace{0.6em}
+\begin{subfigure}{0.95\linewidth}
+\centering
+\begin{minted}[linenos,tabsize=2,breaklines]{python}
+for i in range(N):
+    if cond(i):
+        for j in range(M):
+            for k in range(L):
+                A[i,j,k] = f1(A[i,j,k])
+    else:
+        for j in range(M):
+            for k in range(L):
+                A[i,j,k] = f2(A[i,j,k])
+\end{minted}
+\caption{Hoisting the loop-invariant condition.}
+\end{subfigure}
+\caption{Control-flow restructuring across nested loops.}
+\end{figure}
+\end{comment}
+
+\subsubsection{Address-Generation Restructuring }
+This transformation makes lane-wise address computation explicit by isolating index generation and restructuring memory accesses into gather- or stride-based vector operations, enabling SIMD execution even when compilers cannot infer access patterns from scalar code. Indirect memory accesses, such as \texttt{A[i + B[i]]}, may prevent vectorization when compilers lack complete visibility into address-generation expressions, for example, when these computations reside in non-inlined functions. By operating at the SDFG IR level with a global view of all array accesses and symbolic analysis capability of all access sets, our pipeline can precisely analyze address-generation semantics, construct explicit lane-wise index vectors, and isolate irregular accesses into ISA-aware indexed gather operations. This restructuring exposes the remaining computation as a uniform vectorizable kernel, enabling SIMD execution even when traditional auto-vectorizers reject the vectorization of the loop due to opaque address-generation logic. Figure~\ref{fig:indirect-access} shows the before-and-after transformation from an opaque scalar address computation to explicit lane-wise index construction and gather-based vector access.
+
+
+\begin{figure}[!htbp]
+\centering
+\vspace{-0.5em}
+\begin{subfigure}{\linewidth}
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# Uninlined Function
+def f1(i):
+    D[i] = A[i + B[i]] * C[i]
+    F[i] = E[i] * D[i]
+    # ...Further Expressions
+
+for i in range(N):
+    f1(i)
+\end{minted}
+\caption{Vectorization-unfriendly pattern with data-dependent indexing inside a function}
+\end{subfigure}
+\begin{subfigure}{\linewidth}
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+for i in range(0, N, VLEN):
+    idx_vec      = i + B[i:i+VLEN]
+    ABuf[0:VLEN] = pack_load(A, idx_vec)
+    D[i:i+VLEN]  = ABuf[0:VLEN] * C[i:i+VLEN]
+    F[i:i+VLEN]  = E[i:i+VLEN] * D[i:i+VLEN]
+    # ...Further Expressions
+\end{minted}
+\caption{Vector-friendly restructuring with explicit gather.}
+\end{subfigure}
+\begin{subfigure}{0.95\linewidth}
+\centering
+\includegraphics[width=\linewidth, trim=0 4mm 0 0, clip]{figures/p1.pdf}
+\caption{Our framework improves performance by reshaping indirect memory accesses to expose vectorization opportunities, benefiting some compilers hugely while complicating analysis in others and resulting in minor performance degradation.}
+\label{fig:indirect}
+\end{subfigure}
+\vspace{-0.5em}
+\caption{Indirect-access rewrite transformation}
+\label{fig:indirect-access}
+\end{figure}
+
+Collectively, these transformations convert semantically vectorizable but syntactically hostile code into representations that expose parallel structure explicitly, allowing compilers to apply SIMD optimizations that would otherwise be missed.
+
+\subsection{Vector ISA Feature Microbenchmarks}
+
+To guide lowering decisions and characterize architectural capabilities, we implement a suite of microbenchmarks that measure fundamental vector-ISA features, including throughput of indexed gather, indexed scatter, strided gather, and strided scatter operations. These measurements quantify the performance characteristics of the operations generated by our transformation pipeline. The benchmarks are executed using both compiler intrinsics and scalar code auto-vectorized by the compiler. For ISAs with scalable vectors, such as RVV and SVE, the suite measures performance across varying vector lengths and compares it against fixed-length SIMD instructions on the same hardware, if available. The resulting measurements are incorporated into lowering heuristics that determine whether to emit intrinsics or scalar fallback code.
+
+\subsection{Arithmetic Instruction Characterization}
+
+Many scientific applications, such as CloudSC, rely heavily on transcendental functions such as
+\texttt{exp}, \texttt{log}, and \texttt{pow}. To support rigorous performance
+and accuracy evaluation, we integrate several widely used vector math libraries
+into our benchmarking framework:
+\texttt{libmvec}\cite{glibc-libmvec},
+\texttt{SLEEF}\cite{sleef},
+AMD’s \texttt{AOCL}\cite{amd-libm},
+\texttt{ArmPL}\cite{armpl},
+and Intel \texttt{SVML}\cite{svml}.
+Our evaluation infrastructure allows selecting any of these libraries or the C++ standard library as the reference baseline for numerical
+error analysis. Implementations that exceed a configurable error threshold are
+automatically excluded. We focus on the \texttt{exp}, \texttt{log}, and
+\texttt{pow} routines in both single- and double-precision formats as they appear in the CloudSC loop nests.
+
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[
+        width=0.9\linewidth,
+        trim=0 0.1cm 0 0,
+        clip
+    ]{figures/configs_name_v2.pdf}
+    \label{fig:efficiency}
+    \vspace{-0.25em}
+    \caption{Roofline efficiency across dynamic vector lengths and hardware configurations on SoftHier, with each configuration denoted as \texttt{C<id>}. The reported values correspond to the achieved fraction of the roofline performance bound. \texttt{VLEN} denotes the dynamically selected vector length for the run. Individual configurations are visualized in Figure~\ref{fig:softhier-heatmap}.}
+    \label{fig:vector-efficiency}
+\end{figure*}
+
+\begin{comment}
+\subsection{Loop Nest Analysis and Predictive Selection}
+
+Because no single compiler consistently outperforms others across vectorization patterns and architectures, static selection is unreliable. Our framework therefore treats both program variants and compilers as part of the optimization space, selecting the best combination based on measured performance. We introduce a configurable cost-model interface that integrates explicit vectorization rules and operation costs with structural loop-nest analysis and empirical microarchitectural characterization. For each loop nest, the framework enumerates semantically equivalent program variants generated by semantics-preserving transformations and estimates their execution cost across compiler and vector-library configurations. The costs of arithmetic instructions and memory-access behavior are obtained through microbenchmarks, executed once per target architecture. These benchmarks cover mixed scalar–vector and vector-vector instructions, including transcendental functions, as well as unit-stride, strided, gather, scatter, and masked memory accesses. All benchmarks are evaluated across a range of vector lengths to capture sensitivity to dynamic vector width. When targeting architectures that expose only fixed-width SIMD instructions, the framework emits corresponding fixed-width vector code executed in a loop.
+\end{comment}

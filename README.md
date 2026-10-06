@@ -1,0 +1,27 @@
+# vector-paper
+
+Vectra paper sources. `ICS26_Vector/` is the ICS'26 submission (rejected, 4 rejects). `notes/` holds the
+review summary and the resubmission plan.
+
+| Path | What |
+|---|---|
+| [ICS26_Vector/](ICS26_Vector/) | ICS'26 LaTeX, `make` builds `main.pdf` |
+| [notes/ICS26_REVIEWS.md](notes/ICS26_REVIEWS.md) | Reviews A-D, rebuttal, post-rebuttal verdict, status of each concern |
+| [notes/RESUBMISSION_PLAN.md](notes/RESUBMISSION_PLAN.md) | Assessment, new positioning, venue, experiments, cuts, timeline |
+
+## Related repositories
+
+| Repo | Visibility | Role |
+|---|---|---|
+| [ThrudPrimrose/vector-paper](https://github.com/ThrudPrimrose/vector-paper) | private | this repo |
+| [ThrudPrimrose/VectraArtifacts](https://github.com/ThrudPrimrose/VectraArtifacts) | public | ICS'26 artifact: TSVC-2 grid, `tsvc_2_5`, CloudSC loop nests |
+| [spcl/NestForge](https://github.com/spcl/NestForge) | public | agentic harness; stage 6 (variants) is Vectra's search, stage 7 is compiler-remark feedback |
+| [spcl/HPCAgent-Bench](https://github.com/spcl/HPCAgent-Bench) | public | LLR track (251 kernels: 151 TSVC-2 with upstream `restrict` + 100 extensions), LLR40 focus roster, CloudSC kernels, paired-arm statistics |
+| [spcl/dace](https://github.com/spcl/dace) `extended` | public | canonicalize + vectorize passes, CPU codegen knobs (`compiler.cpu.codegen_params`) |
+| [ThrudPrimrose/mpr-paper](https://github.com/ThrudPrimrose/mpr-paper) | private | MPR / CPF paper (separate thread) |
+| [ThrudPrimrose/ICLR26Reproducibility](https://github.com/ThrudPrimrose/ICLR26Reproducibility) | - | LLR40 agent-run data and figure scripts |
+
+## Review documents (Google Docs, private)
+
+- [ICS'26 reviews, rebuttal, post-rebuttal](https://docs.google.com/document/d/1zCLjK5GxzEU9DHcbMKxm67mMYrCH7zgawjueOIf79VY/edit?usp=sharing)
+- [Consolidated report V2: Vectra / canonicalization / MPR](https://docs.google.com/document/d/1LJbNByY1py-dgurNkjRCf8SmrBNTunyvQL0ba6rc3cQ/edit?usp=sharing)
