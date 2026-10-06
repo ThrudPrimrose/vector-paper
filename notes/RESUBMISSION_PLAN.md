@@ -36,6 +36,23 @@ Working title: *Vectra: Representation Search for Auto-Vectorization, as a Deter
    handles the representation details agents waste turns on. Distinct from VecTrans and LLM-Vectorizer (the model
    writes the rewrite) and from Deo et al. (better remarks): here the model never writes the low-level form.
 
+### Pipeline: numpy first, agent second
+
+1. Numpy -> SDFG -> canonicalize. Rewrites act here, on the whole program, because they move kernel boundaries.
+2. Per kernel: sweep knobs x toolchain on DaCe's emitted C++. Cache by kernel content hash.
+3. The agent starts from the Vectra-best C++ of each kernel and sees the candidates: per kernel the top variants,
+   which knobs mattered and with which sign, and the remarks of loops still not vectorized. Not the full grid.
+4. After each agent edit only the toolchain axis applies (knobs shape DaCe output, not agent C); stage 6 reruns it.
+
+Multi-kernel caveats: agent fusion/fission invalidates cached sweeps (re-sweep changed hashes only); per-kernel
+winners are timed in isolation, so the composed program is always re-timed and re-checked; FP mode chosen per
+kernel can accumulate error, so tolerance is checked at program level; per-kernel compiler choice may mix
+libgomp and libomp in one process, so pin one OpenMP runtime.
+
+`ptr_increment` (`loop_access_form`) already covers the inner sequential loop of an OpenMP map with per-thread
+cursors (test added on `ptr-increment-in-parallel`, DaCe `extended`). Its schema says no speedup is expected
+since LLVM canonicalizes both forms; sweep it anyway, since GCC and oneAPI may not.
+
 What to drop: math-library study (one sentence), microbenchmark claim, loop unswitching, Fig. 4 as flagship,
 SoftHier (one retargetability paragraph at most), the "scientists resist restrict" argument.
 
@@ -49,14 +66,15 @@ SoftHier (one retargetability paragraph at most), the "scientists resist restric
 | Held-out slice (NPBench/PolyBench kernels never used while developing the passes) | overfitting check | answers the "tuned on TSVC" risk in report V2 |
 | LLR40 roster | agent study | reuse paired-arm stats of HPCAgent-Bench |
 
-Arms per kernel: (a) upstream source, each compiler; (b) best of (a); (c) Vectra knobs only; (d) Vectra knobs +
-rewrites; (e) agent alone; (f) agent + Vectra tool. Metrics: speedup over (b) with paired geomean and bootstrap
+Arms per kernel: (a) upstream source, each compiler; (b) best of (a); (c) DaCe default output; (d) Vectra
+knobs only on DaCe output; (e) Vectra knobs + rewrites; (f) agent alone from numpy; (g) agent starting from
+Vectra-best C++ with the candidate report. (c) vs (d)/(e) shows Vectra improving DaCe's own output. Metrics: speedup over (b) with paired geomean and bootstrap
 CI, win/tie/loss counts, vectorized loops from remarks, search cost in compile+run seconds, and for (e)/(f)
 tokens, dollars and failed submissions. Platforms: Xeon (AVX-512), EPYC (AVX2), Grace (NEON/SVE2). GCC, LLVM,
 oneAPI, NVHPC where present.
 
-The headline question for (e) vs (f): does the tool raise solved rate or lower cost at equal speedup? A null
-result is still reportable if (d) alone is competitive with (e).
+The headline question for (f) vs (g): does the Vectra start raise solved rate or lower cost at equal speedup?
+A null result is still reportable if (e) alone is competitive with (f).
 
 ## Venue
 
