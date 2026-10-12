@@ -8,7 +8,7 @@ review summary and the resubmission plan.
 |---|---|
 | [ICS26_Vector/](ICS26_Vector/) | ICS'26 LaTeX, `make` builds `main.pdf` |
 | [notes/ICS26_REVIEWS.md](notes/ICS26_REVIEWS.md) | Reviews A-D, rebuttal, post-rebuttal verdict, status of each concern |
-| [notes/RESUBMISSION_PLAN.md](notes/RESUBMISSION_PLAN.md) | Assessment, new positioning, venue, experiments, cuts, timeline |
+| [notes/RESUBMISSION_PLAN.md](notes/RESUBMISSION_PLAN.md) | Alloy positioning, phase 0, experiments 1-3, venue, timeline |
 
 ## Related repositories
 
