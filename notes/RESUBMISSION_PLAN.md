@@ -67,6 +67,8 @@ Pick per region from the builds alone, then compare against experiment 2's timed
 - CPU: vectorized loops (remarks), packed vector instruction share in the hot loop (`objdump`), spills, gathers vs
   contiguous loads, `llvm-mca` throughput of the innermost loop.
 - GPU: occupancy from `ptxas -v` / clang resource usage (registers, shared memory), spills, instruction count.
+- FP level: a region with a reduction or scan gets `reassoc`; without one, `fast` unless inputs can be NaN/Inf
+  (then `noerrno` + `contract`). The pick is still verified; a failure falls back one level.
 - Metrics: regret `t_pick / t_best`, hit rate. Expected weak spot: memory-bound kernels.
 
 ### Experiment 1: Alloy as an agent tool (HPCAgent-Bench, LLR40)
