@@ -1,6 +1,7 @@
 # vector-paper
 
-Vectra paper sources. `ICS26_Vector/` is the ICS'26 submission (rejected, 4 rejects). `notes/` holds the
+Vectra paper sources. `ICS26_Vector/` is the ICS'26 submission (rejected: 1 reject, 3 weak accepts). The resubmission
+repositions the work around Alloy (general-purpose speculative codegen plus an agent skill). `notes/` holds the
 review summary and the resubmission plan.
 
 | Path | What |
@@ -14,6 +15,7 @@ review summary and the resubmission plan.
 | Repo | Visibility | Role |
 |---|---|---|
 | [ThrudPrimrose/vector-paper](https://github.com/ThrudPrimrose/vector-paper) | private | this repo |
+| [ThrudPrimrose/alloy](https://github.com/ThrudPrimrose/alloy) | - | per-region speculative codegen: sweep, verify, time, link the best per region |
 | [ThrudPrimrose/VectraArtifacts](https://github.com/ThrudPrimrose/VectraArtifacts) | public | ICS'26 artifact: TSVC-2 grid, `tsvc_2_5`, CloudSC loop nests |
 | [spcl/NestForge](https://github.com/spcl/NestForge) | public | agentic harness; stage 6 (variants) is Vectra's search, stage 7 is compiler-remark feedback |
 | [spcl/HPCAgent-Bench](https://github.com/spcl/HPCAgent-Bench) | public | LLR track (251 kernels: 151 TSVC-2 with upstream `restrict` + 100 extensions), LLR40 focus roster, CloudSC kernels, paired-arm statistics |

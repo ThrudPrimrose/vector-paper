@@ -1,120 +1,124 @@
-# Vectra resubmission plan
+# Alloy resubmission plan
 
-Date: 2026-10-06. Inputs: ICS'26 draft, [review summary](ICS26_REVIEWS.md),
-[consolidated report V2](https://docs.google.com/document/d/1LJbNByY1py-dgurNkjRCf8SmrBNTunyvQL0ba6rc3cQ/edit?usp=sharing),
-NestForge stages 6-7, HPCAgent-Bench LLR track, DaCe `extended` CPU codegen knobs.
+Date: 2026-10-12 (replaces the 10-06 Vectra plan). Inputs: ICS'26 draft, [review summary](ICS26_REVIEWS.md)
+(1 reject, 3 weak accepts), [consolidated report V2](https://docs.google.com/document/d/1LJbNByY1py-dgurNkjRCf8SmrBNTunyvQL0ba6rc3cQ/edit?usp=sharing),
+[Alloy](https://github.com/ThrudPrimrose/alloy), HPCAgent-Bench LLR track, DaCe `extended` CPU codegen knobs.
 
 ## Verdict
 
-Resubmittable, but not as the ICS'26 paper with fixes. The old novelty ("try transformed variants, keep the
-fastest") is thin, and three of its four named transformations fail D's check. A new paper can stand on three
-claims the old one lacked: a clean baseline, a larger and partly provably neutral search space, and a measured
-role as a tool for agents.
+Resubmittable as a new paper, not as the ICS'26 paper with fixes. The old novelty ("try transformed variants,
+keep the fastest") is thin, and three of its four named transformations fail D's check. The new paper is Alloy:
+general-purpose speculative code generation, used three ways (a compiler backend, a static heuristic, an agent
+tool), on clean baselines.
 
 ## Positioning
 
-Working title: *Vectra: Representation Search for Auto-Vectorization, as a Deterministic Pass and as an Agent Tool*.
+Working title: *Alloy: Speculative Code Generation as a Compiler Backend and as an Agent Tool*.
 
-1. **Representation sensitivity, measured on clean baselines.** Same semantics, different emitted C++, different
-   vectorizer decision. Baseline = upstream source with its `restrict`, best compiler per kernel. Evidence =
-   compiler remarks (vectorized-loop counts) plus time.
-2. **Search space as three axes, by how much checking each needs.**
-   - *Neutral emission knobs* (DaCe `compiler.cpu.codegen_params`): `const_scalar_abi` (by_ref vs by_value),
-     `index_ctype` (int32/int64), `heap_ptr_restrict`, `loop_index_type`, `loop_bound_cmp` (lt/ne),
-     `loop_access_form` (indexed/pointer walk), `inline_full_array_nsdfg`, `split_nsdfg_translation_units`,
-     `index_fn_qualifier`, `decl_placement`, `scalar_init_style`, `const_init`. Semantics-neutral by construction,
-     so a variant needs no proof, only a timing. Measured signs already flip by compiler (schema notes:
-     gcc/gather -26% vs clang/stencil +12% for `index_ctype`). This directly answers Gong et al. OOPSLA'18
-     with a controlled, enumerable axis.
-   - *Semantics-preserving rewrites*: canonicalize + vectorize passes (branch normalization, untiling, scan and
-     reduction lifting, gather restructuring). Checked against the Python oracle.
-   - *Toolchain*: compiler x FP mode (strict-ieee, contract-fma, fast-math) x cost model, as NestForge stage 6
-     already sweeps, with object dedup.
-3. **Vectra as an agent aide.** Same search, two entry points: a deterministic pass (no model, never slower
-   than the input since the input is a candidate) and a tool an agent calls (`vectra_sweep(kernel)` returning the
-   winner, the per-axis deltas and the remarks that changed). The agent edits algorithm and loop structure; Vectra
-   handles the representation details agents waste turns on. Distinct from VecTrans and LLM-Vectorizer (the model
-   writes the rewrite) and from Deo et al. (better remarks): here the model never writes the low-level form.
-
-### Pipeline: numpy first, agent second
-
-1. Numpy -> SDFG -> canonicalize. Rewrites act here, on the whole program, because they move kernel boundaries.
-2. Per kernel: sweep knobs x toolchain on DaCe's emitted C++. Cache by kernel content hash.
-3. The agent starts from the Vectra-best C++ of each kernel and sees the candidates: per kernel the top variants,
-   which knobs mattered and with which sign, and the remarks of loops still not vectorized. Not the full grid.
-4. After each agent edit only the toolchain axis applies (knobs shape DaCe output, not agent C); stage 6 reruns it.
-
-Multi-kernel caveats: agent fusion/fission invalidates cached sweeps (re-sweep changed hashes only); per-kernel
-winners are timed in isolation, so the composed program is always re-timed and re-checked; FP mode chosen per
-kernel can accumulate error, so tolerance is checked at program level; per-kernel compiler choice may mix
-libgomp and libomp in one process, so pin one OpenMP runtime.
-
-`ptr_increment` (`loop_access_form`) already covers the inner sequential loop of an OpenMP map with per-thread
-cursors (test added on `ptr-increment-in-parallel`, DaCe `extended`). Its schema says no speedup is expected
-since LLVM canonicalizes both forms; sweep it anyway, since GCC and oneAPI may not.
+1. **Per-region speculative compilation.** Python (dace frontend) -> SDFG -> regions (one translation unit and
+   one `.a` per top-level nest). Per region: sweep rendering candidates, verify on fuzzed inputs, time inside the
+   whole program, link the best per region (alloy-full). Baseline = upstream source with its `restrict`, best
+   compiler per kernel.
+2. **Search space as axes, by how much checking each needs.**
+   - *Neutral emission knobs* (`compiler.cpu.codegen_params`): `loop_access_form`, `heap_ptr_restrict`,
+     `const_scalar_abi`, `decl_placement`, `index_ctype` + `loop_index_type`, `scalar_init_style`. Semantics-neutral
+     by construction: a variant needs only a timing. Answers Gong et al. OOPSLA'18 with an enumerable axis.
+   - *Toolchain*: rendering (C23 / C++20) x compiler (gcc, clang) x FP level (strict, contract, noerrno, reassoc,
+     fast), each FP level with its own verification test (exact or band).
+   - *GPU, where a kernel has more than one backend or flag to choose from*: nvcc vs clang-cuda, hipcc vs raw
+     clang AMDGPU, block dimensions, `__launch_bounds__`, `-use_fast_math`.
+3. **Three uses of one search.** (a) Deterministic backend: never slower than DaCe default, since the reference is a
+   candidate. (b) Heuristic mode: pick from the generated code alone, no runs. (c) Agent tool: the agent writes
+   Python and calls Alloy; Alloy owns the representation details agents waste turns on. Distinct from VecTrans and
+   LLM-Vectorizer (the model writes the low-level rewrite) and from Deo et al. (better remarks).
 
 What to drop: math-library study (one sentence), microbenchmark claim, loop unswitching, Fig. 4 as flagship,
-SoftHier (one retargetability paragraph at most), the "scientists resist restrict" argument.
+SoftHier, the "scientists resist restrict" argument.
 
-## Evaluation
+## Work plan
 
-| Corpus | Use | Note |
-|---|---|---|
-| HPCAgent-Bench LLR, 151 TSVC-2 | main sweep | upstream `restrict` kept |
-| LLR, 100 non-TSVC extensions | main sweep | report separately |
-| CloudSC: 5 Fortran loop nests (VectraArtifacts) + bench `cloudsc*` kernels | application | Fortran baseline with flang/gfortran/ifx |
-| Held-out slice (NPBench/PolyBench kernels never used while developing the passes) | overfitting check | answers the "tuned on TSVC" risk in report V2 |
-| LLR40 roster | agent study | reuse paired-arm stats of HPCAgent-Bench |
+### Phase 0: Python -> SDFG -> variants, plus the skill
 
-Arms per kernel: (a) upstream source, each compiler; (b) best of (a); (c) DaCe default output; (d) Vectra
-knobs only on DaCe output; (e) Vectra knobs + rewrites; (f) agent alone from numpy; (g) agent starting from
-Vectra-best C++ with the candidate report. (c) vs (d)/(e) shows Vectra improving DaCe's own output. Metrics: speedup over (b) with paired geomean and bootstrap
-CI, win/tie/loss counts, vectorized loops from remarks, search cost in compile+run seconds, and for (f)/(g)
-tokens, dollars and failed submissions. Platforms: Xeon (AVX-512), EPYC (AVX2), Grace (NEON/SVE2). GCC, LLVM,
-oneAPI, NVHPC where present.
+Built: per-region sweep, verification, timing, linking, report. Missing:
 
-The headline question for (f) vs (g): does the Vectra start raise solved rate or lower cost at equal speedup?
-A null result is still reportable if (e) alone is competitive with (f).
+1. Smoke run on 3 LLR kernels: sequential `for` loops as regions, manifests without `fuzzed` fall back to presets.
+2. Batch driver over the 251 LLR kernels (cluster, one job per kernel).
+3. Aggregate table: per-kernel speedup, win/tie/loss, paired geomean + CI.
+4. Baseline (b): best compiler on upstream C, `restrict` kept.
+5. Alloy skill: input rules (dace-frontend Python, `dace.symbol` sizes), CLI call, how to read the report.
+
+### Experiment 2 (first): Alloy as a speculative DaCe backend
+
+| Arm | What |
+|---|---|
+| a | upstream C, each compiler |
+| b | best of (a) |
+| c | DaCe default codegen |
+| d | alloy-full |
+
+Corpora: LLR full track (151 TSVC-2 + 100 extensions, reported separately), CloudSC (5 Fortran nests + bench
+`cloudsc*`), held-out NPBench/PolyBench slice never used while building Alloy. Metrics: speedup over (b) and (c),
+winning axes per region, vectorized loops from remarks, search cost in compile + run seconds.
+
+### Experiment 3: heuristic mode (no runs)
+
+Pick per region from the builds alone, then compare against experiment 2's timed winner.
+
+- CPU: vectorized loops (remarks), packed vector instruction share in the hot loop (`objdump`), spills, gathers vs
+  contiguous loads, `llvm-mca` throughput of the innermost loop.
+- GPU: occupancy from `ptxas -v` / clang resource usage (registers, shared memory), spills, instruction count.
+- Metrics: regret `t_pick / t_best`, hit rate. Expected weak spot: memory-bound kernels.
+
+### Experiment 1: Alloy as an agent tool (HPCAgent-Bench, LLR40)
+
+| Arm | What |
+|---|---|
+| f | agent from the numpy spec, no tool |
+| g | agent starts with the Alloy report of the dace version, calls Alloy on its own Python at will |
+| g' | as (g), heuristic mode per call (seconds, not minutes) |
+
+Metrics: speedup, solved rate, tokens, dollars, tool calls, dace-frontend rejections of agent Python. Open: the
+graded submission (alloy-full `.so` behind a C++ adapter); keep runs disjoint from the HPCAgent-Bench paper.
+
+### Later: C-snippet input
+
+Pluto-style subset translated to the Python input (pycparser): arrays, `for`, `if`, libm calls; no `struct`,
+`while`, pointer arithmetic; `restrict` required; C integer division and modulo. Multi-dimensional arrays required:
+linearized `a[i*N+j]` is rejected with an error naming the access.
 
 ## Venue
 
 | Venue | Deadline | Fit |
 |---|---|---|
-| IPDPS 2027 | abstract 2026-10-01 (passed), paper 10-08 | out unless the abstract was registered |
 | **ICS 2027** (FCRC Atlanta) | abstract 2026-12-01, paper 12-07 | recommended: same community, author-revision window Feb 11-23 |
-| CGO 2027 | both rounds passed | next is CGO 2028 |
-| Euro-Par / PACT / SC 2027 | early-mid 2027 | fallbacks |
-
-Report V2 lists IPDPS 2027 as Rabat, April, paper due Oct 9. The live CFP says Seattle, June 1-5, abstract
-Oct 1. Trust the CFP.
+| CGO 2028 / Euro-Par / PACT / SC 2027 | 2027 | fallbacks |
 
 ICS reviewer D may return. Every D point needs a visible answer in the text.
 
 ## Relation to NestForge
 
-Vectra = NestForge stage 6 (variants) + stage 7 (remarks), extended with the knob and rewrite axes. Vectra paper
-owns the search and the agent-tool result; the later NestForge paper cites Vectra for stage 6 and owns scopes,
-placement and the full agent loop. Keep the LLR40 agent runs disjoint or clearly shared to avoid double counting
-with the HPCAgent-Bench paper.
+NestForge imports Alloy; Alloy never imports NestForge. NestForge stage 6 (variants) and stage 7 (remarks) call
+Alloy. This paper owns the search, the heuristic mode and the agent-tool result; the later NestForge paper cites
+Alloy and owns scopes, placement and the full agent loop. Keep the LLR40 agent runs disjoint or clearly shared to
+avoid double counting with the HPCAgent-Bench paper.
 
 ## Timeline (to 2026-12-07)
 
 | Weeks | Work |
 |---|---|
-| 1-2 | knob axis wired into stage 6; clean baselines (a)/(b) on LLR + CloudSC; one platform first |
-| 2-4 | full sweep three platforms; remarks table; held-out slice |
-| 3-5 | agent arms (f)/(g) on LLR40 |
-| 5-7 | rewrite in ICS format; every listing compiled from source; contribution-vs-DaCe table; related work |
-| 7-8 | cold read by a coauthor hunting D-style errors; anonymize artifact |
+| 1 | phase 0 |
+| 2-3 | experiment 2, one platform first, then Xeon (AVX-512), EPYC (AVX2), Grace (NEON/SVE2) |
+| 3-5 | experiment 3, CPU then GPU |
+| 4-6 | experiment 1 |
+| 6-8 | writing: every listing compiled from source, contribution-vs-DaCe table, related work, D-style cold read |
 
 ## Risks
 
-- Knob gains may sit inside the noise floor for most kernels. Then the claim is "neutral knobs flip decisions
-  on N kernels, and selection is cheap", not a big geomean.
-- Canonicalization passes were tuned on TSVC kernels by name. Held-out slice is mandatory.
+- Knob gains inside the noise floor for most kernels. Then the claim is "neutral knobs flip decisions on N
+  kernels, and selection is cheap", not a big geomean.
+- Agent Python outside the dace frontend's subset; measured, not hidden.
 - Agent arm cost. Reuse LLR40 runs where the arm setup matches.
-- Novelty overlap with VecTrans (TSVC, LLM rewrites, 1.77x on 51 unvectorized kernels). Compare on the same
-  51 kernels if feasible.
+- Novelty overlap with VecTrans (TSVC, LLM rewrites). Compare on its 51 kernels if feasible.
 
 ## Prior work to cite
 
@@ -123,4 +127,5 @@ with the HPCAgent-Bench paper.
 - LLM-Vectorizer, CGO'25, [arXiv:2406.04693](https://arxiv.org/abs/2406.04693).
 - Deo, Campanoni, McMichen, AI Coding Agents Need Better Compiler Remarks, [arXiv:2604.13927](https://arxiv.org/abs/2604.13927).
 - AutoVecCoder, [arXiv:2605.17978](https://arxiv.org/abs/2605.17978).
+- Pluto (Bondhugula et al.) for the C-snippet subset.
 - Siso et al., Maleki et al., Callahan et al. (TSVC lineage, already cited).

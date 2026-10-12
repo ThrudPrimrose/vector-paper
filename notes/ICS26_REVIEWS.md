@@ -1,13 +1,13 @@
 # ICS'26 reviews: summary
 
-Paper #450, "The Data Must Flow (To Vector Processors)". Outcome: reject, panel consensus after rebuttal.
+Paper #450, "The Data Must Flow (To Vector Processors)". Outcome: reject (1 reject, 3 weak accepts), panel consensus after rebuttal.
 Source: [reviews + rebuttal doc](https://docs.google.com/document/d/1zCLjK5GxzEU9DHcbMKxm67mMYrCH7zgawjueOIf79VY/edit?usp=sharing).
 
 | Reviewer | Expertise | Score | Core objection |
 |---|---|---|---|
-| A | knowledgeable | 2 weak reject | contribution vs. DaCe and vs. compilers unclear; full transformation list missing |
-| B | some familiarity | 1 reject | no comparison to source-to-source transformation-search work; microbenchmarks claimed, never shown |
-| C | some familiarity | 1 reject | speedup is the only metric; "real-world" claim not backed by data; Fig. 11 uncited |
+| A | knowledgeable | weak accept | contribution vs. DaCe and vs. compilers unclear; full transformation list missing |
+| B | some familiarity | weak accept | no comparison to source-to-source transformation-search work; microbenchmarks claimed, never shown |
+| C | some familiarity | weak accept | speedup is the only metric; "real-world" claim not backed by data; Fig. 11 uncited |
 | D | expert | 1 reject | wrong examples, weakened baseline (`restrict` removed), disputed speedups |
 
 ## Concerns and status
