@@ -76,8 +76,8 @@ Alloy as a DaCe backend: outputs matched, but Alloy was mostly not faster than `
 300 s against 1 to 3 s. "Profiled never loses" is a guarantee, not a result. So a pilot decides the scope first.
 
 All arms run as HPCAgent-Bench flavors or packets: inputs, grading and statistics are the bench's. Statistics: paired
-geomean with bootstrap CI through `hpcagent_bench.stats`. Pins: bench `release-v0.5.0` `5ac6de681`, dace extended
-`d181c006b`, Alloy `0a147b8` (plugin pin).
+geomean with bootstrap CI through `hpcagent_bench.stats`. Pins: bench `release-v0.5.0` tip, dace extended as the bench pins it,
+Alloy at the bench's plugin pin (11-11: `de16d5a` or later, which has `alloy_none`).
 
 ### P0: pilot (11-11 to 11-13, this machine; go/no-go 11-14)
 
@@ -87,18 +87,12 @@ cost a reader accepts?
 - Machine: this laptop (AMD Ryzen 7 8845HS, Zen 4, AVX-512, 8 cores / 16 threads, 12 GB). Not a paper machine; the
   pilot only decides scope.
 - Kernels: LLR40 (`hpcagent_bench/tags/llr40.txt`, 40 kernels), C, preset of the canon sweep.
-- Arms: `dace_cpu_canon` (column), `dace_cpu_canon_alloy_speculative`, `dace_cpu_canon_alloy_profile`.
-- Commands (from the bench worktree, launch environment as in the handoff):
-
-```bash
-K=$(grep -v '^#' hpcagent_bench/tags/llr40.txt | paste -sd, -)
-hpcagent-bench tune dace_cpu_canon_alloy_speculative,dace_cpu_canon_alloy_profile "$K" \
-    --out ~/.cache/pilot-p0 --jobs 2
-hpcagent-bench run-framework -f dace_cpu_canon -b <each kernel> ...   # the plain column, same preset
-```
-
-  `tune` (`hpcagent_bench/harness/tune_local.py`) tunes episodes in parallel on disjoint core slices and grades the
-  queued submits one at a time, so no timing overlaps a compile. Run it alone on the box.
+- Arms, all graded by one judge on the same draws: `dace_cpu_canon_alloy_none` (DaCe's default rendering, the
+  baseline; Alloy `de16d5a`), `dace_cpu_canon_alloy_speculative`, `dace_cpu_canon_alloy_profile`.
+- Run: `alloy-paper/experiments/pilot-p0/run.sh [OUT]` (README beside it). It syncs the bench, installs the Alloy
+  plugin at the bench's pin, runs `hpcagent-bench tune` over the three arms and LLR40 (`--jobs 2`, episodes on
+  disjoint core slices, grading queued and run one submit at a time), and writes `OUT/summary.md`: the per-kernel
+  table and the five checks below. `KERNELS=tsvc_2_vpv,atax` is a smoke subset. Run it alone on the box.
 - Record per kernel: speedup over `dace_cpu_canon` (both modes), correct or not, search seconds (build + time), the
   winning axis (compiler, FP level, emission knob, tail, fission), and whether speculative picked the profiled winner.
 - Go if all hold (thresholds proposed 11-10, not yet agreed with the user): profiled geomean over `dace_cpu_canon` >= 1.15x; >= 10 of 40 kernels at >= 1.3x; no wrong answer;
