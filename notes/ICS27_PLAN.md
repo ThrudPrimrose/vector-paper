@@ -8,8 +8,8 @@ cycle 1 had its abstract deadline on 2025-12-09), so the dates are still an assu
 
 | Repo | Branch, commit | State on 11-10 |
 |---|---|---|
-| alloy | `main` `40bdce5` | lint fixed in `8d148e0` (CI green there); ladder pushed, CI pending |
-| HPCAgent-Bench | `release-v0.5.0` `95afe301b`, v0.5.0 released 11-03 | green; pins alloy `d9919a8` |
+| alloy | `main` `6e9f151`+ | CI green |
+| HPCAgent-Bench | `release-v0.5.0` `b0ab610d0` | pins dace `7aaff1cdc`, alloy `6e9f151`; CI pending |
 | vector-paper | `main` `c142903` | 7 files changed and not committed since 10-19 (ICS'27 template, plan) |
 | vector-paper-artifacts | `main` `06c22b7` | clean |
 
@@ -163,8 +163,14 @@ Done in alloy `40bdce5` (11-10): rungs `mid1` to `mid3` between `fast` and `rela
 cheapest rung that holds; the advice names the contract of the kernel it recommends (finding 6); the strict
 wording (5); constant-size arrays on SVE (9). The named levels are unchanged, entry for entry.
 
-Open: a minimax fit in lane precision (4), exhaustive f32 checks (7), measured time per element next to each rung
-(8, needed for E4), and one unit for the tier table (2). Taylor stays a reference column (3).
+Done in alloy `6e9f151` (11-10): weighted Remez fits (117 of 179 kernels better by over 5%, 4 slightly worse);
+every one-argument f32 kernel measured on all 2^32 inputs of its range (63 kernels, marked `exhaustive`); relaxed
+`pow` at 1.35 ulp through a double-word logarithm, which makes it refuse reassociation like `strict`; and
+`python -m alloy.isa time <isa> <fn|all> <dtype>`, which times every rung and the library calls on the host
+(`--json` gives the records E4 plots).
+
+Left as is, with the reason: the tier table keeps its unit (true ulp is unbounded where the reduced-domain reference
+crosses zero; `tiers` prints absolute error); a rung below `relaxed` may give `cos(0)` slightly off 1 (documented).
 
 ## Repositories
 
