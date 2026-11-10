@@ -8,8 +8,8 @@ cycle 1 had its abstract deadline on 2025-12-09), so the dates are still an assu
 
 | Repo | Branch, commit | State on 11-10 |
 |---|---|---|
-| alloy | `main` `6e9f151`+ | CI green |
-| HPCAgent-Bench | `release-v0.5.0` `b0ab610d0` | pins dace `7aaff1cdc`, alloy `6e9f151`; CI pending |
+| alloy | `main` `0a147b8` | CI green at `6e9f151` |
+| HPCAgent-Bench | `release-v0.5.0` `5ac6de681` | pins dace `d181c006b`, alloy `0a147b8`, NestForge `6a8c675`; PR #172 CI |
 | vector-paper | `main` `c142903` | 7 files changed and not committed since 10-19 (ICS'27 template, plan) |
 | vector-paper-artifacts | `main` `06c22b7` | clean |
 
@@ -71,10 +71,44 @@ The table in [ICS26_REVIEWS.md](ICS26_REVIEWS.md) stays the checklist. What chan
 
 ## Experiments
 
-All arms run as HPCAgent-Bench flavors or packets, so inputs, grading and statistics are the bench's. Statistics:
-paired geomean with bootstrap CI through `hpcagent_bench.stats`.
+Revised 11-10 evening. The framing is sound; the evidence is missing. The 11-02 review ran 12 LLR40 kernels through
+Alloy as a DaCe backend: outputs matched, but Alloy was mostly not faster than `dace_cpu_canon`, and builds took 10 to
+300 s against 1 to 3 s. "Profiled never loses" is a guarantee, not a result. So a pilot decides the scope first.
 
-### E1: Alloy as a DaCe backend (no model)
+All arms run as HPCAgent-Bench flavors or packets: inputs, grading and statistics are the bench's. Statistics: paired
+geomean with bootstrap CI through `hpcagent_bench.stats`. Pins: bench `release-v0.5.0` `5ac6de681`, dace extended
+`d181c006b`, Alloy `0a147b8` (plugin pin).
+
+### P0: pilot (11-11 to 11-13, this machine; go/no-go 11-14)
+
+Question: does profiled Alloy beat plain `dace_cpu_canon` by a margin worth a paper, on enough kernels, at a search
+cost a reader accepts?
+
+- Machine: this laptop (AMD Ryzen 7 8845HS, Zen 4, AVX-512, 8 cores / 16 threads, 12 GB). Not a paper machine; the
+  pilot only decides scope.
+- Kernels: LLR40 (`hpcagent_bench/tags/llr40.txt`, 40 kernels), C, preset of the canon sweep.
+- Arms: `dace_cpu_canon` (column), `dace_cpu_canon_alloy_speculative`, `dace_cpu_canon_alloy_profile`.
+- Commands (from the bench worktree, launch environment as in the handoff):
+
+```bash
+K=$(grep -v '^#' hpcagent_bench/tags/llr40.txt | paste -sd, -)
+hpcagent-bench tune dace_cpu_canon_alloy_speculative,dace_cpu_canon_alloy_profile "$K" \
+    --out ~/.cache/pilot-p0 --jobs 2
+hpcagent-bench run-framework -f dace_cpu_canon -b <each kernel> ...   # the plain column, same preset
+```
+
+  `tune` (`hpcagent_bench/harness/tune_local.py`) tunes episodes in parallel on disjoint core slices and grades the
+  queued submits one at a time, so no timing overlaps a compile. Run it alone on the box.
+- Record per kernel: speedup over `dace_cpu_canon` (both modes), correct or not, search seconds (build + time), the
+  winning axis (compiler, FP level, emission knob, tail, fission), and whether speculative picked the profiled winner.
+- Go if all hold (thresholds proposed 11-10, not yet agreed with the user): profiled geomean over `dace_cpu_canon` >= 1.15x; >= 10 of 40 kernels at >= 1.3x; no wrong answer;
+  median search <= 120 s per kernel; speculative regret (`t_spec / t_prof`) geomean <= 1.10.
+- No-go: target the next ICS'27 cycle if one is announced (ICS'26 had a February cycle), and spend December on what
+  the pilot shows is missing (likely: per-scope timing inside the program, pruning, the winning axes).
+- Fallback if `tune` or the flavors break: `~/.cache/alloy-review-scratch/llr40/one.py KERNEL OUT` (DaCe default vs
+  Alloy speculative vs Alloy with the manifest, same draw, outputs compared; timing is Python-side and coarser).
+
+### E1: Alloy as a DaCe backend (no model), after a go
 
 | Arm | Flavor |
 |---|---|
@@ -83,37 +117,50 @@ paired geomean with bootstrap CI through `hpcagent_bench.stats`.
 | spec | `dace_cpu_canon` + Alloy speculative |
 | prof | `dace_cpu_canon` + Alloy profile |
 
-Corpus: LLR track (151 TSVC-2 and 100 extensions, reported apart), `cloudsc_*`, and a held-out NPBench slice fixed
-before the first run. Machines: Xeon (AVX-512), EPYC (AVX2), Grace (NEON, SVE2). Metrics: speedup over ref and over
-dace, win/tie/loss with a noise band, regret `t_spec / t_prof`, top-1 and top-5 hit rate, search seconds, the
-winning axis per scope, vectorized loops from remarks.
+Corpus: LLR track (151 TSVC-2 and 100 extensions, reported apart) and `cloudsc_*`; a held-out NPBench slice only if
+time allows, fixed before the first run. Machines, cut from three to two: CSCS GH200 (Grace, NEON and SVE2; in
+`experiments.toml` as `hardware.gh200`) and one x86 server with AVX-512. The EPYC (AVX2) run is the first thing
+dropped. Launch: `experiments/studies/alloy-llr40.md` (`submit.sh`, two nodes per setup); every ssh asks first.
+Metrics: speedup over ref and over dace, win/tie/loss with a noise band (bench #171), regret, top-1 and top-5 hit
+rate, search seconds, winning axis per scope (bench #170), vectorized loops from remarks.
+
+Missing before E1 can run: the `ref` arm as a bench flavor (upstream C, best compiler per kernel). Request it on the
+bench or build it from the canon sweep's compiled baseline column.
 
 ### E2: what the matrix changes
 
-Leave-one-axis-out on the E1 winners (compiler, FP level, emission knobs, tail policy, fission). For six kernels
-where the pick flips between machines: the hot loop before and after, disassembled from the artifact's objects.
+Leave-one-axis-out on the E1 winners (compiler, FP level, emission knobs, tail policy, fission). For four to six
+kernels where the pick flips between the two machines: the hot loop before and after, disassembled from the
+artifact's objects. Runs from E1's records; no new launches beyond the ablation builds.
 
-### E3: Alloy as an agent tool (LLR40)
+### E3: Alloy as an agent tool (LLR40), reduced
 
 | Arm | Packet |
 |---|---|
 | none | numpy spec, no tool |
-| isa | ISA lookup skill only |
-| spec | `alloy-speculative` |
+| isa | `alloy-isa` (skill only) |
 | prof | `alloy-profile` |
 
-Two models, three seeds. Metrics: score, solved rate, tokens, dollars, tool calls. Figure: score on X, cost on Y,
-one row of panels. Runs disjoint from the HPCAgent-Bench paper.
+One model, three seeds (was two models and four arms; `spec` dropped, it adds a column and no question). Metrics:
+score, solved rate, tokens, dollars, tool calls. Figure: score on X, cost on Y, one row of panels. Runs disjoint from
+the HPCAgent-Bench paper. If E1 is late, E3 becomes one paragraph or leaves.
 
 ### E4: math kernels
 
-Per function: the accuracy and cost curve of the inline kernel over polynomial degree, with libmvec, SVML and SLEEF
-as points on the same axes. Then the effect inside the LLR and CloudSC kernels that call a transcendental. Depends
-on the fixes below.
+Per function: accuracy against cost over the ladder (`strict`, `relaxed`, `mid1` to `mid3`, `fast`), with libm and
+libmvec as points on the same axes; `python -m alloy.isa time <isa> all <dtype> --json` gives the records, measured on
+a quiet machine (the 11-10 timings were taken on a loaded box). SVML and SLEEF only if installed on the E1 x86 node.
+Then the effect inside the LLR and CloudSC kernels that call a transcendental. Errors: exhaustive for one-argument
+f32 (63 kernels), sampled otherwise.
+
+### Paper order
+
+Lead with selection quality (regret, winning axis per scope, what flips between machines), then the speedup, then
+the infrastructure (discovery, ISA table, math ladder). The agent study is secondary.
 
 ### Cut line
 
-GPU axes and the C-snippet input leave the paper unless E1-E3 are complete on 11-24.
+11-24: GPU axes and the C-snippet input leave. E3 leaves unless E1 is complete on both machines.
 
 ## HPCAgent-Bench requests
 
@@ -191,8 +238,10 @@ Alloy, and each repository has its own CI.
 
 | Dates | Work |
 |---|---|
-| 11-10 to 11-13 | CI green on alloy; umbrella repository; bench requests filed; math kernel ladder |
-| 11-13 to 11-20 | E1 on one machine, then the other two; E2 from its results |
-| 11-17 to 11-24 | E3; E4 |
+| 11-10 | done: CI green on alloy and NestForge; pins bench `5ac6de681`, dace `d181c006b`; umbrella repository; math ladder |
+| 11-11 to 11-13 | P0 pilot on this machine; the `ref` flavor; ICS'27 call checked |
+| 11-14 | go/no-go |
+| 11-14 to 11-21 | E1 on GH200 and the x86 server; E2 from its records |
+| 11-18 to 11-24 | E4; E3 if E1 is done |
 | 11-20 to 12-01 | writing: Sections 3-6 first, evaluation as numbers arrive; abstract on 12-01 |
 | 12-01 to 12-07 | figures final, D-style cold read, artifact README |
