@@ -8,7 +8,7 @@ cycle 1 had its abstract deadline on 2025-12-09), so the dates are still an assu
 
 | Repo | Branch, commit | State on 11-10 |
 |---|---|---|
-| alloy | `main` `d9919a8` | CI red: lint (pyright, `heuristics/predict.py:326-329`, `isa/__main__.py:188`); toolchains and bench-e2e green |
+| alloy | `main` `40bdce5` | lint fixed in `8d148e0` (CI green there); ladder pushed, CI pending |
 | NestForge | `main` `bc07961` | CI red: `cloudsc` job, `InvalidSDFGError` on symbols `__i0_lane_0`, `__i1_lane`; other jobs green |
 | HPCAgent-Bench | `release-v0.5.0` `95afe301b`, v0.5.0 released 11-03 | green; pins alloy `d9919a8`, NestForge `bc07961` |
 | vector-paper | `main` `c142903` | 7 files changed and not committed since 10-19 (ICS'27 template, plan) |
@@ -115,16 +115,17 @@ GPU axes and the C-snippet input leave the paper unless E1-E3 are complete on 11
 
 ## HPCAgent-Bench requests
 
-To check against v0.5.0 before filing; some may exist.
+Checked against v0.5.0 on 11-10. Already there: phase times per canon-sweep row (`transform_time`, `codegen_time`,
+`compile_time`), node and CPU model per row, paired tests in `stats.significance`, a study page for the Alloy tuners
+(`experiments/studies/alloy-llr40.md`), and flavor lists per launch (`MODELS=...`). Filed:
 
-1. Tool-side cost in the episode record: compile seconds, run seconds, candidates built (E1 search cost).
-2. Keep a plugin's report file per episode in the results (Alloy report, schema 7), readable from `stats`, for the
-   winning-axis histogram.
-3. `stats`: regret and hit rate between two flavors, and win/tie/loss with a noise band.
-4. Machine descriptor per run (ISA sets, compiler versions) so one table can span three machines.
-5. A study file that crosses a base flavor with a plugin mode, instead of one flavor name per pair.
+1. [#170](https://github.com/spcl/HPCAgent-Bench/issues/170): keep a plugin's per-episode record (Alloy's report)
+   in the results, for the winning-axis histogram and the search cost.
+2. [#171](https://github.com/spcl/HPCAgent-Bench/issues/171): a paired comparison table between two columns
+   (win/tie/loss with a noise band, regret, hit rate).
 
-Alloy side: a skill-only packet `alloy-isa` for arm "isa".
+Alloy side, done in `8d148e0`: the skill-only packet `alloy-isa` for arm "isa". Still open on the Alloy side:
+report Alloy's build and timing seconds through `hpcagent_bench.phase_clock`.
 
 ## Math kernel review (alloy `d9919a8`)
 
@@ -155,14 +156,18 @@ Read: `alloy/isa/mathkernels.py`, `mathcheck.py`, `mathkernels.toml`, `helpers/m
 9. **To check:** the `strict` cold path declares arrays sized `svcntd()` on SVE, a variable-length array, which C++
    rejects; DaCe emits C++.
 
-Proposed shape: one ladder per function and dtype, each rung a full kernel (reduction included) with degree, max
-error (exhaustive for f32), and measured ns per element; `kernel <isa> <fn> <dtype> --max-ulp N` or `--max-abs E`
-returns the cheapest rung that holds. `strict`, `relaxed`, `fast` stay as names for three rungs. Taylor stays as a
-reference column.
+Done in alloy `40bdce5` (11-10): rungs `mid1` to `mid3` between `fast` and `relaxed` (sin f64: 1.85, 7.7, 2.8e3,
+9.6e5 ulp at 33, 31, 29, 25 intrinsics); `kernel <isa> <fn> <dtype> --max-ulp N` or `--max-abs E` returns the
+cheapest rung that holds; the advice names the contract of the kernel it recommends (finding 6); the strict
+wording (5); constant-size arrays on SVE (9). The named levels are unchanged, entry for entry.
+
+Open: a minimax fit in lane precision (4), exhaustive f32 checks (7), measured time per element next to each rung
+(8, needed for E4), and one unit for the tier table (2). Taylor stays a reference column (3).
 
 ## Repositories
 
-Proposal: an umbrella repository `alloy-paper` (private) with pinned submodules and no code of its own.
+Done: [alloy-paper](https://github.com/ThrudPrimrose/alloy-paper) (private), pinned submodules and a `sync.py`.
+DaCe and NestForge are not submodules: the benchmark pins both.
 
 | Path | Repository | Pin |
 |---|---|---|
@@ -170,12 +175,9 @@ Proposal: an umbrella repository `alloy-paper` (private) with pinned submodules 
 | `artifacts/` | vector-paper-artifacts | `main` |
 | `alloy/` | alloy | `main` |
 | `bench/` | HPCAgent-Bench | `release-v0.5.0` |
-| `dace/` | dace | `extended`, the commit the bench pins |
-| `nestforge/` | NestForge | `main` (optional) |
 
-Plus `README.md` (what is where, how to rebuild every figure), `pins.toml` and a `sync` script that moves the pins
-and refuses a combination the bench's own pin file contradicts. A monorepo is not advised: the bench pins Alloy by
-commit (`.github/user-plugins.toml`), NestForge imports Alloy, and each repository has its own CI.
+A monorepo was not chosen: the benchmark pins Alloy by commit (`.github/user-plugins.toml`), NestForge imports
+Alloy, and each repository has its own CI.
 
 ## Schedule
 
