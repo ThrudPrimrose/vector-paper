@@ -45,8 +45,16 @@
 %% for your publication.
 %%
 %%
-\documentclass[sigconf]{acmart}
-%%\documentclass[sigconf]{acmart}
+% Build modes.
+%   Default: the arXiv version -- named authors, no ACM or ICS metadata. Plain `pdflatex main` produces it.
+%   \def\icssubmission{}: the ICS '27 submission -- anonymous review format, ICS metadata. Build it with
+%       pdflatex "\def\icssubmission{}\input{main}"
+%   or with `make submission`.
+\ifdefined\icssubmission
+\documentclass[sigconf, screen, review, anonymous]{acmart}
+\else
+\documentclass[sigconf, screen, nonacm]{acmart}
+\fi
 %%
 %% \BibTeX command to typeset BibTeX logo in the docs
 \AtBeginDocument{%
@@ -58,20 +66,21 @@
 %% values in them; it is your responsibility as an author to replace
 %% the commands and values with those provided to you when you
 %% complete the rights form.
-\setcopyright{none} 
-%\setcopyright{acmlicensed}
-\copyrightyear{2026}
-\acmYear{2026}
+%% The venue metadata belongs to the ICS '27 submission only. The arXiv build
+%% carries no conference, copyright, DOI or ISBN line.
+\ifdefined\icssubmission
+\setcopyright{none}
+\copyrightyear{2027}
+\acmYear{2027}
 \acmDOI{XXXXXXX.XXXXXXX}
-
-%% These commands are for a PROCEEDINGS abstract or paper.
-\acmConference[ICS'2026]{The 40th ACM International Conference on
-  Supercomputing}{June 9--11, 2026}{Salt Lake City, USA}
+\acmConference[ICS '27]{The 41st ACM International Conference on
+  Supercomputing}{2027}{Atlanta, GA, USA}
 %%
 %%  Uncomment \acmBooktitle if the title of the proceedings is different
 %%  from ``Proceedings of ...''!
 %%
 \acmISBN{000-0-0000-0000-0/00/00}
+\fi
 
 
 %%
@@ -367,7 +376,7 @@ Modern processors rely on SIMD units to deliver high throughput, yet production 
 \input{related_work}
 \input{conclusion}
 
-\bibliographystyle{IEEEtran}
+\bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
 
 %\input{scratchpad}

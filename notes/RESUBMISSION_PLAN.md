@@ -88,6 +88,53 @@ Pluto-style subset translated to the Python input (pycparser): arrays, `for`, `i
 `while`, pointer arithmetic; `restrict` required; C integer division and modulo. Multi-dimensional arrays required:
 linearized `a[i*N+j]` is rejected with an error naming the access.
 
+## HPCAgent-Bench integration (2026-10-19)
+
+Experiment 2's arms run as bench optimizer flavors, so every result uses the bench's judge, inputs and statistics.
+
+- Flavors (branch `registry-flavor-composition`, pushed): `dace_<cpu|gpu>_<canon|parallel|autoopt>_alloy_<profile|heuristic>`,
+  12 in total, each against its stage alone (`dace_<arch>_<stage>`). A stage that fails (often AutoOpt) is recorded
+  as that stage's failure, not fixed. Alloy submits a `library`, so these run in `any` source mode.
+- Target release: bench v0.2.1 for CPU, v0.3 for GPU (needs Alloy's GPU axes).
+- Timing inside a phase uses no new judge route. Per region and candidate, Alloy submits a stub library with the
+  kernel's exact signature whose body runs the prefix regions (best so far), then that candidate. The stub is timed
+  with `/profile`: `linuxperf` elapsed time on CPU, the sum of the region's kernels from `nsys`/`rocprofv3` on GPU.
+  The judge already syncs devices and OpenMP tasks before the timing stops (`native_call.settle_hook`). One `/score`
+  of the full linked `best/` library runs after all phases, then `/submit`. The prefix is the same for every
+  candidate of a region, so rankings hold; report the Kendall tau between stub and `/score` rankings.
+- Open on the Alloy side: move `alloy/bench.py` into the bench (one-way dependency), device-aware
+  `pipeline_sdfg`, heuristic mode (experiment 3).
+
+## Template
+
+`ICS26_Vector/` builds with `make` (arXiv: named authors, no venue metadata) and `make submission` (ICS '27:
+anonymous review format, Atlanta metadata), same as `mpr-paper`. acmart v2.16 and `ACM-Reference-Format`. The
+ICS'27 call is not out yet; the 10-page body limit is assumed from earlier ICS calls. Build note: TeX Live's
+`latexminted` 0.6.0 fails under Python 3.14; `uv tool install latexminted==0.6.0 --python 3.13` (0.7.x needs
+minted.sty >= 3.8) puts a working one first on PATH.
+
+## Artifact
+
+The artifact is Alloy plus HPCAgent-Bench, with the leftovers in
+[vector-paper-artifacts](https://github.com/ThrudPrimrose/vector-paper-artifacts) (private until submission).
+`VectraArtifacts` is archived on GitHub (read-only); its full local tree, including untracked results, is in
+`~/Work/archive/VectraArtifacts_full_2026-10-19.tar.zst`.
+
+| Vectra piece | Becomes |
+|---|---|
+| TSVC-2 grid, `tsvc_2_5` corpus | bench LLR track (covers TSVC-2, TSVC-2.5 and more) |
+| CloudSC loop nests | bench `cloudsc_*` kernels; Fortran originals in `vector-paper-artifacts/cloudsc/` |
+| TSVC-2 parallelization audit | `vector-paper-artifacts/audit/` + parser; becomes dedicated tests (below) |
+| compiler surveys, flag tables | `vector-paper-artifacts/docs/`; the flags feed Alloy's `configuration_matrix.toml` |
+| ICS'26 CloudSC runtimes and scripts | `vector-paper-artifacts/ics26_results/` (record only) |
+| SQLite DB + plotting | bench results DB + `hpcagent_bench.stats` |
+| intrinsics variants (`*_vec_v*`) | dropped; a DaCe vectorize axis in Alloy only if experiment 2 asks for it |
+
+Dedicated audit tests: per TSVC-2 kernel, the audit's "parallel in principle" and "DaCe status" columns against
+what canonicalize produces today (Map / Reduce / Scan / sequential loop), and, for the heuristic mode, against the
+FP level and vectorization Alloy picks. A changed verdict fails the test with the kernel named, so the audit stays
+current as passes land.
+
 ## Venue
 
 | Venue | Deadline | Fit |

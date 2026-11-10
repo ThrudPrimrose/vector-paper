@@ -16,7 +16,8 @@ review summary and the resubmission plan.
 |---|---|---|
 | [ThrudPrimrose/vector-paper](https://github.com/ThrudPrimrose/vector-paper) | private | this repo |
 | [ThrudPrimrose/alloy](https://github.com/ThrudPrimrose/alloy) | - | per-region speculative codegen: sweep, verify, time, link the best per region |
-| [ThrudPrimrose/VectraArtifacts](https://github.com/ThrudPrimrose/VectraArtifacts) | public | ICS'26 artifact: TSVC-2 grid, `tsvc_2_5`, CloudSC loop nests |
+| [ThrudPrimrose/vector-paper-artifacts](https://github.com/ThrudPrimrose/vector-paper-artifacts) | private | TSVC-2 audit, compiler surveys, CloudSC Fortran nests, ICS'26 records |
+| [ThrudPrimrose/VectraArtifacts](https://github.com/ThrudPrimrose/VectraArtifacts) | public, archived | the ICS'26 artifact |
 | [spcl/NestForge](https://github.com/spcl/NestForge) | public | agentic harness; stage 6 (variants) is Vectra's search, stage 7 is compiler-remark feedback |
 | [spcl/HPCAgent-Bench](https://github.com/spcl/HPCAgent-Bench) | public | LLR track (251 kernels: 151 TSVC-2 with upstream `restrict` + 100 extensions), LLR40 focus roster, CloudSC kernels, paired-arm statistics |
 | [spcl/dace](https://github.com/spcl/dace) `extended` | public | canonicalize + vectorize passes, CPU codegen knobs (`compiler.cpu.codegen_params`) |

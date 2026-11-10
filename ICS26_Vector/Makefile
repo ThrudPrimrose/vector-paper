@@ -1,22 +1,33 @@
 SOURCES	= \
 	main.tex
 
-.PHONY: default all rebuild clean
+# pdflatex needs -interaction=nonstopmode so a bad run reports and exits instead
+# of stopping at a `?' prompt; -shell-escape runs minted and svg.
+LATEX = pdflatex -shell-escape -interaction=nonstopmode
 
-default:
-	pdflatex main
+.PHONY: default all submission quick refs clean
+
+# Default is the arXiv build: named authors, no ICS or ACM metadata.
+default: all
 
 all:
-	pdflatex main
+	$(LATEX) main
 	bibtex main
-	pdflatex main
-	pdflatex main
-#	dvips -Ppdf -G0 -t letter -e 0 -o main.ps main.dvi
-#	ps2pdf -dPDFSETTINGS=/prepress  main.ps
+	$(LATEX) main
+	$(LATEX) main
+
+# The ICS '27 submission: anonymous review format, venue metadata.
+submission:
+	$(LATEX) "\def\icssubmission{}\input{main}"
+	bibtex main
+	$(LATEX) "\def\icssubmission{}\input{main}"
+	$(LATEX) "\def\icssubmission{}\input{main}"
+
+quick:
+	$(LATEX) main
 
 refs:
 	bibtex main
+
 clean:
-	-rm -rf main.aux main.bbl main.blg main.dvi main.log main.pdf main.ps *~
-sources:
-	@echo  ${SOURCES}
+	-rm -rf main.aux main.bbl main.blg main.dvi main.log main.pdf main.ps main.out _minted* *~
