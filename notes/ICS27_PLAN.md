@@ -9,10 +9,12 @@ cycle 1 had its abstract deadline on 2025-12-09), so the dates are still an assu
 | Repo | Branch, commit | State on 11-10 |
 |---|---|---|
 | alloy | `main` `40bdce5` | lint fixed in `8d148e0` (CI green there); ladder pushed, CI pending |
-| NestForge | `main` `bc07961` | CI red: `cloudsc` job, `InvalidSDFGError` on symbols `__i0_lane_0`, `__i1_lane`; other jobs green |
-| HPCAgent-Bench | `release-v0.5.0` `95afe301b`, v0.5.0 released 11-03 | green; pins alloy `d9919a8`, NestForge `bc07961` |
+| HPCAgent-Bench | `release-v0.5.0` `95afe301b`, v0.5.0 released 11-03 | green; pins alloy `d9919a8` |
 | vector-paper | `main` `c142903` | 7 files changed and not committed since 10-19 (ICS'27 template, plan) |
 | vector-paper-artifacts | `main` `06c22b7` | clean |
+
+NestForge is not part of this paper: every experiment runs Alloy as a benchmark flavor or packet over
+`dace_cpu_canon`, without NestForge. Its CI is tracked apart.
 
 Local checkouts lag: `~/Work/alloy` is on `test-env` (10-30), `~/Work/hpcagent-bench` on an old branch with 128
 changed files.
@@ -183,7 +185,7 @@ Alloy, and each repository has its own CI.
 
 | Dates | Work |
 |---|---|
-| 11-10 to 11-13 | CI green on alloy and NestForge; umbrella repository; bench requests filed; math kernel ladder |
+| 11-10 to 11-13 | CI green on alloy; umbrella repository; bench requests filed; math kernel ladder |
 | 11-13 to 11-20 | E1 on one machine, then the other two; E2 from its results |
 | 11-17 to 11-24 | E3; E4 |
 | 11-20 to 12-01 | writing: Sections 3-6 first, evaluation as numbers arrive; abstract on 12-01 |
