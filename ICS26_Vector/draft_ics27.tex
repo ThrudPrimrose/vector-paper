@@ -42,7 +42,7 @@ report, the per-scope sources, and a verified lookup of intrinsics and math kern
 This paper makes the following contributions.
 \begin{enumerate}
   \item A discovery phase that turns machine and toolchain properties into measured, checked facts, including an
-  instruction-set table whose \pending{N} entries are validated by execution and a ladder of vector math kernels
+  instruction-set table whose \pending{1115} entries are validated by execution and a ladder of vector math kernels
   with recorded error.
   \item A per-scope search space organized by how much checking a candidate needs: emission choices that are
   neutral by construction, floating-point levels with a matching verification test each, and structural
@@ -97,12 +97,12 @@ fused multiply-add on 64-bit floats, to the intrinsic of each instruction set, w
 order, and the cases in which it traps or differs from the scalar operation. The table is generated from the
 compilers' own intrinsic headers. Each row is then compiled into a small kernel and executed against a scalar
 model of the operation; rows for an instruction set the host does not execute run under emulation. A row that
-has not run is marked unverified wherever it is shown. Table~\pending{T} summarizes the outcome: \pending{N}
-rows, \pending{n} executed, and the \pending{k} rows whose first version was wrong, among them an entry that
+has not run is marked unverified wherever it is shown. Table~\pending{T} summarizes the outcome: \pending{1115}
+rows, \pending{554} executed, and the \pending{k} rows whose first version was wrong, among them an entry that
 reported the lane count of a 512-bit register for a 256-bit target.
 
 \textbf{Math kernels.} A call to a math function inside a loop costs the call and the registers spilled around
-it, and its accuracy is fixed by the library. Alloy provides \pending{19} functions as inline vector kernels.
+it, and its accuracy is fixed by the library. Alloy provides 19 functions as inline vector kernels.
 Each function comes as a ladder: a strict kernel that returns the library's special values through one cold
 branch, a branch-free kernel that holds within a stated input range, and further rungs of decreasing polynomial
 degree. Every rung carries its maximum observed error against a wider-precision reference and its contract, so a
