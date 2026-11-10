@@ -237,7 +237,10 @@ loop-level corpus; we keep the upstream sources, including their \texttt{restric
 \textbf{Language models for vectorization.} VecTrans~\cite{vectrans} lets a model rewrite a loop so that the
 compiler vectorizes it, and LLM-Vectorizer~\cite{llmvectorizer} lets a model write intrinsics that a
 translation validator then checks. In both, the model produces the candidate. Alloy produces candidates by
-construction and gives the model verified facts and a verified starting point. \pending{Deo et al.; AutoVecCoder.}
+construction and gives the model verified facts and a verified starting point. AutoVecCoder~\cite{autoveccoder}
+trains a model to emit intrinsics directly; Alloy needs no training and serves any model through a tool. Deo et
+al.~\cite{deo-remarks} find that agents vectorize more loops when compiler remarks are precise; Alloy's report gives
+the agent the measured outcome of each build instead of the compiler's reason for refusing one.
 
 \textbf{Vector math libraries.} libmvec, SVML and SLEEF provide vector math functions at one or two fixed
 accuracies behind a call. Alloy's kernels are inlined, carry a measured error per rung, and are chosen by a
