@@ -1,0 +1,244 @@
+% ICS'27 draft of the Alloy paper: every section but the evaluation. `make draft` builds it in place of the ICS'26
+% sections; see notes/ICS27_PLAN.md for the outline.
+% \pending{...} marks a number that an experiment or a probe run still has to supply.
+\providecommand{\pending}[1]{\textcolor{red}{[#1]}}
+
+\section{Introduction}
+
+The fastest build of a loop nest depends on three things that are unknown when the loop is written: the machine,
+the compiler, and the rest of the program around it. The same reduction is fastest with reassociation and 512-bit
+vectors on one processor, and with 256-bit vectors and a scalar remainder loop on another. One compiler vectorizes
+a conditional store that the next one leaves scalar. A loop that gains from threads at one problem size loses
+\pending{x}\,ns to the parallel region at another. Compilers decide these questions per translation unit, with one
+cost model and one set of flags, and applications decide them once, for all loops, in a build script.
+
+Prior work answers with search. Autotuners and iterative compilation search flags for a whole
+program~\cite{mutations}; source-to-source frameworks search rewrites of a loop; recent systems let a language
+model write the rewrite or the intrinsics~\cite{vectrans, llmvectorizer}. Each fixes part of the choice in
+advance: the unit of selection is the program, the candidate set is written by hand, or the correctness of a
+candidate rests on the model that produced it.
+
+We present Alloy, a code generator that treats the choice as the unit of work. Alloy takes a program in a
+parallel intermediate representation and proceeds in three steps.
+\begin{enumerate}
+  \item \emph{Discover.} Alloy measures what the host and its toolchains provide: instruction sets and vector
+  widths, memory bandwidth, the cost of a parallel region, which flags each compiler honors, and the accuracy and
+  cost of each vector math routine. Every entry of its instruction-set table is compiled and executed against a
+  scalar model before it is used (Section~\ref{sec:discovery}).
+  \item \emph{Speculate.} Alloy splits the program into scopes, one translation unit per top-level loop nest, and
+  builds for each scope the matrix of code variants and build configurations. A candidate is verified against the
+  reference on fuzzed inputs, under a test that matches its floating-point level. Alloy selects a candidate per
+  scope either from timings inside the whole program or, without running anything, from a prediction over the
+  generated objects (Section~\ref{sec:matrix}).
+  \item \emph{Link.} The selected candidates, built by different compilers with different flags, are linked into
+  one library, with the commands recorded so that the result can be rebuilt and edited.
+\end{enumerate}
+
+The default build is a candidate of every scope, so the profiled selection is at least as fast as the baseline it starts
+from, up to measurement noise. The same search serves three users: a compiler, which calls it as a backend; a
+build system, which takes the prediction when it cannot afford runs; and a coding agent, which receives the
+report, the per-scope sources, and a verified lookup of intrinsics and math kernels in place of its own recall.
+
+This paper makes the following contributions.
+\begin{enumerate}
+  \item A discovery phase that turns machine and toolchain properties into measured, checked facts, including an
+  instruction-set table whose \pending{N} entries are validated by execution and a ladder of vector math kernels
+  with recorded error.
+  \item A per-scope search space organized by how much checking a candidate needs: emission choices that are
+  neutral by construction, floating-point levels with a matching verification test each, and structural
+  rewrites checked by dependence analysis.
+  \item Two selection modes over that space, profiled and speculative, and a measurement of the regret of the
+  speculative mode against the profiled one.
+  \item An evaluation on \pending{251} loop-level kernels and the loop nests of a cloud microphysics scheme on
+  three processor families, against the unmodified C reference built by the best compiler per kernel, and a
+  study of Alloy as a tool for coding agents.
+\end{enumerate}
+
+\section{Background}
+
+A vectorizing compiler must prove a loop safe to vectorize and then predict that vectorizing it pays. Both steps
+depend on the form of the code. Aliasing that the source does not rule out, a condition inside the body, an index
+computed through another array, or a call to a math function can each stop the proof; the cost model then weighs
+gathers, masks, and remainder handling with constants tuned for other machines. Studies of the TSVC suite show
+that compilers disagree on which loops they vectorize and that the disagreement persists across
+releases~\cite{maleki2011tsvc, siso2019evaluating, autovec-survey}. Whether a loop is vectorized is therefore a
+property of one representation under one compiler, and the profitable choice differs between targets: AVX-512
+offers masks and scatters but may lower the clock frequency at full width, AVX2 has gathers without scatters,
+NEON has neither, and SVE expresses the loop remainder as a predicate instead of a second loop. We do not review
+the instruction sets further. Section~\ref{sec:discovery} describes what Alloy establishes about them on the
+machine at hand.
+
+Alloy builds on DaCe~\cite{dace} and its Stateful DataFlow multiGraph. Alloy's input is the canonical parallel
+form of a program: every loop that can run in parallel is a map, reductions and scans are explicit nodes, and
+array accesses carry symbolic ranges. From this form the code generator can emit the same computation as C or
+C++, with or without an explicit vector length, an aligned or an indexed access pattern, and with each top-level
+nest in its own translation unit.
+
+\section{Discovery}
+\label{sec:discovery}
+
+Before Alloy builds a candidate, it establishes what is true on the host. The result is a set of records that the
+search, the prediction, and the agent-facing tools read. Four probes produce them.
+
+\textbf{Toolchains.} Alloy finds the installed compilers and, for each, the OpenMP runtime, the vector math
+libraries it can link, and the spelling of every axis value: the floating-point levels from strict IEEE semantics
+to \texttt{-ffast-math}, the vector widths, and the policies for the loop remainder. A flag that a compiler
+accepts is not yet a flag that it honors. For the remainder policy, Alloy disassembles the object and looks for
+the masked operations that the policy asks for; a policy whose object does not show them is recorded as not
+honored and leaves the matrix for that compiler and target.
+
+\textbf{Machine.} Alloy records the instruction sets the processor executes, the number of physical cores, and
+the memory bandwidth, from the firmware tables where they are readable and from a streaming run otherwise. It
+measures the cost of entering a parallel region (\pending{470}\,ns on the \pending{host}), which decides whether
+a small scope should be parallel at all: a serial build is a candidate of every scope.
+
+\textbf{Instruction-set table.} Alloy keeps one table that maps an abstract operation and a lane type, such as a
+fused multiply-add on 64-bit floats, to the intrinsic of each instruction set, with its signature, its operand
+order, and the cases in which it traps or differs from the scalar operation. The table is generated from the
+compilers' own intrinsic headers. Each row is then compiled into a small kernel and executed against a scalar
+model of the operation; rows for an instruction set the host does not execute run under emulation. A row that
+has not run is marked unverified wherever it is shown. Table~\pending{T} summarizes the outcome: \pending{N}
+rows, \pending{n} executed, and the \pending{k} rows whose first version was wrong, among them an entry that
+reported the lane count of a 512-bit register for a 256-bit target.
+
+\textbf{Math kernels.} A call to a math function inside a loop costs the call and the registers spilled around
+it, and its accuracy is fixed by the library. Alloy provides \pending{19} functions as inline vector kernels.
+Each function comes as a ladder: a strict kernel that returns the library's special values through one cold
+branch, a branch-free kernel that holds within a stated input range, and further rungs of decreasing polynomial
+degree. Every rung carries its maximum observed error against a wider-precision reference and its contract, so a
+tolerance selects the cheapest kernel that meets it. The kernels that rely on error compensation refuse to
+compile under reassociation. Figure~\pending{F} shows the ladders next to the vendor libraries on the same axes
+of error and time per element.
+
+The records answer three questions for the rest of the system: which features exist on this machine, which of
+them the compilers at hand use when asked, and what each costs.
+
+\section{The Candidate Matrix}
+\label{sec:matrix}
+
+Alloy cuts the program into \emph{scopes}. A scope is one top-level loop nest, emitted as its own translation
+unit behind an external call, so that each scope can be built by a different compiler with different flags and
+the results still link into one library. A candidate of a scope is one cell of a matrix whose axes come from a
+single configuration file. The code holds only the rules that decide which cells apply.
+
+\subsection{Axes}
+
+We order the axes by how much checking a candidate needs before it may replace the reference build.
+
+\textbf{Emission.} The same operations in the same order can be written in several ways: C or C++; an array
+access through a pointer that advances or through an index; a heap pointer with or without \texttt{restrict}; a
+constant scalar passed by value or by reference; declarations at the top of the scope or at first use; 32-bit or
+64-bit loop indices, the former only where the element count provably fits. These choices do not change what is
+computed, and compilers still answer them differently. They address the observation that source form changes
+vectorization decisions~\cite{mutations} with an axis that can be enumerated.
+
+\textbf{Toolchain.} The compiler, the vector width (for example 256-bit operations on a 512-bit machine), the
+policy for the loop remainder (a scalar loop, a masked epilogue, or a mask on every iteration), and, where the
+scope calls a math function, the vector math library or an inline kernel from the ladder of
+Section~\ref{sec:discovery}.
+
+\textbf{Floating-point level.} Six levels from strict IEEE semantics through contraction, reciprocal
+multiplication and the removal of \texttt{errno}, to reassociation and \texttt{-ffast-math}. A level is offered
+only where the scope permits it: reassociation needs a reduction or a scan to reorder, and
+\texttt{-ffast-math} needs inputs declared finite. The flags stay on the scope's compile line and off the
+link line, where one compiler would otherwise switch the whole process to flush-to-zero.
+
+\textbf{Threading.} Every scope has a build without a parallel region, compiled from the same source with the
+runtime directives dropped and the \texttt{simd} directives kept.
+
+\textbf{Structure.} A long loop body can be split into several loops (fission). The split preserves the result of
+each element and changes the memory traffic, so its legality rests on a dependence check and it is reported apart
+from the axes above.
+
+\subsection{Pruning}
+
+Most cells of the matrix cannot change the generated code, and Alloy removes them before building. Each
+compiler's default builds come first. If no compiler vectorized a loop of the scope, the width and remainder
+axes are dropped. A remainder policy is dropped where every innermost trip count is a known multiple of the
+vector length. A floating-point level is kept only where it has something to rewrite: contraction needs a
+multiplication that feeds an addition, reciprocal mathematics a division, reassociation a reduction. A candidate
+whose object file equals an earlier one is built and then neither verified nor timed. Every removed cell stays
+in the report with its reason. On the \pending{corpus}, pruning leaves \pending{n} of \pending{N} cells per scope
+in the median.
+
+\subsection{Verification}
+
+A candidate is linked into the whole program, with every other scope at its reference build, and run on fuzzed
+inputs. Each floating-point level names its own test. A strict candidate must reproduce the reference bit for
+bit, across compilers. A candidate at any other level is compared within a band that grows with the square root
+of the scope's accumulation length, the expected growth of the difference between two summation
+orders~\cite{higham}; Alloy derives that length from the reductions in the intermediate representation.
+
+Two properties of parallel reductions required care. First, a correct reduction may itself be
+non-deterministic: the reference runs three times per input, and an output that changes between those runs, or
+between team sizes, is compared within the band at every level. Second, a wrong reduction can pass a single run.
+One compiler release reused the original variable as the private copy of a user-defined reduction; with a cold
+thread team and a small input the updates rarely overlapped, and the result was wrong in \pending{7}\% of first
+calls and \pending{46}\% of later ones. Alloy therefore repeats each call within one process and sweeps the team
+size, because the runtime combines partial results differently for few and for many threads. Verification
+remains sampling, and we report it as such.
+
+\section{Selection}
+\label{sec:selection}
+
+\textbf{Profiled.} Alloy times every verified candidate inside the whole program. The linker wraps each scope's
+entry in a timer, so a scope is measured after the scopes that precede it, without recompilation and without a
+change to inlining. All candidates of a scope are loaded into one process and called alternately on the same
+buffers; candidates that own separate buffers differ by page placement alone, which we measured at up to
+\pending{30}\%. The working set is \pending{two to four} times the last-level cache. Candidates are screened on a
+few cores, and the best \pending{three} are timed again on all physical cores. A candidate replaces the default
+build only if its confidence interval lies entirely below the default's; otherwise the default stays.
+
+\textbf{Speculative.} Without runs, Alloy selects from the built objects. It takes the floating-point level from
+the scope (contraction for a reduction or scan, \texttt{-ffast-math} for finite inputs, otherwise no
+\texttt{errno}) and predicts, for each correct and distinct build at or below that level, the cycles per element
+of the innermost loop from a pipeline simulation of its machine code, capped by the memory bandwidth measured in
+discovery and charged the cost of a parallel region. Among the builds within \pending{2}\% of the best
+prediction, it prefers the default. The selected candidate is still verified. The speculative mode costs
+compilation alone; Section~\ref{sec:evaluation} reports its regret against the profiled selection.
+
+\textbf{Linking.} Alloy writes one archive per scope, a makefile that holds every scope's compiler and flags, and
+a report: the program as a tree of scopes, each scope's candidates with their axes, the reason for every pruned
+or failed cell, and the ranking.
+
+\section{Alloy for Coding Agents}
+\label{sec:agents}
+
+A coding agent that optimizes a kernel spends turns on work that Alloy already does, and it does that work less
+reliably: it recalls intrinsic names and operand orders, guesses flags, and trusts a single run. Alloy offers an
+agent two tools.
+
+The first returns the outcome of the search: a library ready to submit, the per-scope sources, the makefile, the
+report, and advice for each scope that the compilers left scalar, naming the reason and the intrinsics the
+scope's operations need on this machine. The agent starts from the best build Alloy found and edits one
+translation unit.
+
+The second is a lookup into the discovery records. It answers with the intrinsic for an operation on this
+machine and its verification status, with a loop skeleton in a legal schedule, with the operation a disassembled
+instruction performs, and with a math kernel as C source, selected by a tolerance. The agent copies checked text
+where it would otherwise write from memory. Section~\ref{sec:evaluation} measures each tool separately.
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+\pending{Experiments E1--E4 of notes/ICS27\_PLAN.md.}
+
+\section{Related Work}
+
+\textbf{Search over flags and source forms.} Iterative compilation and autotuners select flags or parameters for
+a whole program. Gong et al.~\cite{mutations} show that semantically neutral source mutations change compiler
+output and performance. Alloy turns such mutations into axes, selects per scope, and links scopes built by
+different compilers.
+
+\textbf{Vectorization studies.} Evaluations on TSVC~\cite{callahan1988tsvc, maleki2011tsvc, siso2019evaluating,
+autovec-survey} document which loops each compiler vectorizes. They motivate the search and provide our
+loop-level corpus; we keep the upstream sources, including their \texttt{restrict} qualifiers, as the baseline.
+
+\textbf{Language models for vectorization.} VecTrans~\cite{vectrans} lets a model rewrite a loop so that the
+compiler vectorizes it, and LLM-Vectorizer~\cite{llmvectorizer} lets a model write intrinsics that a
+translation validator then checks. In both, the model produces the candidate. Alloy produces candidates by
+construction and gives the model verified facts and a verified starting point. \pending{Deo et al.; AutoVecCoder.}
+
+\textbf{Vector math libraries.} libmvec, SVML and SLEEF provide vector math functions at one or two fixed
+accuracies behind a call. Alloy's kernels are inlined, carry a measured error per rung, and are chosen by a
+stated tolerance.

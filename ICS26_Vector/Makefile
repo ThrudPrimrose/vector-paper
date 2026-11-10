@@ -5,7 +5,7 @@ SOURCES	= \
 # of stopping at a `?' prompt; -shell-escape runs minted and svg.
 LATEX = pdflatex -shell-escape -interaction=nonstopmode
 
-.PHONY: default all submission quick refs clean
+.PHONY: default all submission draft quick refs clean
 
 # Default is the arXiv build: named authors, no ICS or ACM metadata.
 default: all
@@ -22,6 +22,13 @@ submission:
 	bibtex main
 	$(LATEX) "\def\icssubmission{}\input{main}"
 	$(LATEX) "\def\icssubmission{}\input{main}"
+
+# The ICS '27 text in progress (draft_ics27.tex) in place of the ICS '26 sections.
+draft:
+	$(LATEX) "\def\alloydraft{}\input{main}"
+	bibtex main
+	$(LATEX) "\def\alloydraft{}\input{main}"
+	$(LATEX) "\def\alloydraft{}\input{main}"
 
 quick:
 	$(LATEX) main

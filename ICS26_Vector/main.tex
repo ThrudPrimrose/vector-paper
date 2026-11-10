@@ -369,12 +369,16 @@ Modern processors rely on SIMD units to deliver high throughput, yet production 
 %% information and builds the first part of the formatted document.
 \maketitle
 
+\ifdefined\alloydraft
+\input{draft_ics27}
+\else
 \input{introduction}
 \input{simd_processing}
 \input{implementation}
 \input{evaluation}
 \input{related_work}
 \input{conclusion}
+\fi
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
