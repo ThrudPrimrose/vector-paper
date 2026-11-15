@@ -49,7 +49,8 @@ This paper makes the following contributions.
 \begin{enumerate}
   \item A discovery phase that turns machine and toolchain properties into measured, checked facts: an
   instruction-set table of 373 rows on four vector instruction sets, each validated by execution, with the modeled
-  cost of each row's instruction, and 17 tile operations of a Tenstorrent Tensix core validated on its simulator.
+  cost of each row's instruction, 11 device-code rows for CUDA and HIP, and 17 tile operations of a Tenstorrent
+  Tensix core validated on its simulator.
   \item A per-scope search space organized by how much checking a candidate needs: emission choices that are
   neutral by construction, floating-point levels with a matching verification test each, polynomial approximations
   of math functions selected by a stated error, and structural rewrites checked by dependence analysis.
@@ -103,6 +104,12 @@ stated instruction must appear in the disassembly. A row for an instruction set 
 unverified wherever it is shown. Each row also carries the cost of its compiled instruction on the target core, as
 modeled by llvm-mca: on Zen~4, a 512-bit addition has the latency of a 256-bit one and half its throughput, which no
 intrinsic name reveals.
+
+GPU threads have no vector intrinsics either, and their table rows are device code for one thread or one warp. A
+warp reduction shows why the rows exist: CUDA's shuffle takes a member mask first and spans 32 lanes, while HIP's
+takes no mask and spans the 64 lanes of a CDNA wavefront, so code recalled for one vendor is wrong on the other.
+Each of the 11 rows runs as a one-warp program against a host reference on the GPU at hand and compiles for the
+other vendor's targets.
 
 The same table extends to a processor without vector intrinsics. A Tenstorrent Tensix core computes on
 $32\times32$ tiles, and its rows are the compute-kernel calls that apply an operation to a tile. Alloy validates
