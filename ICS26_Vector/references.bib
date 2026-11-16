@@ -21,11 +21,12 @@
 }
 
 @misc{vectrans,
-  title        = {{VecTrans: LLM Transformation Framework for Better Auto-vectorization on High-performance CPU}},
-  author       = {Zheng, Zhe and Cheng, Lei and Li, Ling and Rocha, Rafael and Liu, Tianyun and Wei, Wenqi and Zhang, Xiaotian and Gao, Yizhou},
-  year         = {2025},
-  howpublished = {\url{https://arxiv.org/abs/2503.19449}},
-  note         = {Accessed: 2025-12-04}
+  author        = {Zheng, Zhongchun and Wu, Kan and Cheng, Long and Li, Lu and Rocha, Rodrigo C. O. and Liu, Tianyi and Wei, Wei and Zeng, Jianjiang and Zhang, Xianwei and Gao, Yaoqing},
+  title         = {{VecTrans}: Enhancing Compiler Auto-Vectorization through {LLM}-Assisted Code Transformations},
+  year          = {2025},
+  eprint        = {2503.19449},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE}
 }
 
 @INPROCEEDINGS{autovec-survey,
@@ -195,7 +196,7 @@ journal = {Journal of Physics: Conference Series},
 
 @INPROCEEDINGs{callahan1988tsvc,
   author={Callahan, D. and Dongarra, J. and Levine, D.},
-  booktitle={Supercomputing '88:Proceedings of the 1988 ACM/IEEE Conference on Supercomputing, Vol. I}, 
+  booktitle={Supercomputing '88: Proceedings of the 1988 ACM/IEEE Conference on Supercomputing, Vol. I}, 
   title={{Vectorizing compilers: a test suite and results}}, 
   year={1988},
   volume={},
@@ -469,9 +470,11 @@ series = {PLDI '00}
 
 @inproceedings{llmvectorizer,
   author    = {Taneja, Jubi and Laird, Avery and Yan, Cong and Musuvathi, Madan and Lahiri, Shuvendu K.},
-  title     = {{LLM-Vectorizer}: {LLM}-based Verified Loop Vectorizer},
+  title     = {{LLM-Vectorizer}: {LLM}-Based Verified Loop Vectorizer},
   booktitle = {Proceedings of the 23rd ACM/IEEE International Symposium on Code Generation and Optimization (CGO)},
+  publisher = {ACM},
   year      = {2025},
+  pages     = {137--149},
   doi       = {10.1145/3696443.3708929}
 }
 
@@ -485,7 +488,7 @@ series = {PLDI '00}
 }
 
 @misc{autoveccoder,
-  author        = {Li, Shangzhan and Yin, Xinyu and others},
+  author        = {Li, Shangzhan and Yin, Xinyu and Jin, Xuanyu and He, Ye and Zhou, Yuxin and Li, Yuxuan and Han, Xu and Che, Wanxiang and Shi, Qi and Liu, Ting and Sun, Maosong},
   title         = {{AutoVecCoder}: Teaching {LLMs} to Generate Explicitly Vectorized Code},
   year          = {2026},
   eprint        = {2605.17978},
@@ -508,7 +511,7 @@ series = {PLDI '00}
   title={OpenTuner: an extensible framework for program autotuning},
   url={http://dx.doi.org/10.1145/2628071.2628092},
   DOI={10.1145/2628071.2628092},
-  booktitle={Proceedings of the 23rd international conference on Parallel architectures and compilation},
+  booktitle={Proceedings of the 23rd International Conference on Parallel Architectures and Compilation},
   publisher={ACM},
   author={Ansel, Jason and Kamil, Shoaib and Veeramachaneni, Kalyan and Ragan-Kelley, Jonathan and Bosboom, Jeffrey and O'Reilly, Una-May and Amarasinghe, Saman},
   year={2014},
@@ -597,4 +600,63 @@ series = {PLDI '00}
   title  = {{HPCAgent-Bench}},
   year   = {2026},
   note   = {Under review; anonymized for double-blind review},
+}
+
+@misc{mcompiler,
+  author        = {Shivam, Aniket and Nicolau, Alexandru and Veidenbaum, Alexander V.},
+  title         = {{MCompiler}: A Synergistic Compilation Framework},
+  year          = {2019},
+  eprint        = {1905.12755},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.PL}
+}
+@inproceedings{compar,
+  author    = {Mosseri, Idan and Alon, Lee-Or and Harel, Re'Em and Oren, Gal},
+  title     = {{ComPar}: Optimized Multi-compiler for Automatic {OpenMP} {S2S} Parallelization},
+  booktitle = {OpenMP: Portable Multi-Level Parallelism on Modern Systems (IWOMP)},
+  publisher = {Springer International Publishing},
+  year      = {2020},
+  pages     = {247--262},
+  doi       = {10.1007/978-3-030-58144-2_16}
+}
+@inproceedings{briggs2022choosing,
+  author    = {Briggs, Ian and Panchekha, Pavel},
+  title     = {Choosing Mathematical Function Implementations for Speed and Accuracy},
+  booktitle = {Proceedings of the 43rd ACM SIGPLAN International Conference on Programming Language Design and Implementation (PLDI)},
+  publisher = {ACM},
+  year      = {2022},
+  month     = jun,
+  pages     = {522--535},
+  doi       = {10.1145/3519939.3523452}
+}
+@article{vdt,
+  author    = {Piparo, Danilo and Innocente, Vincenzo and Hauth, Thomas},
+  title     = {Speeding up {HEP} Experiment Software with a Library of Fast and Auto-Vectorisable Mathematical Functions},
+  journal   = {Journal of Physics: Conference Series},
+  volume    = {513},
+  number    = {5},
+  pages     = {052027},
+  year      = {2014},
+  month     = jun,
+  publisher = {IOP Publishing},
+  doi       = {10.1088/1742-6596/513/5/052027}
+}
+@inproceedings{metalibm,
+  author    = {Kupriianova, Olga and Lauter, Christoph},
+  title     = {{Metalibm}: A Mathematical Functions Code Generator},
+  booktitle = {Mathematical Software -- ICMS 2014},
+  publisher = {Springer Berlin Heidelberg},
+  year      = {2014},
+  pages     = {713--717},
+  doi       = {10.1007/978-3-662-44199-2_106}
+}
+@inproceedings{hoefler2015benchmarking,
+  author    = {Hoefler, Torsten and Belli, Roberto},
+  title     = {Scientific Benchmarking of Parallel Computing Systems: Twelve Ways to Tell the Masses when Reporting Performance Results},
+  booktitle = {Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis (SC)},
+  publisher = {ACM},
+  year      = {2015},
+  month     = nov,
+  pages     = {1--12},
+  doi       = {10.1145/2807591.2807644}
 }
