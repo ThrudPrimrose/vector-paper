@@ -88,7 +88,7 @@ This paper makes the following contributions.
 \begin{enumerate}
   \item A discovery phase that turns the host's instruction sets and toolchains into measured, checked facts: an
   instruction-set table of 373 rows on four vector instruction sets, each validated by execution and carrying the
-  modeled cost of its instruction, 11 device-code rows for CUDA and HIP, and 17 tile operations of a Tensix core,
+  modeled cost of its instruction, 11 device-code rows for CUDA and HIP, and 17 elementwise tile operations of a Tensix core,
   whose 34 row and data-type pairs hold their error bound on its simulator and 30 of them on a Blackhole card
   (Section~\ref{sec:discovery}).
   \item A per-scope search space over the compiler variance, organized by how much checking a candidate needs:
@@ -104,7 +104,8 @@ This paper makes the following contributions.
   faster correct code than without them, and record which tools they call (Section~\ref{sec:agents}, measured in
   Section~\ref{sec:evaluation}).
   \item An evaluation on the 262 loop-level kernels of HPCAgent-Bench (150 from TSVC-2 and 112
-  extensions), its 40 scientific kernels, and the loop nests of the CloudSC cloud microphysics scheme, on two CPU
+  extensions), its 40 scientific-computing kernels, which range from dense linear algebra to kernels of production
+  applications, and the loop nests of the CloudSC cloud microphysics scheme, on two CPU
   families, x86 and Arm, against the unmodified C reference built by the best compiler per kernel and against the
   default build (Section~\ref{sec:evaluation}), a study of three language models with and without Alloy on 120
   kernels, and a case study on a Tensix processor.
@@ -165,7 +166,7 @@ matrix unit answers the same request with a vectorized FMA loop. The GPU tile pl
 device \pending{runs on GH200 and MI300A}.
 
 A Tenstorrent Tensix core is a set of RISC-V cores whose vector unit computes on $32\times32$ tiles through tile
-calls. Its 17 rows are such calls, each in f32 and bf16. On a Blackhole card, 30 of these 34 pairs held their
+calls. Its 17 elementwise rows are such calls, each in f32 and bf16. On a Blackhole card, 30 of these 34 pairs held their
 bound, a relative error of $10^{-2}$ in f32 and $5\times10^{-2}$ in bf16. The \texttt{log} and \texttt{tanh} rows
 missed it under the card's older runtime release, and the table records the limit. The runs also show that a binary
 operation on the matrix unit reads f32 operands as TF32, with 10 explicit mantissa bits, while the vector unit keeps
@@ -387,7 +388,7 @@ Alloy's tools build from the kernel's DaCe port. An agent that edits a translati
 makefile, and its edits do not flow back into the search. A configuration with Alloy adds the three tools and their two skill
 pages to the agent's environment, and the prompt names the tools without telling the agent to call them. The same
 judge grades the agent's submission and Alloy's library, so the two are compared on the same inputs and tolerance.
-Both configurations of a model run under the same token, turn, and wall-time limits, and the time spent inside
+Every configuration of a model runs in the same container image, with the same compilers and libraries, under the same token, turn, and wall-time limits, and the time spent inside
 Alloy's tools counts toward the wall time.
 
 The study (Section~\ref{sec:evaluation}) compares three configurations of each agent. Three open-weight models run
@@ -400,7 +401,7 @@ draws of 40. The speculative margin is calibrated on one of them, and that half 
 \section{Evaluation}
 \label{sec:evaluation}
 
-\pending{Evaluation to come. E1: Alloy's profiled and speculative selection against the C reference built by the best compiler per kernel (\texttt{-O3}, the native architecture, OpenMP, contraction, no \texttt{errno}, the vector math library, and no \texttt{-ffast-math}) and against the default build, on the loop-level, scientific, and cloud microphysics corpora, on Zen~4 and Grace; an Alloy column limited to the reference's floating-point flags separates compiler variance from floating-point relaxation; the speculative regret excludes the 40 calibration kernels and is reported per corpus, since the margin is calibrated on loop-level kernels and applied to multi-loop scopes. E2: the effect of each axis of the candidate matrix. E3: three language models in three configurations (no Alloy, all tools, the lookup alone) on 80 loop-level and 40 scientific kernels, three repetitions each, split by the final submission. E4: error against time over the approximation ladder. E5: the Tensix case study.}
+\pending{Evaluation to come. E1: Alloy's profiled and speculative selection against the C reference built by the best compiler per kernel (\texttt{-O3}, the native architecture, OpenMP, contraction, no \texttt{errno}, the vector math library, and no \texttt{-ffast-math}) and against the default build, on the loop-level, scientific, and cloud microphysics corpora, on Zen~4 and Grace; an Alloy column limited to the reference's floating-point flags separates compiler variance from floating-point relaxation; the speculative regret excludes the 40 calibration kernels and is reported per corpus, since the margin is calibrated on loop-level kernels and applied to multi-loop scopes. E2: the effect of each axis of the candidate matrix, with the best compiler per scope at default flags as the column closest to per-loop compiler selection~\cite{mcompiler}. E3: three language models in three configurations (no Alloy, all tools, the lookup alone) on 80 loop-level and 40 scientific kernels, three repetitions each, split by the final submission. E4: error against time over the approximation ladder. E5: the Tensix case study.}
 
 \section{Related Work}
 
