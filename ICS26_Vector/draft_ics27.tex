@@ -251,12 +251,14 @@ report. For a scope that the compilers left scalar, the report names the reason 
 need on this machine. The agent can submit the library as it is, edit one translation unit and rebuild it with the
 makefile, or write its own code with the report as a guide.
 
-The lookup tool answers from the discovery records. It returns the intrinsic for an operation with its verification
-status and the modeled cost of its instruction, a loop skeleton in a legal schedule, the operation behind a
-disassembled instruction or a vector library symbol, and a math kernel as C source at the cheapest rung that holds a
-stated error bound. For a Tensix core it returns the tile calls with the error their simulator runs recorded. A
-lookup that fails its check prints no answer, so the agent copies checked text where it would otherwise write from
-memory.
+The lookup tool answers from the discovery records, in one form for every target. A request names an operation and
+its operands, each with a memory space, an element type, a shape, a layout, and a swizzle, and the answer is either
+an implementation (the unit that runs it, such as TMA or the tensor cores, its instructions, the setup they need,
+and code to copy) or "infeasible" with the reason and the nearest requests the target accepts. The same request
+for a $64\times64\times64$ matrix product returns \texttt{wgmma} on Hopper, MFMA on CDNA3, outer products on SME,
+and a vectorized FMA loop on a CPU without a matrix unit. The lookup also returns the operation behind a
+disassembled instruction and a math kernel at the cheapest rung that holds a stated error bound. An answer that
+fails its check is not printed, so the agent copies checked text where it would otherwise write from memory.
 
 We expose Alloy through HPCAgent-Bench\pending{cite: anonymous under review}, which serves each kernel to an agent in a sandbox and
 grades every submission with one judge. A configuration with Alloy adds the three tools and their two skill pages
