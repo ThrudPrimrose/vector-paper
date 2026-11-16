@@ -257,7 +257,7 @@
 %% allowing the author to define a "short title" to be used in page headers.
 \ifdefined\alloydraft
 \providecommand{\pending}[1]{\textcolor{red}{[#1]}}
-\title{Alloy: Per-Loop-Nest Search over Code Variants and Builds, for Compilers and Coding Agents}
+\title{Alloy: Measuring and Selecting Across Compiler Variance per Loop Nest, for Code Generators and Coding Agents}
 \else
 \title{The Data Must Flow (To Vector Processors): Searching Program Variants to Improve Compiler Auto-Vectorization Capabilities}
 \fi
@@ -313,17 +313,18 @@
 %% article.
 \ifdefined\alloydraft
 \begin{abstract}
-The fastest build of a loop nest depends on the machine, the compiler, and the program around it, yet compilers
-decide vectorization, floating-point semantics, and threading once per translation unit. We present Alloy, a code
-generator that searches these choices per loop nest. Alloy first establishes what the host provides: an
+The speed of one loop nest varies across the compilers, flags, source forms, and instruction sets of a host, and we
+call this spread its compiler variance. Compilers take their flags once per translation unit and decide each loop by
+one cost model. We present Alloy, a code generator that measures compiler variance per loop nest and selects across
+it. Alloy first establishes what the host provides: an
 instruction-set table whose 373 rows on four vector instruction sets are checked by execution, device-code rows for
-CUDA and HIP, tile operations of a Tenstorrent Tensix core checked on its simulator, and a ladder of inline math
+CUDA and HIP, tile operations of a Tenstorrent Tensix core checked on its simulator and a Blackhole card, and a ladder of inline math
 kernels with recorded error. For every loop nest, Alloy then builds a matrix of code variants, build configurations,
 and polynomial approximations, verifies each candidate under a test that matches its floating-point semantics, and
 selects one per nest, either by timing inside the whole program or by prediction from the machine code. The same
-search serves a coding agent as a tool, next to a lookup that answers with checked intrinsics in place of recall.
-In a pilot on 40 loop-level kernels, all 347 graded builds were correct, and the profiled selection was 12--23\%
-faster in the geometric mean than the default build. We evaluate Alloy on \pending{N} kernels on two processor
+search serves a coding agent as a tool, next to a lookup that answers whether an operation is feasible on the host,
+with checked code, or why not. In a pilot with an earlier version on 40 loop-level kernels, all 347 graded builds were
+correct, and the profiled selection was 12--23\% faster in the geometric mean than DaCe's default build. We evaluate Alloy on \pending{N} kernels on two processor
 families and study three language models with and without it \pending{results}.
 \end{abstract}
 \else
