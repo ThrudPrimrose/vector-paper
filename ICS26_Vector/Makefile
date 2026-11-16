@@ -38,3 +38,11 @@ refs:
 
 clean:
 	-rm -rf main.aux main.bbl main.blg main.dvi main.log main.pdf main.ps main.out _minted* *~
+
+# The ICS '27 draft in the anonymous review format, written to alloy-ics27-review.pdf.
+review:
+	$(LATEX) "\def\icssubmission{}\def\alloydraft{}\input{main}"
+	bibtex main
+	$(LATEX) "\def\icssubmission{}\def\alloydraft{}\input{main}"
+	$(LATEX) "\def\icssubmission{}\def\alloydraft{}\input{main}"
+	cp main.pdf alloy-ics27-review.pdf
