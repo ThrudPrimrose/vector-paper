@@ -6,13 +6,14 @@
 \section{Introduction}
 
 A loop nest written today may run on x86 with AVX2 or AVX-512, on Arm with NEON, SVE, or SME, on a GPU with tensor
-cores, or on an accelerator such as a Tenstorrent Tensix core, and each host offers several compilers. The fastest
-build of the loop depends on all three: the machine, the compiler, and the rest of the program around it. The same
-reduction is fastest with reassociation and 512-bit vectors on one processor, and with 256-bit vectors and a scalar
-remainder loop on another. One compiler vectorizes a conditional store that the next one leaves scalar. A loop that
-gains from threads at one problem size loses \pending{x}\,ns to the parallel region at another.
+cores, or on an accelerator such as a Tenstorrent Tensix core, and each host offers several compilers. We call the
+spread in speed of one loop nest across the compilers, flags, source forms, and instruction sets of one host its
+\emph{compiler variance}. The same reduction is fastest with reassociation and 512-bit vectors on one processor, and
+with 256-bit vectors and a scalar remainder loop on another. One compiler vectorizes a conditional store that the next
+one leaves scalar. A loop that gains from threads at one problem size loses \pending{x}\,ns to the parallel region at
+another.
 
-Compilers cannot settle this variance alone. They decide per translation unit, with one cost model and constants
+No single compiler settles this variance. They decide per translation unit, with one cost model and constants
 tuned for other machines, and studies of the TSVC suite show that they disagree on which loops they vectorize and
 that the disagreement persists across releases~\cite{maleki2011tsvc, siso2019evaluating, autovec-survey}. The
 programs above the compiler inherit the variance. A code generator for a domain-specific language emits one source
@@ -24,11 +25,12 @@ Prior work answers with search. Autotuners and iterative compilation search flag
 program~\cite{mutations}; source-to-source frameworks search rewrites of a loop; recent systems let a language
 model write the rewrite or the intrinsics~\cite{vectrans, llmvectorizer}. Each fixes part of the choice in advance:
 the unit of selection is the whole program, the candidate set is written by hand, or the correctness of a candidate
-rests on the model that produced it. A code generator or an agent that needs the best build of one loop nest on one
-host, at a cost it can pay inside its own loop, has no tool that measures the variance at that grain.
+rests on the model that produced it. What a code generator or an agent needs is the variance of one loop nest on
+one host, measured over generated and verified candidates, at a cost it can pay on every call. To our knowledge, no
+tool provides all three.
 
 We present Alloy, a tool that measures compiler variance per loop nest and selects across it, at the cost of
-compilation alone or of one profiled run. Alloy takes a program in a parallel intermediate representation and
+compilation alone or of a profiled search. Alloy takes a program in a parallel intermediate representation and
 proceeds in three steps.
 \begin{enumerate}
   \item \emph{Discover.} Alloy measures what the host and its toolchains provide: instruction sets and vector
@@ -61,16 +63,17 @@ This paper makes the following contributions.
   instruction-set table of 373 rows on four vector instruction sets, each validated by execution and carrying the
   modeled cost of its instruction, 11 device-code rows for CUDA and HIP, and 17 tile operations of a Tensix core
   validated on its simulator and on a Blackhole card.
-  \item A lookup over those facts with one request form for every target, in which an operation names its operands
-  by memory space, element type, shape, layout, and swizzle, and the answer is checked code or a stated reason. The
-  same matrix-product request returns \texttt{wgmma} with TMA loads on Hopper, MFMA with swizzled LDS loads on
-  CDNA3, outer products on SME, and a vectorized FMA loop on a CPU without a matrix unit.
   \item A per-scope search space over the compiler variance, organized by how much checking a candidate needs:
   emission choices that are neutral by construction, floating-point levels with a matching verification test each,
   polynomial approximations of math functions selected by a stated error, and structural rewrites checked by
   dependence analysis.
   \item Two selection modes over that space, profiled and speculative, and a measurement of the regret of the
   speculative mode against the profiled one.
+  \item An interface for coding agents, in which the agent decides whether and when to call Alloy, with a lookup
+  over the discovered facts in one request form for every target: an operation names its operands by memory space,
+  element type, shape, layout, and swizzle, and the answer is checked code or a stated reason. The same
+  matrix-product request returns \texttt{wgmma} with TMA loads on Hopper, MFMA with swizzled LDS loads on CDNA3,
+  outer products on SME, and a vectorized FMA loop on a CPU without a matrix unit.
   \item An evaluation on \pending{262} loop-level kernels, 40 scientific kernels, and the loop nests of a cloud
   microphysics scheme on two CPU families, x86 and Arm, against the unmodified C reference built by the best
   compiler per kernel, a study of three language models with and without Alloy on \pending{120} kernels, and a case
@@ -137,7 +140,8 @@ compile under reassociation.
 \section{The Candidate Matrix}
 \label{sec:matrix}
 
-Alloy cuts the program into \emph{scopes}. A scope is one top-level loop nest, emitted as its own translation
+Compiler variance is a property of a loop nest, so Alloy searches per loop nest. It cuts the program into
+\emph{scopes}. A scope is one top-level loop nest, emitted as its own translation
 unit behind an external call, so that each scope can be built by a different compiler with different flags and
 the results still link into one library. A candidate of a scope is one cell of a matrix whose axes come from a
 single configuration file. The code holds only the rules that decide which cells apply.
@@ -173,7 +177,8 @@ from the axes above.
 \subsection{Approximation}
 \label{sec:approximation}
 
-A math function in a vector loop is computed as a short program of vector operations. A sine, for example,
+Math functions add their own variance: each compiler links a different vector math library, at an accuracy and a
+cost that the library fixes. A math function in a vector loop is computed as a short program of vector operations. A sine, for example,
 subtracts the nearest multiple of $\pi/2$ from its argument, evaluates a polynomial in the remainder by fused
 multiply-adds, and uses the quadrant to choose the sign and between sine and cosine. The polynomial's degree and
 coefficients set the error. Taylor coefficients are exact at the center of the interval, and minimax coefficients
