@@ -118,7 +118,7 @@ what an author of a Tensix kernel needs to know: a binary operation on the matri
 precision (relative error $4.9\times10^{-4}$ for an f32 addition), while the same operation on the vector unit keeps
 f32 ($6\times10^{-8}$). The simulator runs the current runtime release, and a Blackhole card with an older release
 ran the same rows under that release's names. On the card, 30 of the 34 row and data-type pairs held their error
-bound. The f32 rows that missed it were \texttt{log} and \texttt{tanh}, which the older release approximates with a
+bound. The rows that missed it, at both data types, were \texttt{log} and \texttt{tanh}, which the older release approximates with a
 relative error above 0.1 near the function's zero, and the table records this limit on both rows.
 
 \textbf{Math kernels.} A call to a math function inside a loop costs the call and the registers spilled around
