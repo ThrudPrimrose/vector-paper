@@ -96,32 +96,22 @@ the memory bandwidth, from the firmware tables where they are readable and from 
 measures the cost of entering a parallel region (\pending{470}\,ns on the \pending{host}), which decides whether
 a small scope should be parallel at all: a serial build is a candidate of every scope.
 
-\textbf{Instruction-set table.} Alloy keeps one table that maps an abstract operation and a lane type, such as a
-fused multiply-add on 64-bit floats, to the intrinsic of each instruction set, with its signature, its operand
-order, and the cases in which it traps or differs from the scalar operation. The table covers 30 operations on
-AVX2, AVX-512, NEON, and SVE in 373 rows, written by hand and checked against the compilers' intrinsic headers. Before
-a row is returned, it is compiled into a small kernel and executed against a scalar model of the operation, and the
-stated instruction must appear in the disassembly. A row for an instruction set the host does not execute is marked
-unverified wherever it is shown. Each row also carries the cost of its compiled instruction on the target core, as
-modeled by llvm-mca: on Zen~4, a 512-bit addition has the latency of a 256-bit one and half its throughput, which no
-intrinsic name reveals.
+\textbf{Instruction-set table.} Alloy keeps one table that maps an abstract operation and a lane type to the
+intrinsic of each instruction set, with its operand order and the cases in which it differs from the scalar
+operation: 373 rows on AVX2, AVX-512, NEON, and SVE. A row is returned only after a small kernel built from it
+matches a scalar model on the host, and each row carries its instruction's cost as llvm-mca models it.
 
-GPU threads have no vector intrinsics either, and their table rows are device code for one thread or one warp. A
-warp reduction shows why the rows exist: CUDA's shuffle takes a member mask first and spans 32 lanes, while HIP's
-takes no mask and spans the 64 lanes of a CDNA wavefront, so code recalled for one vendor is wrong on the other.
-Each of the 11 rows runs as a one-warp program against a host reference on the GPU at hand and compiles for the
-other vendor's targets.
+On GPUs, the rows are device code for one thread or one warp (11 rows for CUDA and HIP) and tile operations: a
+matrix multiply-accumulate with the loads that feed it, on row-major tiles in global or shared memory. On Hopper (sm\_90) a
+tile plan loads with TMA into swizzled shared memory and multiplies with \texttt{wgmma}. On CDNA3 (gfx942) it loads into
+LDS with an XOR swizzle and multiplies with MFMA. A CPU without a matrix unit answers the same request with a
+vectorized FMA loop.
 
-The same table extends to a processor without vector intrinsics. A Tenstorrent Tensix core is a set of RISC-V
-cores whose vector unit computes on $32\times32$ tiles and is programmed through tile calls, and its rows are the
-compute-kernel calls that apply an operation to a tile. Alloy validates
-each of its 17 rows by running a one-core program on Tenstorrent's simulator of the Blackhole chip. The runs show
-what an author of a Tensix kernel needs to know: a binary operation on the matrix unit reads its operands at 19-bit
-precision (relative error $4.9\times10^{-4}$ for an f32 addition), while the same operation on the vector unit keeps
-f32 ($6\times10^{-8}$). The simulator runs the current runtime release, and a Blackhole card with an older release
-ran the same rows under that release's names. On the card, 30 of the 34 row and data-type pairs held their error
-bound. The rows that missed it, at both data types, were \texttt{log} and \texttt{tanh}, which the older release approximates with a
-relative error above 0.1 near the function's zero, and the table records this limit on both rows.
+A Tenstorrent Tensix core is a set of RISC-V cores whose vector unit computes on $32\times32$ tiles through tile
+calls, and its 17 rows are those calls. On a Blackhole card, 30 of the 34 row and data-type pairs held their error
+bound. \texttt{log} and \texttt{tanh} missed it under the card's older runtime release, and the table records the
+limit. The runs also show that a binary operation on the matrix unit reads its operands at 19-bit precision, while
+the vector unit keeps f32.
 
 \textbf{Math kernels.} A call to a math function inside a loop costs the call and the registers spilled around
 it, and its accuracy is fixed by the library. Alloy provides 19 functions as inline vector kernels.
@@ -129,8 +119,7 @@ Each function comes as a ladder: a strict kernel that returns the library's spec
 branch, a branch-free kernel that holds within a stated input range, and further rungs of decreasing polynomial
 degree. Every rung carries its maximum observed error against a wider-precision reference and its contract, so a
 tolerance selects the cheapest kernel that meets it. The kernels that rely on error compensation refuse to
-compile under reassociation. Figure~\pending{F} shows the ladders next to the vendor libraries on the same axes
-of error and time per element.
+compile under reassociation.
 
 \section{The Candidate Matrix}
 \label{sec:matrix}
@@ -171,20 +160,13 @@ from the axes above.
 \subsection{Approximation}
 \label{sec:approximation}
 
-A call to a math function inside a loop fixes two choices that the source does not state: the polynomial that
-approximates the function, and the error the program accepts in return. Every kernel of the ladder
-(Section~\ref{sec:discovery}) has the same structure. A range reduction maps the argument into a small interval, and
-a polynomial evaluated by fused multiply-adds approximates the function there. For a fixed number of fused
-multiply-adds, the coefficients decide the error. Taylor coefficients are exact at the center of the interval and
-lose accuracy toward its ends, whereas minimax coefficients spread the error evenly. On the reduced interval
-$|r|\le\ln 2/2$ of the exponential, a polynomial of degree~7 reaches an absolute error of $5.4\times10^{-9}$ with
-Taylor coefficients and $4.2\times10^{-11}$ with Chebyshev ones, and at degree~9 the two reach $7.1\times10^{-12}$
-and $1.4\times10^{-14}$. The reduction is the second choice. A sine reduced to $|x|\le\pi/4$ by its quadrant reaches
-$3.4\times10^{-12}$ at degree~9, while the Taylor polynomial of degree~11 on $|x|\le\pi/2$ stays at
-$5.6\times10^{-8}$.
-
-Alloy's ladder fixes both choices per rung with weighted minimax fits on Chebyshev-spaced points and records each
-rung's maximum error in units in the last place (ulp). For the 64-bit sine on AVX-512, the \texttt{strict} rung
+A math function in a vector loop is computed as a short program of vector operations. A sine, for example,
+subtracts the nearest multiple of $\pi/2$ from its argument, evaluates a polynomial in the remainder by fused
+multiply-adds, and uses the quadrant to choose the sign and between sine and cosine. The polynomial's degree and
+coefficients set the error. Taylor coefficients are exact at the center of the interval, and minimax coefficients
+spread the error over it: on the exponential's interval at degree~9 the two reach $7.1\times10^{-12}$ and
+$1.4\times10^{-14}$. Alloy fits each rung's polynomial by weighted minimax and records its maximum error in units
+in the last place (ulp). For the 64-bit sine on AVX-512, the \texttt{strict} rung
 returns the library's special values and measures 2.58\,ulp in 64 intrinsics, the \texttt{relaxed} rung measures
 1.61\,ulp in 33, and the cheapest rung measures $2.1\times10^5$\,ulp in 25. The strict rung measures more error than
 the relaxed one. What it adds is the library's special values and the full input domain, through one cold branch.
