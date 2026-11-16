@@ -61,7 +61,8 @@ representation and proceeds in three steps (Fig.~\ref{fig:overview}).
   \label{fig:overview}
 \end{figure*}
 
-The \emph{default build} of a program is DaCe's default rendering of it, compiled through the same pipeline. It
+The \emph{default build} of a program is DaCe's default rendering of it in C, compiled through the same pipeline by
+GCC at \texttt{-O3 -march=native} with strict IEEE semantics. It
 is a candidate of every scope, so the profiled selection is at least as fast as the default build, up to measurement
 noise. In a pilot with an earlier version of Alloy, on 40 loop-level kernels on a Zen~4 host, all 347 graded builds
 were correct. The profiled selection was 12--23\% faster than the default build in the geometric mean
@@ -149,7 +150,8 @@ parallel at all.
 \textbf{Instruction-set table.} Alloy keeps one table that maps an abstract operation and a lane type to the
 intrinsic of each instruction set. A row records the intrinsic's operand order and the cases in which it differs
 from the scalar operation, and the table holds 373 rows on AVX2, AVX-512, NEON, and SVE. A row is returned only
-after a small kernel built from it matches a scalar model on the host. Each row also carries the micro-operations,
+after a small kernel built from it matches a scalar model on the host, on fixed inputs within a per-operation
+tolerance; the recorded differences from the scalar operation are documentation, and the kernel does not test them. Each row also carries the micro-operations,
 latency, and reciprocal throughput that llvm-mca models for its instruction alone on Zen~4 and Neoverse~V2. The lookup
 reports these costs; the prediction does not sum them, because it simulates whole loops.
 
@@ -224,7 +226,7 @@ from the axes above.
 
 Math functions add their own variance: each compiler links a different vector math library, at an accuracy and a
 cost that the library fixes. A math function in a vector loop is computed as a short program of vector operations. A sine, for example,
-subtracts the nearest multiple of $\pi/2$ from its argument, evaluates a polynomial in the remainder by fused
+subtracts the nearest multiple of $\pi$/2 from its argument, evaluates a polynomial in the remainder by fused
 multiply-adds, and uses the quadrant to choose the sign and between sine and cosine. The polynomial's degree and
 coefficients set the error. Taylor coefficients are exact at the center of the interval, and minimax coefficients
 spread the error over it: on the exponential's interval at degree~9 the two reach $7.1\times10^{-12}$ and
@@ -244,8 +246,11 @@ conservative: a value without a proven range, such as an undeclared input, an ar
 writes, an accumulation, or a value carried from an earlier iteration, keeps the scope at \texttt{strict}, and a
 condition does not narrow a range, so a call behind a guard must meet the contract without it.
 The candidate's translation unit starts with the rung's kernels as scalar C, each marked
-\texttt{\#pragma omp declare simd}, and a macro per library name that sends the unit's calls to the kernel. The
-scope's own compiler inlines and vectorizes the kernel inside the loop, so the axis needs no intrinsic of the target.
+\texttt{\#pragma omp declare simd}, and a macro per library name that sends the unit's calls to the kernel. The scope's own compiler inlines and vectorizes the kernel inside the loop, so the axis needs no intrinsic of the
+target. The scalar form reinterprets bits through a C union and selects with a conditional expression; in
+\texttt{strict}, its cold branch is a condition around the library call, which each compiler vectorizes in its own
+way, and the timing of the candidate measures the result. The lookup serves the intrinsic form of the same rung.
+Approximation candidates are built at the strict level, so a kernel that needs IEEE semantics does not meet reassociation in the matrix.
 The scalar kernels reproduce the recorded error of their vector versions \pending{table: scalar against vector
 error per function and precision}. An
 inline kernel rounds differently from the library, as a contracted expression does, so the candidate is verified
@@ -294,7 +299,7 @@ non-deterministic: the reference runs three times per input, and an output that 
 between team sizes, is compared within the band at every level. Second, a wrong reduction can pass a single run.
 One compiler release \pending{name and version} reused the original variable as the private copy of a
 user-defined reduction. With a cold thread team and a small input, the result was wrong in \pending{7}\% of first
-calls and \pending{46}\% of later ones. Alloy therefore repeats each call within one process and sweeps the team
+calls and \pending{46}\% of later ones. Alloy therefore repeats each call up to 16 times within one process and sweeps the team
 size from one to five threads, because the runtime combines partial results differently for few and for many
 threads. Verification
 remains sampling, and we report it as such.
@@ -319,10 +324,11 @@ that gains only when all cores contend for memory, and Section~\ref{sec:evaluati
 pick changes between runs.
 
 \textbf{Speculative.} Speculative selection skips the timing runs. It builds and verifies the candidates as the
-profiled mode does and then predicts, for each correct and distinct build, its cycles per element
+profiled mode does and then predicts, at the sizes the caller declares or else at the benchmark's largest preset,
+for each correct and distinct build, its cycles per element
 \begin{equation}
   c = \max\Bigl(\frac{1}{T}\sum_{j} w_j\,\frac{m_j + \kappa\,k_j}{e_j} + \frac{R\,t_r\,f}{E},\;\;
-  \frac{\sum_j w_j\,b_j}{(T/P)\,B/f}\Bigr),
+  \frac{P\,f\sum_j w_j\,b_j}{T\,B}\Bigr),
   \label{eq:predict}
 \end{equation}
 a roofline over the scope's innermost loops $j$. For each loop, llvm-mca simulates the hot machine copy (the one that
@@ -335,7 +341,8 @@ counts only once the scope's data fills more than half the largest cache. A buil
 rejects every copy of one of its loops, or when it is serial and the sizes are unknown. The model sees each loop's own
 traffic and not the reuse between loops, so it cannot tell when fission saves traffic; only the profiled mode
 measures that. The scope's \emph{default candidate} is its first correct build at the scope's default floating-point
-level (contraction for a reduction or scan, otherwise no \texttt{errno}). Another build replaces it only when its
+level: contraction for a reduction or scan, otherwise \texttt{-ffast-math} where the inputs are declared finite and
+the removal of \texttt{errno} where they are not. Another build replaces it only when its
 prediction is more than a margin $m$ faster, and an unpredicted default candidate stays. The margin $m$
 (\pending{m}) is the smallest value with which none of 40 loop-level kernels loses more than the noise band, the
 spread between two runs of the default build. The speculative mode costs the builds and the verification, and
@@ -397,7 +404,7 @@ draws of 40; the speculative margin is calibrated on one of them, and that half 
 \section{Evaluation}
 \label{sec:evaluation}
 
-\pending{Evaluation to come. E1: Alloy's profiled and speculative selection against the C reference built by the best compiler per kernel (\texttt{-O3}, the native architecture, OpenMP, contraction, no \texttt{errno}, the vector math library, and no \texttt{-ffast-math}) and against the default build, on the loop-level, scientific, and cloud microphysics corpora, on Zen~4 and Grace; an Alloy column limited to the reference's floating-point flags separates compiler variance from floating-point relaxation; the speculative regret excludes the 40 calibration kernels. E2: the effect of each axis of the candidate matrix. E3: three language models in three configurations (no Alloy, all tools, lookup and report only) on 80 loop-level and 40 scientific kernels, three repetitions each, split by the final submission. E4: error against time over the approximation ladder. E5: the Tensix case study.}
+\pending{Evaluation to come. E1: Alloy's profiled and speculative selection against the C reference built by the best compiler per kernel (\texttt{-O3}, the native architecture, OpenMP, contraction, no \texttt{errno}, the vector math library, and no \texttt{-ffast-math}) and against the default build, on the loop-level, scientific, and cloud microphysics corpora, on Zen~4 and Grace; an Alloy column limited to the reference's floating-point flags separates compiler variance from floating-point relaxation; the speculative regret excludes the 40 calibration kernels and is reported per corpus, since the margin is calibrated on loop-level kernels and applied to multi-loop scopes. E2: the effect of each axis of the candidate matrix. E3: three language models in three configurations (no Alloy, all tools, lookup and report only) on 80 loop-level and 40 scientific kernels, three repetitions each, split by the final submission. E4: error against time over the approximation ladder. E5: the Tensix case study.}
 
 \section{Related Work}
 

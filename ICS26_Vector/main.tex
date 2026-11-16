@@ -320,12 +320,11 @@ it. Alloy first establishes what the host provides: an
 instruction-set table whose 373 rows on four vector instruction sets are checked by execution, device-code rows for
 CUDA and HIP, tile operations of a Tenstorrent Tensix core checked on its simulator and a Blackhole card, and a ladder of inline math
 kernels with recorded error. For every loop nest on a CPU, Alloy then builds a matrix of code variants, build
-configurations, and polynomial approximations, verifies each candidate under a test that matches its floating-point
-semantics, and selects one per nest, either by timing inside the whole program or, without timing runs, by prediction
-from the machine code. The same search serves a coding agent as a tool, next to a lookup over every target that
+configurations, and polynomial approximations, verifies each candidate under a test matched to its floating-point
+semantics, and selects one per nest by timing inside the whole program or by predicting from the machine code. The same search serves a coding agent as a tool, next to a lookup over every target that
 returns checked code or the reason an operation is infeasible. In a pilot with an earlier version on 40
 loop-level kernels, all 347 graded builds were correct, and the profiled selection was 12--23\% faster in the
-geometric mean than DaCe's default build, while the selection by prediction ran at 0.86--1.01 times its speed. We evaluate Alloy on \pending{N} kernels on two processor
+geometric mean than DaCe's default build, and the predicted selection 0.86--1.01 times as fast. We evaluate Alloy on \pending{N} kernels on two processor
 families and three language models with and without it \pending{results}.
 \end{abstract}
 \else
