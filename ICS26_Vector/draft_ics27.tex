@@ -24,9 +24,9 @@ end, writes intrinsics and flags from recall and pays for a misremembered operan
 grade.
 
 Prior work answers with search. Autotuners and iterative compilation search flags for a whole
-program\pending{cite: OpenTuner, Milepost GCC, CompilerGym}, and per-loop tuners search flags for code regions cut
-out of it\pending{cite: FuncyTuner, CERE}. Source-to-source frameworks search rewrites of a
-loop\pending{cite}, and recent systems let a language model write the rewrite or the
+program~\cite{opentuner, milepost, compilergym}, and per-loop tuners search flags for code regions cut out of
+it~\cite{funcytuner, cere}. Source-to-source frameworks search rewrites of a loop~\cite{orio,
+pouchet2008iterative}, and recent systems let a language model write the rewrite or the
 intrinsics~\cite{vectrans, llmvectorizer}. Each fixes part of the choice in advance: the unit of selection is the
 whole program, the candidates vary the flags of one fixed source, the candidate set is written by hand, or the
 correctness of a candidate rests on the model that produced it. A code generator or an agent needs three things: the
@@ -304,7 +304,7 @@ request for a $64\times64\times64$ matrix product returns the tile plans of Sect
 target. The lookup also returns the operation behind a disassembled instruction and a math kernel at the cheapest
 rung that holds a stated error bound. An answer that fails its check is not printed.
 
-We expose Alloy through HPCAgent-Bench\pending{cite: anonymous under review}, which serves each kernel to an agent in a sandbox and
+We expose Alloy through HPCAgent-Bench~\cite{hpcagentbench}, which serves each kernel to an agent in a sandbox and
 grades every submission with one judge. A configuration with Alloy adds the three tools and their two skill pages
 to the agent's environment, and the prompt names the tools without telling the agent to call them. The same judge
 grades the agent's submission and Alloy's library, so the two are compared on the same inputs and tolerance. The
@@ -320,8 +320,9 @@ submission was Alloy's library, an edit of it, or the agent's own code.
 \section{Related Work}
 
 \textbf{Search over flags and source forms.} Iterative compilation and autotuners select flags or parameters for
-a whole program\pending{cite: OpenTuner, Milepost GCC, CompilerGym}, and per-loop tuners select flags for code
-regions outlined from it\pending{cite: FuncyTuner, CERE}. Gong et al.~\cite{mutations} show that semantically neutral source mutations change compiler
+a whole program~\cite{opentuner, milepost, compilergym}, and per-loop tuners select flags for code regions
+outlined from it~\cite{funcytuner, cere}. Annotation-driven and polyhedral frameworks search rewrites of a
+loop~\cite{orio, pouchet2008iterative}. Gong et al.~\cite{mutations} show that semantically neutral source mutations change compiler
 output and performance. Alloy turns such mutations into axes next to the flags, selects per loop nest, and links
 scopes built by different compilers, so it measures the compiler variance of one loop nest over source forms and
 toolchains together.
@@ -341,3 +342,16 @@ the measured outcome of each build to the compilers' remarks.
 \textbf{Vector math libraries.} libmvec, SVML, and SLEEF provide vector math functions at one or two fixed
 accuracies behind a call. Alloy's kernels are inlined, carry a measured error per rung, and are chosen by a
 stated tolerance.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Compiler variance makes the fastest build of a loop nest a property of the host, the compiler, and the source form,
+and no single compiler resolves it. Alloy measured this variance per loop nest over generated and verified
+candidates and selected one build per nest, by timing or by prediction from the machine code. In a pilot with an
+earlier version, the profiled selection was 12--23\% faster than the default build in the geometric mean, and every
+graded build was correct \pending{E1 and E3 results}. The same checked records serve a code generator as a backend
+and a coding agent as tools, so a host's variance is measured once and read by both. The search covers CPUs and
+takes DaCe's canonical parallel form as input, and its verification samples fuzzed inputs.
+Future work extends the selection to the GPU tile plans once they run on a device, and combines a copy with the
+matrix product it feeds into one checked answer.
