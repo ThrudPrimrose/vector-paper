@@ -103,7 +103,7 @@ This paper makes the following contributions.
   over the discovered facts in one request form for every target. We test whether agents with these tools submit
   faster correct code than without them, and record which tools they call (Section~\ref{sec:agents}, measured in
   Section~\ref{sec:evaluation}).
-  \item An evaluation on the \pending{251} loop-level kernels of HPCAgent-Bench (151 from TSVC-2 and 100
+  \item An evaluation on the 262 loop-level kernels of HPCAgent-Bench (150 from TSVC-2 and 112
   extensions), its 40 scientific kernels, and the loop nests of the CloudSC cloud microphysics scheme, on two CPU
   families, x86 and Arm, against the unmodified C reference built by the best compiler per kernel and against the
   default build (Section~\ref{sec:evaluation}), a study of three language models with and without Alloy on 120
@@ -392,7 +392,7 @@ Alloy's tools counts toward the wall time.
 
 The study (Section~\ref{sec:evaluation}) compares three configurations of each agent. Three open-weight models run
 three times each on 80 loop-level and 40 scientific kernels, without Alloy, with all of Alloy's tools, and with the
-lookup and the report alone, without a library to submit. The last configuration separates the value of the checked records from
+lookup alone, without a library to submit. The last configuration separates the value of the checked records from
 that of the ready library. Results are split by what the agent finally submitted (Alloy's library unchanged, an edit of it, or
 its own code) and set against Alloy alone on the same kernels. The 80 loop-level kernels are two disjoint random
 draws of 40. The speculative margin is calibrated on one of them, and that half is reported apart.
@@ -400,7 +400,7 @@ draws of 40. The speculative margin is calibrated on one of them, and that half 
 \section{Evaluation}
 \label{sec:evaluation}
 
-\pending{Evaluation to come. E1: Alloy's profiled and speculative selection against the C reference built by the best compiler per kernel (\texttt{-O3}, the native architecture, OpenMP, contraction, no \texttt{errno}, the vector math library, and no \texttt{-ffast-math}) and against the default build, on the loop-level, scientific, and cloud microphysics corpora, on Zen~4 and Grace; an Alloy column limited to the reference's floating-point flags separates compiler variance from floating-point relaxation; the speculative regret excludes the 40 calibration kernels and is reported per corpus, since the margin is calibrated on loop-level kernels and applied to multi-loop scopes. E2: the effect of each axis of the candidate matrix. E3: three language models in three configurations (no Alloy, all tools, lookup and report only) on 80 loop-level and 40 scientific kernels, three repetitions each, split by the final submission. E4: error against time over the approximation ladder. E5: the Tensix case study.}
+\pending{Evaluation to come. E1: Alloy's profiled and speculative selection against the C reference built by the best compiler per kernel (\texttt{-O3}, the native architecture, OpenMP, contraction, no \texttt{errno}, the vector math library, and no \texttt{-ffast-math}) and against the default build, on the loop-level, scientific, and cloud microphysics corpora, on Zen~4 and Grace; an Alloy column limited to the reference's floating-point flags separates compiler variance from floating-point relaxation; the speculative regret excludes the 40 calibration kernels and is reported per corpus, since the margin is calibrated on loop-level kernels and applied to multi-loop scopes. E2: the effect of each axis of the candidate matrix. E3: three language models in three configurations (no Alloy, all tools, the lookup alone) on 80 loop-level and 40 scientific kernels, three repetitions each, split by the final submission. E4: error against time over the approximation ladder. E5: the Tensix case study.}
 
 \section{Related Work}
 
