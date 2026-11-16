@@ -87,8 +87,8 @@ compilers, and three language models with and without Alloy on the same kernels.
 This paper makes the following contributions.
 \begin{enumerate}
   \item A discovery phase that turns the host's instruction sets and toolchains into measured, checked facts: an
-  instruction-set table of 373 rows on four vector instruction sets, each validated by execution and carrying the
-  modeled cost of its instruction, 11 device-code rows for CUDA and HIP, and 17 elementwise tile operations of a Tensix core,
+  instruction-set table of 397 rows on four vector instruction sets, each validated by execution and carrying the
+  modeled cost of its instruction, 14 device-code rows for CUDA and HIP, and 17 elementwise tile operations of a Tensix core,
   whose 34 row and data-type pairs hold their error bound on its simulator and 30 of them on a Blackhole card
   (Section~\ref{sec:discovery}).
   \item A per-scope search space over the compiler variance, organized by how much checking a candidate needs:
@@ -149,14 +149,14 @@ parallel at all.
 
 \textbf{Instruction-set table.} Alloy keeps one table that maps an abstract operation and a lane type to the
 intrinsic of each instruction set. A row records the intrinsic's operand order and the cases in which it differs
-from the scalar operation, and the table holds 373 rows on AVX2, AVX-512, NEON, and SVE. A row is returned only
+from the scalar operation, and the table holds 397 rows on AVX2, AVX-512, NEON, and SVE. A row is returned only
 after a small kernel built from it matches a scalar model on the host, on fixed inputs within a per-operation
 tolerance. The recorded differences from the scalar operation are documentation, which the kernel does not test. Each row also carries the micro-operations,
 latency, and reciprocal throughput that llvm-mca models for its instruction alone on Zen~4 and Neoverse~V2. The lookup
 reports these costs; the prediction does not sum them, because it simulates whole loops.
 
 The instruction sets are themselves a source of variance: one operation takes a different instruction, operand
-layout, and swizzle on each host. On GPUs, the rows are device code for one thread or one warp (11 rows for CUDA and
+layout, and swizzle on each host. On GPUs, the rows are device code for one thread or one warp (14 rows for CUDA and
 HIP) and tile operations: a matrix multiply-accumulate with the loads that feed it. On Hopper (sm\_90) a tile plan
 loads with the Tensor Memory Accelerator (TMA) into swizzled shared memory and multiplies with \texttt{wgmma}. On
 CDNA3 (gfx942) it loads into the local data share (LDS) with an XOR swizzle and multiplies with matrix fused
