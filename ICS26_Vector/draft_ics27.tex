@@ -167,6 +167,27 @@ carries the micro-operations, latency, and reciprocal throughput of the row's in
 Neoverse~V2, as LLVM's machine-code analyzer (llvm-mca) models them. The
 lookup reports the costs. The prediction simulates whole loops and does not add up per-row costs.
 
+\begin{table*}[t]
+  \caption{What each lookup target offers for the same operations, and where its answers were checked}
+  \label{tab:targets}
+  \centering\footnotesize
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright}p{0.10\textwidth}>{\raggedright}p{0.10\textwidth}>{\raggedright}p{0.07\textwidth}>{\raggedright}X>{\raggedright}X>{\raggedright\arraybackslash}p{0.08\textwidth}@{}}
+    \toprule
+    Target & Unit & Masking & Gather / scatter & Matrix unit (inputs $\rightarrow$ accumulator) & Asynchronous copy and its wait & Check \\
+    \midrule
+    AVX2 & 256-bit vectors & blend, masked load and store & gather only & none & none & run (Zen~4) \\
+    AVX-512 & 512-bit vectors & mask registers & both & none on Zen~4 & none & run (Zen~4) \\
+    NEON & 128-bit vectors & bitwise select & neither & none & none & run (emulated) \\
+    SVE & scalable vectors & predicates & both & none (SME: outer products into ZA, f32) & none & run (emulated) \\
+    Hopper (sm\_90) & warp, warpgroup & per thread & per thread & \texttt{wgmma}: f16, bf16, two FP8 $\rightarrow$ f32 & TMA into swizzled shared memory; \texttt{mbarrier} wait, proxy fence & run (H100) \\
+    CDNA3 (gfx942) & wavefront of 64 & per thread & per thread & MFMA: f16, bf16, two FP8 $\rightarrow$ f32 & global to LDS; \texttt{s\_waitcnt} & run (MI300A) \\
+    CDNA2 (gfx90a) & wavefront of 64 & per thread & per thread & MFMA: f16, bf16 $\rightarrow$ f32 & global to LDS; \texttt{s\_waitcnt} & run (MI250X) \\
+    Tensix & $32\times32$ tiles & none & none & FPU: bf16, f32 read as TF32 & NoC read into a circular buffer; barrier & simulator, card \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+The targets differ in every column of Table~\ref{tab:targets}, and the lookup answers one request form on all of them.
 On GPUs, the lookup holds device-code rows and tile programs, both run on three GPUs. The 14 rows for CUDA and HIP
 are device code for one thread or one warp, and a tile program is a matrix multiply-accumulate with the loads that
 feed it. On Hopper (sm\_90) a tile
