@@ -127,14 +127,11 @@ function can each stop the proof, and the cost model weighs masks and remainder 
 with constants tuned for other machines. Whether a loop vectorizes is therefore a property of one source form under
 one compiler, and Alloy searches over both.
 
-Vector instruction sets differ in the features a loop needs (Table~\ref{tab:targets}). Masked execution lets a vector
-loop run a conditional body and its remainder without a scalar epilogue: AVX-512 has eight mask registers that zero or
-merge inactive lanes, SVE has sixteen predicate registers, and AVX2 and NEON only blend or select after computing every
-lane. Indexed loads (gathers) and stores (scatters) serve non-contiguous accesses: AVX2 gathers but cannot scatter,
-AVX-512 and SVE do both, and NEON does neither. Few instruction sets accelerate transcendental functions; SVE's
-\texttt{fexpa} assists the exponential. Horizontal reductions collapse a register to a scalar in one instruction on SVE
-and in a sequence of pairwise steps on AVX and NEON~\cite{intel-isa, arm-neon, arm-sve}. A compiler's choice among
-these depends on its cost model for the target, and the choice differs between compilers for the same loop.
+Vector instruction sets differ in the features a loop needs~\cite{intel-isa, arm-neon, arm-sve}. AVX-512 and SVE
+mask inactive lanes, gather, and scatter. AVX2 gathers and blends, and NEON only selects. On a GPU, every thread has
+its own predicate and address, and the targets differ in their matrix units and asynchronous copies instead. Each
+compiler chooses among these features by its own cost model, so the choice differs between compilers for the same
+loop.
 
 Alloy builds on DaCe~\cite{dace} and its Stateful DataFlow multiGraph (SDFG). Alloy's input is the canonical parallel
 form of a program: every parallel loop is a map, reductions and scans are explicit nodes, and
@@ -176,28 +173,7 @@ carries the micro-operations, latency, and reciprocal throughput of the row's in
 Neoverse~V2, as LLVM's machine-code analyzer (llvm-mca) models them. The
 lookup reports the costs. The prediction simulates whole loops and does not add up per-row costs.
 
-\begin{table*}[t]
-  \caption{What each lookup target offers for the same operations, and where its answers were checked}
-  \label{tab:targets}
-  \centering\footnotesize
-  \begin{tabularx}{\textwidth}{@{}l>{\raggedright}p{0.10\textwidth}>{\raggedright}p{0.10\textwidth}>{\raggedright}p{0.07\textwidth}>{\raggedright}X>{\raggedright}X>{\raggedright\arraybackslash}p{0.08\textwidth}@{}}
-    \toprule
-    Target & Unit & Masking & Gather / scatter & Matrix unit (inputs $\rightarrow$ accumulator) & Asynchronous copy and its wait & Check \\
-    \midrule
-    AVX2 & 256-bit vectors & blend, masked load and store & gather only & none & none & run (Zen~4) \\
-    AVX-512 & 512-bit vectors & mask registers & both & none on Zen~4 & none & run (Zen~4) \\
-    NEON & 128-bit vectors & bitwise select & neither & none & none & run (emulated) \\
-    SVE & scalable vectors & predicates & both & none (SME: outer products into ZA, f32) & none & run (emulated) \\
-    Hopper (sm\_90) & warp, warpgroup & per thread & per thread & \texttt{wgmma}: f16, bf16, two FP8 $\rightarrow$ f32 & TMA into swizzled shared memory; \texttt{mbarrier} wait, proxy fence & run (H100) \\
-    CDNA3 (gfx942) & wavefront of 64 & per thread & per thread & MFMA: f16, bf16, two FP8 $\rightarrow$ f32 & global to LDS; \texttt{s\_waitcnt} & run (MI300A) \\
-    CDNA2 (gfx90a) & wavefront of 64 & per thread & per thread & MFMA: f16, bf16 $\rightarrow$ f32 & global to LDS; \texttt{s\_waitcnt} & run (MI250X) \\
-    Tensix & $32\times32$ tiles & none & none & FPU: bf16, f32 read as TF32 & NoC read into a circular buffer; barrier & simulator, card \\
-    \bottomrule
-  \end{tabularx}
-\end{table*}
-
-The targets differ in every column of Table~\ref{tab:targets}, and the lookup answers one request form on all of them.
-On GPUs, the lookup holds device-code rows and tile programs, both run on three GPUs. The 14 rows for CUDA and HIP
+The lookup answers one request form on CPUs, GPUs, and Tensix. On GPUs, the lookup holds device-code rows and tile programs, both run on three GPUs. The 14 rows for CUDA and HIP
 are device code for one thread or one warp, and a tile program is a matrix multiply-accumulate with the loads that
 feed it. On Hopper (sm\_90) a tile
 program
