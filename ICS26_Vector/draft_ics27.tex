@@ -250,8 +250,8 @@ returns the library's special values and measures 2.58\,ulp in 64 intrinsics, th
 which its cold branch handles, and the \texttt{relaxed} error over the rung's stated range only, so the two figures
 do not rank the polynomials.
 
-The approximation is an axis of the candidate matrix. For a C scope calling one of the 19 functions, Alloy adds a
-candidate per allowed rung: \texttt{strict} in every such scope, and \texttt{relaxed} where the declared input ranges
+Alloy turns the ladder into an axis of the candidate matrix: a C scope calling one of the 19 functions gets one
+candidate per rung its inputs allow: \texttt{strict} in every such scope, and \texttt{relaxed} where the declared input ranges
 prove the kernel's contract. The proof is interval arithmetic over the scope's statements, from the ranges the
 benchmark declares for its inputs, and each contract is read from the text the table documents. The proof is
 conservative. A value without a proven range keeps the scope at \texttt{strict}: an undeclared input, an array that
@@ -380,17 +380,18 @@ every pruned or failed cell, and the ranking.
 \section{Alloy for Coding Agents}
 \label{sec:agents}
 
-A coding agent meets the host's instruction sets and compiler variance without checked facts: it recalls intrinsic names and operand orders, guesses compiler flags, and trusts a single timing
-run. Alloy offers the search and the records to the agent as tools, and the agent decides whether and when to call
+A coding agent meets the host's instruction sets and compiler variance without checked facts: it recalls intrinsic
+names and operand orders, guesses compiler flags, and trusts a single timing run. Alloy offers the search and the records to the agent as tools, and the agent decides whether and when to call
 each tool.
 
-The search tools return Alloy's outcome on the agent's kernel. A profiled call builds, verifies, and times every
-candidate of every scope and costs minutes per scope, while a speculative call costs the builds and their
-verification. Both calls return a library ready to submit, the per-scope sources, the makefile with every scope's
-compiler and flags, and the
-report. For a scope the compilers left scalar, the report gives the compilers' missed-vectorization remarks
-and the intrinsics the scope's operations need on the host. The agent can submit the library unchanged, edit one
-translation unit and rebuild the unit with the makefile, or write its own code with the report as a guide.
+The search tools hand the agent Alloy's selection as sources to build, not as a finished library. A profiled call
+builds, verifies, and times every candidate of every scope and costs minutes per scope, while a speculative call costs
+the builds and their verification. Both calls answer with the folder of per-scope sources and a makefile holding every
+scope's compiler and flags, one line per scope naming its source file and chosen candidate, and the paths of the report
+and of per-scope advice. The judge checks that the folder builds but leaves it unbuilt, so the agent runs the makefile
+itself, after editing a translation unit or not, or writes its own code with the report as a guide. For a scope the
+compilers left scalar, the advice gives the compilers' missed-vectorization remarks and the intrinsics the scope's
+operations need on the host.
 
 The lookup tool answers from the discovery records, in one form for every target. A request names an operation and
 its operands, each with a memory space, an element type, a shape, a layout, and a swizzle. The answer is one of
@@ -424,11 +425,11 @@ token, turn, and wall-time limits, and the time spent inside
 Alloy's tools counts toward the wall time.
 
 The study (Section~\ref{sec:evaluation}) compares three configurations of each agent. Two open-weight models, Qwen3 \pending{size} and gpt-oss-120b, run on 80 loop-level and 40 scientific kernels
-\pending{repetitions}, without Alloy, with all of Alloy's tools, and with the lookup alone, without a library to
-submit. The configuration without Alloy is the benchmark's own runs of the same models, served and limited the
+\pending{repetitions}, without Alloy, with all of Alloy's tools, and with the lookup alone, without Alloy's
+sources. The configuration without Alloy is the benchmark's own runs of the same models, served and limited the
 same way. The lookup-only configuration separates the value of the checked records
-from the value of the ready library. Results are split by what the agent finally submitted (Alloy's library unchanged, an edited library, or
-its own code) and set against Alloy alone on the same kernels. The 80 loop-level kernels are two disjoint random
+from the value of Alloy's selection. Results are split by what the agent finally submitted (Alloy's sources built
+unchanged, edited sources, or its own code) and set against Alloy alone on the same kernels. The 80 loop-level kernels are two disjoint random
 draws of 40. The speculative margin is calibrated on one draw, which is reported apart.
 
 \textbf{Baselines.} The agents are compared with the same agents without Alloy and with the benchmark's references.
