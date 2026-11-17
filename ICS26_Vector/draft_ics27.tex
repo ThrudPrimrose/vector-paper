@@ -36,8 +36,11 @@ autotuners search flags~\cite{opentuner, milepost, compilergym, funcytuner, cere
 loop nest~\cite{mcompiler}, without the floating-point levels and math kernels that need a check of their own. No
 system answers an agent in one request form across CPU vector units, GPU tensor units, and a Tensix core, with code
 checked on the target, or, where the target cannot run the request, with the nearest request it can. Can a coding
-agent stay agnostic of the instruction set architecture (ISA) in what it asks and become ISA-aware in what it writes, if every answer behind the interface,
-from one intrinsic to a whole build, is checked on the host?
+agent stay agnostic of the instruction set architecture (ISA) in what it asks and become ISA-aware in what it
+writes, if every answer behind the interface, from one intrinsic to a whole build, is checked on the host? By
+ISA-agnostic we mean that the agent states the operation and its data (a matrix product of two tiles in shared memory,
+a reduction over a vector) and needs to know what the operation computes, but not how a target spells it: the
+instruction, its operand order, the descriptor and swizzle it needs, or the wait that completes it.
 
 % M3: occupy the niche.
 We present Alloy, which builds such an interface over checked records of the host. Alloy offers two tools over the
@@ -440,7 +443,7 @@ draws of 40. The speculative margin is calibrated on one draw, which is reported
 
 % Order of the evaluation follows the priority classes (notes/EXPERIMENTS.md, owner 2026-11-17); a class not done by
 % the deadline is not in the paper, and its paragraph below is deleted, not promised.
-\pending{Evaluation to come. P1, E1 on the MI300A's Zen~4 CPU in C, on the 262 loop-level and 40 scientific kernels: DaCe's default build, Alloy's speculative and profiled selection, and the profiled selection limited to the reference's floating-point flags (separating compiler variance from floating-point relaxation), against the C reference built by the best compiler per kernel; the speculative regret excludes the 40 calibration kernels. P1, E3 in C with Qwen3: no Alloy (the benchmark's revision runs), the lookup alone, and all tools, on 80 loop-level and 40 scientific kernels, split by the final submission. P2: E3 with gpt-oss-120b; E1 on the MI300A's GPU in HIP (DaCe's default build against Alloy's selection, with the benchmark's Triton runs as a column); E3 in HIP; E1 on an MI250X, reported apart. P3: E1 on GH200 (Grace and H100); E2, the effect of each axis, with the best compiler per scope at default flags as the column closest to per-loop compiler selection~\cite{mcompiler}; E3 repetitions; E4, error against time over the approximation ladder; E5, the Tensix case study.}
+\pending{Evaluation to come. P1, E1 on the MI300A's Zen~4 CPU in C, on the 262 loop-level and 40 scientific kernels, against the C reference built by the best compiler per kernel: first, as the headline, the profiled selection limited to the reference's floating-point flags (compiler variance without floating-point relaxation) beside per-scope compiler selection at default flags, as MCompiler does~\cite{mcompiler} (read from the same profiled records); then DaCe's default build and Alloy's speculative and profiled selection at all levels; the speculative regret excludes the 40 calibration kernels. P1, E3 in C with Qwen3: no Alloy (the benchmark's revision runs), the lookup alone, and all tools, on 80 loop-level and 40 scientific kernels, split by the final submission. P2: E3 with gpt-oss-120b; E1 on the MI300A's GPU in HIP (DaCe's default build against Alloy's selection, with the benchmark's Triton runs as a column); E3 in HIP; E1 on an MI250X, reported apart. P3: E1 on GH200 (Grace and H100); E2, the effect of each axis; E3 repetitions; E4, error against time over the approximation ladder; E5, the Tensix case study.}
 
 \section{Related Work}
 
