@@ -127,6 +127,15 @@ function can each stop the proof, and the cost model weighs masks and remainder 
 with constants tuned for other machines. Whether a loop vectorizes is therefore a property of one source form under
 one compiler, and Alloy searches over both.
 
+Vector instruction sets differ in the features a loop needs (Table~\ref{tab:targets}). Masked execution lets a vector
+loop run a conditional body and its remainder without a scalar epilogue: AVX-512 has eight mask registers that zero or
+merge inactive lanes, SVE has sixteen predicate registers, and AVX2 and NEON only blend or select after computing every
+lane. Indexed loads (gathers) and stores (scatters) serve non-contiguous accesses: AVX2 gathers but cannot scatter,
+AVX-512 and SVE do both, and NEON does neither. Few instruction sets accelerate transcendental functions; SVE's
+\texttt{fexpa} assists the exponential. Horizontal reductions collapse a register to a scalar in one instruction on SVE
+and in a sequence of pairwise steps on AVX and NEON~\cite{intel-isa, arm-neon, arm-sve}. A compiler's choice among
+these depends on its cost model for the target, and the choice differs between compilers for the same loop.
+
 Alloy builds on DaCe~\cite{dace} and its Stateful DataFlow multiGraph (SDFG). Alloy's input is the canonical parallel
 form of a program: every parallel loop is a map, reductions and scans are explicit nodes, and
 array accesses carry symbolic ranges. DaCe treats two data containers as distinct unless one is marked as possibly
@@ -235,6 +244,31 @@ single configuration file. Alloy's code holds only the rules deciding which cell
 \subsection{Axes}
 
 We order the axes by how much checking a candidate needs before replacing the reference build.
+Table~\ref{tab:flags} lists how GCC and Clang spell the values of the toolchain and floating-point axes.
+
+\begin{table*}[t]
+  \caption{Spellings of axis values for GCC and Clang, read from Alloy's configuration file}
+  \label{tab:flags}
+  \centering\footnotesize
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Axis value & GCC & Clang \\
+    \midrule
+    AVX2 on an AVX-512 host & \texttt{-mno-avx512f} & \texttt{-mno-avx512f} \\
+    AVX-512, 256-bit & \texttt{-mprefer-vector-width=256} & \texttt{-mprefer-vector-width=256} \\
+    NEON only & \texttt{--param=aarch64-autovec-preference=asimd-only} & \texttt{-mllvm -scalable-vectorization=off} \\
+    SVE only & \texttt{--param=aarch64-autovec-preference=sve-only} & \texttt{-mllvm -scalable-vectorization=preferred} \\
+    scalar remainder & \texttt{--param=vect-partial-vector-usage=0} & \texttt{-prefer-predicate-over-epilogue=scalar-epilogue} \\
+    mask every iteration & \texttt{--param=vect-partial-vector-usage=2} & \texttt{-prefer-predicate-over-epilogue=predicate-dont-vectorize} \\
+    strict & \texttt{-ffp-contract=off} & \texttt{-ffp-contract=off} \\
+    contraction & \texttt{-ffp-contract=fast} & \texttt{-ffp-contract=fast} \\
+    reciprocal & $+$\texttt{-freciprocal-math} & $+$\texttt{-freciprocal-math} \\
+    no \texttt{errno} & $+$\texttt{-fno-math-errno -fno-trapping-math} & same \\
+    reassociation & $+$\texttt{-fassociative-math -fno-signed-zeros} & same \\
+    fast & \texttt{-ffast-math} & \texttt{-ffast-math} \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
 
 \textbf{Emission.} The same operations in the same order can be written in several ways. The forms are (i) C or
 C++, (ii) a heap pointer with or without \texttt{restrict}, (iii) a constant scalar passed by value or by
@@ -264,7 +298,11 @@ the axes above.
 \label{sec:approximation}
 
 Math functions add their own variance: each compiler links a different vector math library, at an accuracy and a cost
-fixed by the library. A math function in a vector loop is computed as a short program of vector operations. A sine,
+fixed by the library. The vector math library is therefore a value of the toolchain axis: glibc's
+\texttt{libmvec}~\cite{glibc-libmvec}, SLEEF~\cite{sleef}, and Arm Performance Libraries~\cite{armpl} through the
+compiler's vector-library flag, and Intel's SVML~\cite{svml} through \texttt{icx}. Section~\ref{sec:evaluation} measures
+these libraries and AMD's AOCL-LibM~\cite{amd-libm} against Alloy's own kernels, function by function, in error and in
+time. A math function in a vector loop is computed as a short program of vector operations. A sine,
 for example,
 subtracts the nearest multiple of $\pi$/2 from its argument, evaluates a polynomial in the remainder by fused
 multiply-adds, and uses the quadrant to choose the sign and to choose between sine and cosine. The polynomial's degree and
