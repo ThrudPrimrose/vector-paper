@@ -1,12 +1,12 @@
 # vector-paper
 
-Vectra paper sources. `ICS26_Vector/` is the ICS'26 submission (rejected: 1 reject, 3 weak accepts). The resubmission
-repositions the work around Alloy (general-purpose speculative codegen plus an agent skill). `notes/` holds the
-review summary and the resubmission plan.
+Sources of the ICS'27 Alloy paper. `ICS26_Vector/` holds the paper (the folder keeps its ICS'26 name); `notes/` holds
+the ICS'26 reviews and the resubmission plan. The rejected ICS'26 submission ("The Data Must Flow", 1 reject, 3 weak
+accepts) is the tag `archive/ics26`.
 
 | Path | What |
 |---|---|
-| [ICS26_Vector/](ICS26_Vector/) | ICS'26 LaTeX, `make` builds `main.pdf` |
+| [ICS26_Vector/](ICS26_Vector/) | ICS'27 LaTeX: `make` builds `main.pdf`, `make review` the anonymous `alloy-ics27-review.pdf` |
 | [notes/ICS26_REVIEWS.md](notes/ICS26_REVIEWS.md) | Reviews A-D, rebuttal, post-rebuttal verdict, status of each concern |
 | [notes/RESUBMISSION_PLAN.md](notes/RESUBMISSION_PLAN.md) | Alloy positioning, phase 0, experiments 1-3, venue, timeline |
 

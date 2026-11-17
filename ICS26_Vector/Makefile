@@ -23,12 +23,8 @@ submission:
 	$(LATEX) "\def\icssubmission{}\input{main}"
 	$(LATEX) "\def\icssubmission{}\input{main}"
 
-# The ICS '27 text in progress (draft_ics27.tex) in place of the ICS '26 sections.
-draft:
-	$(LATEX) "\def\alloydraft{}\input{main}"
-	bibtex main
-	$(LATEX) "\def\alloydraft{}\input{main}"
-	$(LATEX) "\def\alloydraft{}\input{main}"
+# Former name of the default build, kept for scripts that call it.
+draft: all
 
 quick:
 	$(LATEX) main
@@ -39,10 +35,10 @@ refs:
 clean:
 	-rm -rf main.aux main.bbl main.blg main.dvi main.log main.pdf main.ps main.out _minted* *~
 
-# The ICS '27 draft in the anonymous review format, written to alloy-ics27-review.pdf.
+# The ICS '27 paper in the anonymous review format, written to alloy-ics27-review.pdf.
 review:
-	$(LATEX) "\def\icssubmission{}\def\alloydraft{}\input{main}"
+	$(LATEX) "\def\icssubmission{}\input{main}"
 	bibtex main
-	$(LATEX) "\def\icssubmission{}\def\alloydraft{}\input{main}"
-	$(LATEX) "\def\icssubmission{}\def\alloydraft{}\input{main}"
+	$(LATEX) "\def\icssubmission{}\input{main}"
+	$(LATEX) "\def\icssubmission{}\input{main}"
 	cp main.pdf alloy-ics27-review.pdf
