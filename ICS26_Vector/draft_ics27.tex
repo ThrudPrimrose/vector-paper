@@ -12,9 +12,14 @@ x86 with the Advanced Vector Extensions (AVX2 or AVX-512); on Arm with NEON, the
 Scalable Matrix Extension; on a GPU with tensor cores; or on a Tenstorrent Tensix core. Each target spells the
 same operation with its own instruction, operand order, data layout, and rule for completing asynchronous work. The
 compilers of one host add a second spread. We call the spread in speed of one loop nest across the compilers, flags,
-source forms, and instruction sets of one host its \emph{compiler variance}. The same reduction is fastest with
-reassociation and 512-bit vectors on one processor, and with 256-bit vectors and a scalar remainder loop on another. A
-loop gains from threads at one problem size and loses \pending{x}\,ns to the parallel region at another.
+source forms, and instruction sets of one host its \emph{compiler variance}. No build wins everywhere. On the
+CPU of an AMD MI300A, HPCAgent-Bench times four builds of each kernel: C compiled by GCC, the same C with GCC's
+auto-parallelizer, Numba, and the polyhedral compiler Pluto~\cite{hpcagentbench}. Across 40 loop-level kernels, each of
+the four is fastest on 7 to 12 kernels, and the slowest build of a kernel takes 3.2 times as long as the fastest in the
+median, up to 34 times. Across 40 scientific kernels, the median ratio is 8.9.
+% The four builds differ in threading as well (GCC's C is serial); the compiler columns of job 749728
+% (anchor/compilers.sh) give the spread at matched threading and replace this anchor once in.
+\pending{the same spread across compilers alone, from the anchor run}
 
 % M2: niche, shown with evidence, ending on the question.
 Neither the model's recall nor one compiler covers this spread. Recall fails on the targets that differ most: in
