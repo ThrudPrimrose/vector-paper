@@ -309,15 +309,15 @@
 %% The abstract is a short summary of the work to be presented in the
 %% article.
 \begin{abstract}
-Coding agents now write vector and tensor-core code for whichever processor a site runs, and they write it from
+Coding agents now write vector and tensor-core code for whichever processor a site runs and write it from
 recall: they call intrinsics that do not exist and miss the waits of asynchronous copies. Compilers do not close the
 gap: the speed of one loop nest varies across the compilers, flags, source forms, and instruction sets of a host,
 a spread we call its compiler variance. We present Alloy, one interface for every instruction set architecture (ISA), answered from
 facts checked on the host.
 Its lookup takes one request form for CPU vector units, GPU tensor units, and a Tenstorrent Tensix core, and answers
-with checked code, or with the reason the target cannot run the request and the nearest
+with code and the check it passed, or with the reason the target cannot run the request and the nearest
 feasible ones. The facts are 397 instruction-set rows checked by execution, matrix-tile programs run on three GPUs, Tensix tile
-operations checked on a simulator, and a ladder of inline math kernels with recorded error. Alloy's code generator
+operations checked on a simulator, and inline math kernels with recorded error. Alloy's code generator
 builds, for every loop nest on a CPU, a matrix of code variants, build configurations, and polynomial approximations,
 verifies each candidate under a test matched to its floating-point level, and selects one per nest by timing or by
 prediction. In a pilot of an earlier version on 40 kernels, all 347 graded builds were correct, and the
