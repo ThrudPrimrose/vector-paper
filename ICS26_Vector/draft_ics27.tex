@@ -50,17 +50,13 @@ representation and proceeds in three steps (Fig.~\ref{fig:overview}).
   one library, with the build commands recorded for rebuilding and editing.
 \end{enumerate}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=0.8\textwidth]{figures/alloy_workflow.drawio.pdf}
-  \caption{Alloy measures the compiler variance of each loop nest once and serves the measurement to a code generator
-  and a coding agent. Discovery checks what the host provides. The search emits candidates per scope across compilers,
-  flags, and
-  floating-point levels, verifies the candidates, and selects one per scope by timing or by prediction. The agent
-  reaches the
-  same search, and a lookup over the discovered records, as tools.}
+  % TODO(figure): the overview figure, redrawn small; square placeholder until then.
+  \fbox{\parbox[c][0.45\columnwidth][c]{0.45\columnwidth}{\centering Fig.~1 placeholder}}
+  \caption{Overview of Alloy (placeholder).}
   \label{fig:overview}
-\end{figure*}
+\end{figure}
 
 The \emph{default build} of a program is DaCe's default rendering of the program in C, compiled through the same
 pipeline by
