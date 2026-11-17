@@ -438,6 +438,15 @@ from the value of the ready library. Results are split by what the agent finally
 its own code) and set against Alloy alone on the same kernels. The 80 loop-level kernels are two disjoint random
 draws of 40. The speculative margin is calibrated on one draw, which is reported apart.
 
+\textbf{Baselines.} The agents are compared with the same agents without Alloy and, on the GPU, with the benchmark's
+reference solutions in Triton; no other system can run in their place. The two systems closest in intent run on none
+of our targets and are not released: Zomboss resolves mappings for Gemmini and PLENA from their hardware
+descriptions~\cite{gao2026zomboss}, and KernelCraft's documentation search serves three research
+accelerators~\cite{nie2026kernelcraft}. GEAK~\cite{wang2025geak}, an agent for AMD GPUs, takes a HIP or Triton kernel
+with a PyTorch test and brings its own agent loop, so a comparison with it would change the agent, the knowledge, and
+the limits at once, and would exclude every C kernel. A comparison with the same agent, the same limits, and the same
+judge isolates what Alloy's tools add.
+
 \section{Evaluation}
 \label{sec:evaluation}
 
