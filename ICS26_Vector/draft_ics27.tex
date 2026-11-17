@@ -8,8 +8,8 @@
 Coding agents now write performance code for the processor at hand: GPU kernels for tensor
 operators~\cite{ouyang2025kernelbench}, vector intrinsics for loops~\cite{he2025simdbench, llmvectorizer}, and kernels of
 scientific applications~\cite{hpcagentbench}. The processor at hand differs from site to site. A loop nest may run on
-x86 with the Advanced Vector Extensions (AVX2 or AVX-512), on Arm with NEON, the Scalable Vector Extension (SVE), or the
-Scalable Matrix Extension, on a GPU with tensor cores, or on a Tenstorrent Tensix core. Each target spells the
+x86 with the Advanced Vector Extensions (AVX2 or AVX-512); on Arm with NEON, the Scalable Vector Extension (SVE), or the
+Scalable Matrix Extension; on a GPU with tensor cores; or on a Tenstorrent Tensix core. Each target spells the
 same operation with its own instruction, operand order, data layout, and rule for completing asynchronous work. The
 compilers of one host add a second spread. We call the spread in speed of one loop nest across the compilers, flags,
 source forms, and instruction sets of one host its \emph{compiler variance}. The same reduction is fastest with
@@ -18,9 +18,9 @@ loop gains from threads at one problem size and loses \pending{x}\,ns to the par
 
 % M2: niche, shown with evidence, ending on the question.
 Neither the model's recall nor one compiler covers this spread. Recall fails on the targets that differ most: in
-SimdBench, 40.7\% of the failing vector-intrinsic programs call an intrinsic that does not exist under that name, and 88.9\% on
-the RISC-V vector extension~\cite{he2025simdbench}. On a Hopper task built around an \texttt{mbarrier} wait (the barrier that completes an asynchronous copy), all seven frontier models
-evaluated by CommBench failed, by deadlock, a wrong phase, or an invented intrinsic~\cite{ma2026commbench}, and
+SimdBench, 40.7\% of the failing vector-intrinsic programs call an intrinsic that does not exist under that name, and on the RISC-V
+vector extension 88.9\% do~\cite{he2025simdbench}. On a Hopper task built around an \texttt{mbarrier} wait (the barrier that completes an asynchronous copy), all seven frontier models
+evaluated by CommBench failed, through a deadlock, a wrong phase, or an invented intrinsic~\cite{ma2026commbench}, and
 KernelBench found no successful use of tensor-core instructions~\cite{ouyang2025kernelbench}. A compiler, in turn, takes
 flags per translation unit and decides each loop by one cost model, and studies of the Test Suite for Vectorizing
 Compilers (TSVC) show compilers disagreeing on which loops to vectorize, across
@@ -42,13 +42,13 @@ instruction, its operand order, the descriptor and swizzle it needs, or the wait
 We present Alloy, which builds such an interface over checked records of the host. Alloy offers two tools over the
 records. The \emph{lookup} answers an instruction-level request in one form for every target, with code and the check
 it passed, or with the reason the request is infeasible. The \emph{code generator} measures compiler variance per loop
-nest and selects across it, at the cost of building and verifying the candidates, with or without timing runs. A code
-generator for a domain-specific language calls Alloy as a backend, and an agent calls both tools and decides what to
+nest and selects across it, at the cost of building and verifying the candidates, with or without timing runs. A compiler
+for a domain-specific language calls Alloy as a backend, and an agent calls both tools and decides what to
 do with their answers (Section~\ref{sec:agents}). Alloy takes a program in a parallel intermediate representation and
 proceeds in three steps (Fig.~\ref{fig:overview}). The first step also fills the lookup's records.
 \begin{enumerate}
   \item \emph{Discover.} Alloy measures what the host and its toolchains provide: instruction sets and vector
-  widths, memory bandwidth, which flags each compiler honors, and the accuracy and cost of each vector math
+  widths, memory bandwidth, the flags each compiler honors, and the accuracy and cost of each vector math
   routine. Every entry of Alloy's instruction-set table is compiled and executed against a scalar model before use
   (Section~\ref{sec:discovery}).
   \item \emph{Search.} Alloy splits the program into scopes, one translation unit per top-level loop nest, and
@@ -56,8 +56,8 @@ proceeds in three steps (Fig.~\ref{fig:overview}). The first step also fills the
   reference on fuzzed inputs, under the test of the candidate's floating-point level. Alloy selects a candidate per
   scope either from timings inside the whole program or, without timing runs, from a prediction over the
   generated objects (Sections~\ref{sec:matrix} and~\ref{sec:selection}).
-  \item \emph{Link.} The selected candidates, built by different compilers with different flags, are linked into
-  one library, with the build commands recorded for rebuilding and editing.
+  \item \emph{Link.} Alloy links the selected candidates, built by different compilers with different flags, into
+  one library and records the build commands for rebuilding and editing.
 \end{enumerate}
 
 \begin{figure}[t]
@@ -68,10 +68,9 @@ proceeds in three steps (Fig.~\ref{fig:overview}). The first step also fills the
   \label{fig:overview}
 \end{figure}
 
-Alloy's selection is never slower than the compiler's default by construction, and a pilot shows it is often faster.
-The \emph{default build} of a program is DaCe's default rendering of the program in C, compiled by GCC at
-\texttt{-O3 -march=native} with strict IEEE semantics, and it is a candidate of every scope, so the profiled selection
-is at least as fast as the default build, up to measurement noise. In a pilot with an earlier version of Alloy, on 40
+By construction, Alloy's profiled selection is never slower than the default build beyond measurement noise, and a
+pilot shows that it is often faster. The \emph{default build} of a program is DaCe's default rendering of the program
+in C, compiled by GCC at \texttt{-O3 -march=native} with strict IEEE semantics, and it is a candidate of every scope. In a pilot with an earlier version of Alloy, on 40
 loop-level kernels on a Zen~4 host, all 347 graded builds were correct, and the profiled selection was 12--23\% faster
 than the default build in the geometric mean \pending{runs and intervals of the rerun; the speculative selection's
 ratio after the fixes of A12}.
@@ -80,7 +79,8 @@ Alloy has three limits. (i) Alloy's input is a program in DaCe's canonical paral
 (Section~\ref{sec:background}), in which dependences, reductions, and aliasing are explicit (a C compiler has to prove
 each from the source). A comparison with C compilers therefore credits Alloy with both the input form and the search,
 and the comparison with DaCe's default build of the same form separates the two. (ii) The candidate matrix of Section~\ref{sec:matrix} covers CPUs. On GPUs and on the Tensix core,
-Alloy contributes checked rows and tile programs to the lookup, and serves them to agents, and Alloy does not select among the tile programs.
+Alloy contributes checked rows and tile programs to the lookup and serves them to agents, but does not select
+among the tile programs.
 % TODO(P2): Alloy's GPU mode (thread-block search over DaCe's HIP code) gets a paragraph once E1 GPU runs.
 (iii) Verification samples fuzzed inputs, so a verified candidate has passed tests and carries no proof
 (Section~\ref{sec:verification}).
@@ -91,8 +91,8 @@ We contribute:
   memory space, element type, shape, layout, and swizzle) covers four CPU vector instruction sets, NVIDIA's Hopper and AMD's CDNA2 and
   CDNA3 GPUs, and the Tensix core. A feasible answer carries code, its setup, and the check it passed; an infeasible answer
   carries the reason and the nearest feasible requests; an asynchronous answer carries its waits and fences, ordered
-  across the requests of one kernel. Behind the lookup stand 397 table rows validated by execution, 14 device-code
-  rows and matrix-tile programs in f16, bf16, and FP8 run on an H100, an MI250X, and an MI300A, and 21 Tensix rows
+  across the requests of one kernel. Behind the lookup stand 397 table rows validated by execution; 14 device-code
+  rows and matrix-tile programs in f16, bf16, and FP8, run on an H100, an MI250X, and an MI300A; and 21 Tensix rows
   whose 42 row and type pairs hold their error bound on the Tensix simulator (Sections~\ref{sec:discovery}
   and~\ref{sec:agents}).
   \item A per-scope candidate matrix over the compiler variance, organized by how much checking a candidate needs
@@ -126,7 +126,7 @@ Alloy builds on DaCe~\cite{dace} and its Stateful DataFlow multiGraph (SDFG). Al
 form of a program: every parallel loop is a map, reductions and scans are explicit nodes, and
 array accesses carry symbolic ranges. DaCe treats two data containers as distinct unless one is marked as possibly
 aliased. A benchmark kernel enters as a DaCe program written in NumPy, which DaCe's frontend parses into an SDFG and
-brings into canonical form. From the canonical form, the code generator emits the same computation as C or C++, with
+brings into canonical form. From the canonical form, DaCe's code generator emits the same computation as C or C++, with
 each top-level nest
 in its own translation unit.
 
@@ -138,16 +138,16 @@ each compiler honors, and what memory and threads cost. Alloy records these fact
 the prediction, and the lookup read the records.
 
 \textbf{Toolchains.} Alloy finds the installed compilers and, for each, the OpenMP runtime and the vector math
-libraries each compiler can link. Discovery also records the spelling of every axis value: the floating-point levels
+libraries it can link. Discovery also records the spelling of every axis value: the floating-point levels
 from strict IEEE
 semantics to \texttt{-ffast-math}, the vector widths, and the policies for the loop remainder. Compilers silently
-ignore some accepted flags. For a masked remainder policy, Alloy disassembles each build and counts the operations
+ignore some accepted flags. To catch this for a masked remainder policy, Alloy disassembles each build and counts the operations
 naming an AVX-512 mask register or an SVE \texttt{while} predicate. The report marks a build without masks as not
 honoring the policy. The count shows whether masks are present and does not tell the two masked policies apart.
 
 \textbf{Machine.} Alloy records the instruction sets the processor executes, the number of physical cores, and the
 memory bandwidth a parallel copy sustains. Where the firmware tables are readable, Alloy also records the memory
-modules' theoretical peak, and the prediction of Section~\ref{sec:selection} reads the measured rate on every host.
+modules' theoretical peak, but the prediction of Section~\ref{sec:selection} reads the measured rate on every host.
 The prediction also charges each parallel region a fixed cost, the cheapest of repeated empty regions of the OpenMP
 runtime, measured once (\pending{470}\,ns on the \pending{host}). The region cost decides whether a small scope runs
 in parallel at all.
@@ -158,12 +158,13 @@ differs from the scalar operation, and the table holds 397 rows on AVX2, AVX-512
 only
 after a small kernel built from the row matches a scalar model on the host, on fixed inputs within a per-operation
 tolerance. The recorded differences from the scalar operation are documentation and stay untested. Each row also
-carries the micro-operations,
-latency, and reciprocal throughput LLVM's machine-code analyzer (llvm-mca) models for the row's instruction alone on Zen~4 and Neoverse~V2. The
+carries the micro-operations, latency, and reciprocal throughput of the row's instruction alone on Zen~4 and
+Neoverse~V2, as LLVM's machine-code analyzer (llvm-mca) models them. The
 lookup reports the costs. The prediction simulates whole loops and does not add up per-row costs.
 
-On GPUs, the lookup holds device-code rows and tile programs, both run on three GPUs. The rows are device code for one thread or one warp (14 rows for CUDA and
-HIP) and tile operations: a matrix multiply-accumulate with the loads feeding the product. On Hopper (sm\_90) a tile
+On GPUs, the lookup holds device-code rows and tile programs, both run on three GPUs. The 14 rows for CUDA and HIP
+are device code for one thread or one warp, and a tile program is a matrix multiply-accumulate with the loads that
+feed it. On Hopper (sm\_90) a tile
 program
 loads with the Tensor Memory Accelerator (TMA) into swizzled shared memory and multiplies with the warpgroup matrix multiply-accumulate (\texttt{wgmma}). On
 CDNA3 (gfx942) the tile program loads into the local data share (LDS) with an XOR swizzle and multiplies with matrix
@@ -175,8 +176,8 @@ matrix unit answers the same request with a vectorized fused multiply-add loop. 
 device-code rows ran on the same three GPUs.
 
 On the Tensix core, the rows are tile calls, checked on the simulator and on a card. A Tenstorrent Tensix core is a
-set of small RISC-V cores whose vector and matrix units compute on $32\times32$ tiles through such calls. Alloy's 21 Tensix rows are such calls: 17 elementwise operations, two reductions, a prefix sum,
-and a matrix product. Their 42 row and type pairs hold their bound on the Tensix simulator. On a Blackhole card, 30 of
+set of small RISC-V cores whose vector and matrix units compute on $32\times32$ tiles through such calls. Alloy's 21
+Tensix rows are 17 elementwise operations, two reductions, a prefix sum, and a matrix product. Their 42 row and type pairs hold their bound on the Tensix simulator. On a Blackhole card, 30 of
 the 34 elementwise row and type pairs held the bound, a relative error of $10^{-2}$ in f32 and $5\times10^{-2}$ in bf16. The \texttt{log} and
 \texttt{tanh} rows missed the bound under the card's older runtime release, and the table records the miss. The card runs
 also show that a binary operation on the matrix unit reads f32 operands as TensorFloat-32 (TF32), with 10 explicit mantissa bits, while the
@@ -186,12 +187,12 @@ f32.
 \textbf{Math kernels.} A call to a math function inside a loop costs the call and the registers spilled around the
 call, and the library fixes the accuracy. Alloy provides 19 functions as inline vector kernels.
 Each function comes as a ladder of rungs: \texttt{strict}, which returns the library's special values through one
-cold branch, \texttt{relaxed}, which is branch-free and holds within a stated input range, and further rungs of decreasing polynomial
-degree. Every rung carries its maximum observed error against a wider-precision reference and its contract, so a
-tolerance selects the cheapest kernel within the tolerance. A kernel relying on error compensation must not be
+cold branch; \texttt{relaxed}, which is branch-free and holds within a stated input range; and further rungs of
+decreasing polynomial degree. Every rung carries its maximum observed error against a wider-precision reference and its
+contract, so a caller's tolerance selects the cheapest rung that meets it. A kernel relying on error compensation must not be
 reassociated. Under GCC, which marks reassociation with a predefined macro, such a kernel stops the build with an
 \texttt{\#error}. Under Clang, which has no such macro, the kernel turns reassociation off inside its body with a
-pragma surviving inlining.
+pragma that survives inlining.
 
 \section{The Candidate Matrix}
 \label{sec:matrix}
@@ -216,13 +217,13 @@ unchanged: \texttt{restrict} marks pointers to distinct containers, which the ca
 overlap (Section~\ref{sec:background}). Compilers still answer the forms differently, since source form changes
 vectorization decisions~\cite{mutations}, and Alloy enumerates the forms as an axis.
 
-\textbf{Toolchain.} The compiler, the vector width (for example 256-bit operations on a 512-bit machine), and the
-policy for the loop remainder (a scalar loop, a masked epilogue, or a mask on every iteration). Where the scope calls
+\textbf{Toolchain.} The toolchain axis varies the compiler, the vector width (for example 256-bit operations on a
+512-bit machine), and the policy for the loop remainder (a scalar loop, a masked epilogue, or a mask on every iteration). Where the scope calls
 a math function, the axis also covers the vector math library the compiler links.
 
-\textbf{Floating-point level.} Six levels from strict IEEE semantics through contraction, reciprocal
+\textbf{Floating-point level.} Six levels range from strict IEEE semantics through contraction, reciprocal
 multiplication, and the removal of \texttt{errno}, to reassociation and \texttt{-ffast-math}. A level is offered only
-where the scope permits the level: reassociation needs a reduction or a scan to reorder, and
+where the scope permits it: reassociation needs a reduction or a scan to reorder, and
 \texttt{-ffast-math} needs inputs declared finite. The flags stay on the scope's compile line and off the
 link line, because GCC links \texttt{-ffast-math} as a switch of the whole process to flush-to-zero.
 
@@ -240,17 +241,17 @@ Math functions add their own variance: each compiler links a different vector ma
 fixed by the library. A math function in a vector loop is computed as a short program of vector operations. A sine,
 for example,
 subtracts the nearest multiple of $\pi$/2 from its argument, evaluates a polynomial in the remainder by fused
-multiply-adds, and uses the quadrant to choose the sign and between sine and cosine. The polynomial's degree and
-coefficients set the error. Taylor coefficients are exact at the center of the interval, and minimax coefficients
+multiply-adds, and uses the quadrant to choose the sign and to choose between sine and cosine. The polynomial's degree and
+coefficients set the error. Taylor coefficients are exact at the center of the interval, while minimax coefficients
 spread the error over the interval: on the exponential's interval at degree~9 the two reach $7.1\times10^{-12}$ and
 $1.4\times10^{-14}$. Alloy fits each rung's polynomial by weighted minimax and records its maximum error in units
 in the last place (ulp). For the 64-bit sine on AVX-512, the \texttt{strict} rung
-returns the library's special values and measures 2.58\,ulp in 64 intrinsics, the \texttt{relaxed} rung measures
+measures 2.58\,ulp in 64 intrinsics, the \texttt{relaxed} rung measures
 1.61\,ulp in 33, and the cheapest rung measures $2.1\times10^5$\,ulp in 25. The \texttt{strict} error is measured over the whole double range,
 which its cold branch handles, and the \texttt{relaxed} error over the rung's stated range only, so the two figures
 do not rank the polynomials.
 
-Alloy turns the ladder into an axis of the candidate matrix: a C scope calling one of the 19 functions gets one
+Alloy turns the ladder into an axis of the candidate matrix. A C scope calling one of the 19 functions gets one
 candidate per rung its inputs allow: \texttt{strict} in every such scope, and \texttt{relaxed} where the declared input ranges
 prove the kernel's contract. The proof is interval arithmetic over the scope's statements, from the ranges the
 benchmark declares for its inputs, and each contract is read from the text the table documents. The proof is
@@ -258,7 +259,7 @@ conservative. A value without a proven range keeps the scope at \texttt{strict}:
 the scope both reads and writes, an accumulation, or a value carried from an earlier iteration. A condition does not
 narrow a range, so a call behind a guard must meet the contract without the guard.
 The candidate's translation unit starts with the rung's kernels as scalar C, each marked
-\texttt{\#pragma omp declare simd}, and a macro per library name sending the unit's calls to the kernel. The scope's
+\texttt{\#pragma omp declare simd}, and a macro per library name that sends the unit's calls to the kernel. The scope's
 own compiler inlines and vectorizes the kernel inside the loop, so the axis needs no intrinsic of the
 target. The scalar form reinterprets bits through a C union and selects with a conditional expression. In
 \texttt{strict}, the cold branch is a condition around the library call, which each compiler vectorizes in its own
@@ -280,7 +281,7 @@ width and remainder cells. Alloy skips the last stage for a scope none of whose 
 earlier builds include every emission form, floating-point level, and rung, so a loop that vectorizes under any of
 them keeps its width and remainder cells. A remainder policy is dropped where every innermost trip count is a known multiple of the vector length. A
 floating-point level is kept only where the scope has something for the level to rewrite: contraction needs a
-multiplication feeding an addition, reciprocal multiplication a division, reassociation a reduction. If a candidate's object file,
+multiplication feeding an addition, reciprocal multiplication needs a division, and reassociation needs a reduction. If a candidate's object file,
 stripped of its symbols and of the compiler's comment section, equals an earlier one, Alloy builds the candidate and
 skips its verification and timing. Every removed cell stays
 in the report with its reason. On the \pending{corpus}, pruning leaves \pending{n} of \pending{N} cells per scope
@@ -304,11 +305,11 @@ growth of the difference between two summation orders~\cite{higham}, and scaling
 magnitude
 keeps a reordered sum with cancellation inside the band. Alloy derives $\ell$ from the reductions in the
 intermediate representation, over the whole program, since a reordering reaches the outputs through every later
-scope; a program without a reduction has $\ell=1$. The benchmark's judge grades submissions with the same
+scope. A program without a reduction has $\ell=1$. The benchmark's judge grades submissions with the same
 comparison (Section~\ref{sec:agents}). The fuzzed inputs come from the benchmark's fuzzer, within the domains its
 manifest declares, so a level needing finite inputs or a rung needing a range is tested inside the declared domains.
-Every buffer is a separate allocation, so the test cannot catch aliasing, and the canonical form guarantees the
-\texttt{restrict} qualifiers.
+Every buffer is a separate allocation, so the test cannot catch aliasing; the canonical form rules aliasing out
+instead (Section~\ref{sec:background}).
 
 Two properties of parallel reductions shape the test. First, a correct reduction may itself be
 non-deterministic: the reference runs three times per input, and an output changing between the three runs, or between
@@ -336,7 +337,7 @@ times the last-level cache for screening and at least twice the cache for the fi
 four cores in 11 rounds, and the best three are timed again on all physical cores in 31 rounds. A candidate replaces
 the default build only if the distribution-free 95\% confidence interval of its median lies entirely below the
 default's~\cite{hoefler2015benchmarking}; otherwise the default stays. Screening on few cores can cut a candidate
-that gains only when all cores contend for memory, and Section~\ref{sec:evaluation} reports how often the profiled
+that gains only when all cores contend for memory. Section~\ref{sec:evaluation} reports how often the profiled
 pick changes between runs. Every candidate is a separate object whose loops land at their own addresses, and code
 placement alone shifts a timing by an amount that repetition does not average out~\cite{mytkowicz2009producing,
 curtsinger2013stabilizer}. Alloy therefore aligns every candidate's functions and loops to 64 bytes where the compiler
@@ -354,7 +355,7 @@ declares, or else at the benchmark's largest preset:
 \end{equation}
 a roofline over the scope's innermost loops $j$. For each loop, llvm-mca simulates the hot machine copy (the one that
 handles the most elements per iteration) and gives $m_j$ cycles per iteration for $e_j$ elements. Each of the loop's
-$k_j$ calls is charged $\kappa=30$ cycles, because llvm-mca cannot see a callee, and the weight $w_j$ is the loop's
+$k_j$ calls is charged $\kappa=30$ cycles, because llvm-mca cannot see a callee. The weight $w_j$ is the loop's
 iteration count over that of the scope's largest loop. $T$ is the number of threads sharing the work (one for a loop
 updating memory atomically), $P$ the physical cores, $R$ the parallel regions per call over $E$ elements, $t_r$ the
 cost of a region, $f$ the maximum clock, $b_j$ the bytes per element, and $B$ the measured bandwidth. The memory term
@@ -366,7 +367,7 @@ candidate} is its first correct build at the scope's default floating-point
 level: contraction for a reduction or scan, otherwise \texttt{-ffast-math} where the inputs are declared finite and
 the removal of \texttt{errno} where the inputs are not. Another build replaces the default candidate only when
 predicted more than a margin $m$ faster, and an unpredicted default candidate stays. The margin $m$
-(\pending{m}) is the smallest value with which none of 40 loop-level kernels loses more than the noise band, defined as the
+(\pending{m}) is the smallest value at which none of 40 loop-level kernels loses more than the noise band, defined as the
 spread between two runs of the default build. The speculative mode costs the builds and the verification, and
 Section~\ref{sec:evaluation} reports its regret against the profiled selection on the other kernels only.
 
@@ -386,16 +387,16 @@ each tool.
 
 The search tools hand the agent Alloy's selection as sources to build, not as a finished library. A profiled call
 builds, verifies, and times every candidate of every scope and costs minutes per scope, while a speculative call costs
-the builds and their verification. Both calls answer with the folder of per-scope sources and a makefile holding every
-scope's compiler and flags, one line per scope naming its source file and chosen candidate, and the paths of the report
-and of per-scope advice. The judge checks that the folder builds but leaves it unbuilt, so the agent runs the makefile
-itself, after editing a translation unit or not, or writes its own code with the report as a guide. For a scope the
+the builds and their verification. Both calls answer with three things: a folder of per-scope sources with a makefile holding every
+scope's compiler and flags; one line per scope naming its source file and chosen candidate; and the paths of the report
+and of per-scope advice. The judge checks that the folder builds but leaves it unbuilt. The agent builds it with the
+makefile, as it is or after editing a translation unit, or writes its own code with the report as a guide. For a scope the
 compilers left scalar, the advice gives the compilers' missed-vectorization remarks and the intrinsics the scope's
 operations need on the host.
 
 The lookup tool answers from the discovery records, in one form for every target. A request names an operation and
 its operands, each with a memory space, an element type, a shape, a layout, and a swizzle. The answer is one of
-three. A feasible answer gives the unit that runs the operation, such as TMA or the tensor cores, its instructions,
+three. A feasible answer gives the unit that runs the operation (such as TMA or the tensor cores), its instructions,
 the setup the instructions need, code to copy, and its check, marked as run on the host, compiled only, or unverified.
 The other two
 answers are \emph{infeasible} and \emph{invalid}. An infeasible answer names the
@@ -419,14 +420,14 @@ submission.
 Alloy's tools build from the kernel's DaCe port. An agent editing a translation unit rebuilds the unit with the
 makefile, and the edits do not flow back into the search. A configuration with Alloy adds the three tools and their
 two skill pages (instructions the agent reads on demand) to the agent's environment, and the prompt names the tools and does not tell the agent to call any. The same
-judge grades the agent's submission and Alloy's library, so the two are compared on the same inputs and tolerance.
+judge grades the agent's submission and Alloy's selection, so the two are compared on the same inputs and tolerance.
 Every configuration of a model runs in the same container image, with the same compilers and libraries, under the same
 token, turn, and wall-time limits, and the time spent inside
 Alloy's tools counts toward the wall time.
 
 The study (Section~\ref{sec:evaluation}) compares three configurations of each agent. Two open-weight models, Qwen3 \pending{size} and gpt-oss-120b, run on 80 loop-level and 40 scientific kernels
 \pending{repetitions}, without Alloy, with all of Alloy's tools, and with the lookup alone, without Alloy's
-sources. The configuration without Alloy is the benchmark's own runs of the same models, served and limited the
+sources. The configuration without Alloy uses the benchmark's own runs of the same models, served and limited the
 same way. The lookup-only configuration separates the value of the checked records
 from the value of Alloy's selection. Results are split by what the agent finally submitted (Alloy's sources built
 unchanged, edited sources, or its own code) and set against Alloy alone on the same kernels. The 80 loop-level kernels are two disjoint random
@@ -453,7 +454,7 @@ judge isolates what Alloy's tools add.
 \textbf{Agents and checked hardware facts.} Language models write intrinsics and kernels from recall or from what they
 are told. VecTrans~\cite{vectrans} rewrites a loop so that the compiler vectorizes it, LLM-Vectorizer~\cite{llmvectorizer}
 writes intrinsics for a translation validator to check, AutoVecCoder~\cite{autoveccoder} trains a model to emit
-intrinsics, and agents vectorize more loops when compiler remarks are precise~\cite{deo-remarks}. KernelCraft gives
+intrinsics, and Deo et al.~\cite{deo-remarks} find that agents vectorize more loops when compiler remarks are precise. KernelCraft gives
 agents a text search over the manuals of unseen accelerators, and the agents still invent
 opcodes~\cite{nie2026kernelcraft}. Zomboss~\cite{gao2026zomboss} is closest to Alloy in intent: it moves the semantics
 of Gemmini and PLENA out of the model into a resolver that completes the agent's mapping of tiling, buffering, and
@@ -471,27 +472,27 @@ profiling or a learned predictor, and ComPar~\cite{compar} fuses the outputs of 
 Performance embeddings~\cite{trumper2023performance} transfer transformation sequences between similar loop nests of
 DaCe programs. Alloy keeps MCompiler's split-and-link structure below the transformations that performance embeddings
 choose, and widens the candidates and their checks: source forms emitted from a parallel intermediate representation,
-floating-point levels with a verification test each, inline math kernels proven against declared ranges, and a
-prediction whose loss against profiling is measured.
+floating-point levels with a verification test each, and inline math kernels proven against declared ranges. Alloy
+also measures how much its prediction loses against profiling.
 
 \textbf{Vector math.} libmvec, SVML, and SLEEF provide vector math functions at one or two fixed accuracies behind a
 call. VDT~\cite{vdt} provides inline functions for compilers to vectorize, Metalibm~\cite{metalibm} generates
 implementations from a specification, Briggs and Panchekha~\cite{briggs2022choosing} choose among implementations for
 speed and accuracy, and Darulova and Volkova~\cite{darulova2019sound} pick a polynomial degree per call of a scalar
 program by range analysis. Alloy's kernels form a vector ladder fitted ahead of time, each rung with a measured error
-and a contract, and a rung is chosen per loop nest by a stated tolerance and an interval proof over the declared input
-ranges, then verified inside the program.
+and a contract. Alloy chooses a rung per loop nest by a stated tolerance and an interval proof over the declared input
+ranges, then verifies it inside the program.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
 Coding agents and code generators now target many instruction sets, and neither the model's recall nor one compiler
-covers how differently those targets spell the same operation. Alloy answers both through one interface over facts
+covers how differently those targets spell the same operation. Alloy serves agents and code generators through one interface over facts
 checked on the host: a lookup that takes one request form for CPU vector units, GPU tensor units, and a Tensix core,
 and a code generator that measures compiler variance per loop nest and selects one verified build per nest, by timing
 or by prediction from the machine code. In a pilot of an earlier version, the profiled selection was 12--23\% faster
-than DaCe's default build in the geometric mean, the selection by prediction ran at 0.86--1.01 times the default
-build's speed, and every graded build was correct \pending{E1 and E3 results}. The candidate matrix covers CPUs, the
+than DaCe's default build in the geometric mean, and every graded build was correct \pending{E1 and E3 results; the
+speculative selection after the fixes of A12}. The candidate matrix covers CPUs, the
 search takes DaCe's canonical parallel form as input, and verification samples fuzzed inputs. Future work extends the
 selection to the GPU tile programs, which the lookup serves today, and adds emission forms that need a proof, such as
 32-bit indices where the declared sizes bound every index.
