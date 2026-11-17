@@ -4,8 +4,9 @@
 
 \section{Introduction}
 
-A loop nest written today may run on x86 with AVX2 or AVX-512, on Arm with NEON, SVE, or SME, on a GPU with tensor
-cores, or on a Tenstorrent Tensix core. Each host offers several compilers. We call the
+A loop nest written today may run on x86 with the Advanced Vector Extensions (AVX2 or AVX-512), on Arm with NEON, the
+Scalable Vector Extension (SVE), or the Scalable Matrix Extension (SME), on a GPU with tensor cores, or on a
+Tenstorrent Tensix core. Each host offers several compilers. We call the
 spread in speed of one loop nest across the compilers, flags, source forms, and instruction sets of one host its
 \emph{compiler variance}. The same reduction is fastest with reassociation and 512-bit vectors on one processor, and
 with 256-bit vectors and a scalar remainder loop on another. One compiler vectorizes a conditional store, and the next
@@ -14,7 +15,7 @@ parallel region at another.
 
 No single compiler settles the variance. A compiler takes flags per translation unit and decides each loop by one cost
 model, with constants tuned for other machines. Pragmas and function attributes give per-loop control, placed by hand.
-Studies of the TSVC suite show compilers disagreeing on which loops to vectorize, across
+Studies of the Test Suite for Vectorizing Compilers (TSVC) show compilers disagreeing on which loops to vectorize, across
 releases~\cite{maleki2011tsvc, siso2019evaluating, autovec-survey}. Code generators and coding agents inherit the
 variance. A code generator for a domain-specific language emits one source per kernel and hands the source to
 whichever compiler the site provides. A coding agent optimizing kernels end to end writes intrinsics and flags from
@@ -32,8 +33,8 @@ candidate's correctness rests on the generating model. A code generator or an ag
 chooses. Each approach above lacks at least one. How much of a loop nest's compiler variance can a caller
 capture, and at what cost?
 
-We present Alloy, a code generator measuring compiler variance per loop nest and selects across the variance, at the
-cost of building and verifying the candidates, with or without timing runs. Alloy takes a program in a parallel
+We present Alloy, a code generator that measures compiler variance per loop nest and selects across the variance, at
+the cost of building and verifying the candidates, with or without timing runs. Alloy takes a program in a parallel
 intermediate
 representation and proceeds in three steps (Fig.~\ref{fig:overview}).
 \begin{enumerate}
@@ -70,10 +71,9 @@ default build.
 Alloy has three limits. (i) Alloy's input is a program in DaCe's canonical parallel form
 (Section~\ref{sec:background}), in which dependences, reductions, and aliasing are explicit (a C compiler has to prove
 each from the source). A comparison with C compilers therefore credits Alloy with both the input form and the search,
-and the comparison with DaCe's default build of the same form separates the two. (ii) The search and the evaluation
-cover CPUs. On GPUs and on the Tensix core,
-Alloy contributes checked rows and tile plans to the lookup, and the GPU tile plans have been compiled but not yet
-run on a device. (iii) Verification samples fuzzed inputs, so a verified candidate has passed tests and carries no proof
+and the comparison with DaCe's default build of the same form separates the two. (ii) The candidate matrix of Section~\ref{sec:matrix} covers CPUs. On GPUs and on the Tensix core,
+Alloy contributes checked rows and tile programs to the lookup, and serves them to agents, and Alloy does not select among the tile programs.
+% TODO(P2): Alloy's GPU mode (thread-block search over DaCe's HIP code) gets a paragraph once E1 GPU runs. (iii) Verification samples fuzzed inputs, so a verified candidate has passed tests and carries no proof
 (Section~\ref{sec:verification}).
 
 A code generator and an agent both read one checked record of the host's compiler variance, so both call Alloy over
@@ -81,15 +81,16 @@ the same records. A code generator calls Alloy as a backend and takes the select
 tool and receives the library, the per-scope sources, and the report as a starting point, together with a lookup in
 one request form for every target. A lookup answer is code with its check, or the reason the request is infeasible or
 invalid (Section~\ref{sec:agents}). We therefore evaluate both uses: Alloy alone against the
-compilers, and three language models with and without Alloy on the same kernels.
+compilers, and two language models with and without Alloy on the same kernels.
 
 We contribute:
 \begin{enumerate}
   \item A discovery phase producing measured, checked facts about the host's instruction sets and toolchains: an
   instruction-set table of 397 rows on four vector instruction sets, each validated by execution and carrying the
-  modeled cost of its instruction, 14 device-code rows for CUDA and HIP, and 17 elementwise tile operations of a
-  Tensix core, whose 34 row and data-type pairs hold their error bound on the Tensix simulator and 30 of the pairs
-  on a Blackhole card (Section~\ref{sec:discovery}).
+  modeled cost of its instruction; 14 device-code rows for CUDA and HIP and matrix-tile programs in f16, bf16, and
+  FP8, run on an H100, an MI250X, and an MI300A; and 21 tile operations of a Tensix core, whose 42 row and data-type
+  pairs hold their error bound on the Tensix simulator, 30 of the 34 elementwise pairs also on a Blackhole card
+  (Section~\ref{sec:discovery}).
   \item A per-scope search space over the compiler variance, organized by how much checking a candidate needs:
   emission choices neutral by construction, floating-point levels with a matching verification test each,
   polynomial approximations of math functions selected by a stated error, and structural rewrites checked by
@@ -103,11 +104,13 @@ We contribute:
   over the discovered facts in one request form for every target. We test whether agents with the tools submit faster
   correct code than agents without, and record which tools the agents call (Section~\ref{sec:agents}, measured in
   Section~\ref{sec:evaluation}).
-  \item An evaluation on the 262 loop-level kernels of HPCAgent-Bench (150 from TSVC-2 and 112 extensions), the
-  benchmark's 40 scientific-computing kernels, from dense linear algebra to kernels of production applications, and
-  the loop nests of the CloudSC cloud microphysics scheme, on x86 and Arm CPUs, against the unmodified C reference
-  built by the best compiler per kernel and against the default build (Section~\ref{sec:evaluation}). The evaluation
-  adds a study of three language models with and without Alloy on 120 kernels and a case study on a Tensix processor.
+  % Scope follows the priority classes of notes/EXPERIMENTS.md: P1 here; P2 (MI300A GPU, oss120b) and P3 (Grace,
+  % H100, axes, approximation, Tensix) are added only once their runs are in.
+  \item An evaluation on the 262 loop-level kernels of HPCAgent-Bench (150 from TSVC-2 and 112 extensions) and the
+  benchmark's 40 scientific-computing kernels, from dense linear algebra to kernels of production applications, on the
+  Zen~4 CPU of an AMD MI300A, against the unmodified C reference built by the best compiler per kernel and against the
+  default build (Section~\ref{sec:evaluation}). The evaluation adds a study of language models with and without
+  Alloy on 120 of the kernels.
 \end{enumerate}
 
 \section{Background}
@@ -166,14 +169,15 @@ loads with the Tensor Memory Accelerator (TMA) into swizzled shared memory and m
 CDNA3 (gfx942) the tile plan loads into the local data share (LDS) with an XOR swizzle and multiplies with matrix
 fused
 multiply-add (MFMA) instructions. Both of Alloy's tile kernels read the second operand transposed, with $K$
-contiguous. The instructions allow other layouts, and the lookup states the layout the kernels read. A CPU without a
-matrix unit answers the same request with a vectorized FMA loop. The GPU tile plans have been compiled for both
-targets and not yet run on a
-device \pending{runs on GH200 and MI300A}.
+contiguous, in f16 and bf16 on both targets and in the two FP8 formats on Hopper and CDNA3. The instructions allow other layouts, and the lookup states the layout the kernels read. A CPU without a
+matrix unit answers the same request with a vectorized fused multiply-add loop. The tile programs ran on an H100
+(GH200), an MI300A (gfx942), and an MI250X (CDNA2, gfx90a, in f16 and bf16 only, since CDNA2 has no FP8), and the 14
+device-code rows ran on the same three GPUs.
 
-A Tenstorrent Tensix core is a set of RISC-V cores whose vector unit computes on $32\times32$ tiles through tile
-calls. Alloy's 17 elementwise Tensix rows are such calls, each in f32 and bf16. On a Blackhole card, 30 of the 34 row
-and type pairs held the bound, a relative error of $10^{-2}$ in f32 and $5\times10^{-2}$ in bf16. The \texttt{log} and
+A Tenstorrent Tensix core is a set of small RISC-V cores whose vector and matrix units compute on $32\times32$ tiles
+through tile calls. Alloy's 21 Tensix rows are such calls: 17 elementwise operations, two reductions, a prefix sum,
+and a matrix product. Their 42 row and type pairs hold their bound on the Tensix simulator. On a Blackhole card, 30 of
+the 34 elementwise row and type pairs held the bound, a relative error of $10^{-2}$ in f32 and $5\times10^{-2}$ in bf16. The \texttt{log} and
 \texttt{tanh} rows missed the bound under the card's older runtime release, and the table records the limit. The runs
 also show a binary operation on the matrix unit reads f32 operands as TF32, with 10 explicit mantissa bits, while the
 vector unit keeps
@@ -397,7 +401,10 @@ target. The lookup also returns the operation behind a disassembled instruction 
 within a stated error bound. An answer whose check fails is returned as infeasible, with the failure as
 its reason. Requests running as one kernel, such as the copies that fill a matrix product's tiles and the product
 itself, are answered together: each copy must write exactly a tile loaded by the product's program, and every answer
-carries the check of the one program.
+carries the check of the one program. An asynchronous answer (a TMA copy, a \texttt{wgmma}, a copy into the LDS)
+names the token that completes it, the wait on that token, and the fences that must precede the issue. A kernel's
+requests that state no waits get them back in order, and a kernel that reads before its wait is refused with the
+missing request.
 
 We expose Alloy through HPCAgent-Bench~\cite{hpcagentbench}, which grades every submission with one judge. The
 benchmark serves each kernel to an agent in a sandbox, with its reference implementation and input sizes, and the
@@ -413,9 +420,10 @@ Every configuration of a model runs in the same container image, with the same c
 token, turn, and wall-time limits, and the time spent inside
 Alloy's tools counts toward the wall time.
 
-The study (Section~\ref{sec:evaluation}) compares three configurations of each agent. Three open-weight models run
-three times each on 80 loop-level and 40 scientific kernels, without Alloy, with all of Alloy's tools, and with the
-lookup alone, without a library to submit. The lookup-only configuration separates the value of the checked records
+The study (Section~\ref{sec:evaluation}) compares three configurations of each agent. Two open-weight models, Qwen3 \pending{size} and gpt-oss-120b, run on 80 loop-level and 40 scientific kernels
+\pending{repetitions}, without Alloy, with all of Alloy's tools, and with the lookup alone, without a library to
+submit. The configuration without Alloy is the benchmark's own runs of the same models, served and limited the
+same way. The lookup-only configuration separates the value of the checked records
 from the value of the ready library. Results are split by what the agent finally submitted (Alloy's library unchanged, an edited library, or
 its own code) and set against Alloy alone on the same kernels. The 80 loop-level kernels are two disjoint random
 draws of 40. The speculative margin is calibrated on one draw, which is reported apart.
@@ -423,7 +431,9 @@ draws of 40. The speculative margin is calibrated on one draw, which is reported
 \section{Evaluation}
 \label{sec:evaluation}
 
-\pending{Evaluation to come. E1: Alloy's profiled and speculative selection against the C reference built by the best compiler per kernel (\texttt{-O3}, the native architecture, OpenMP, contraction, no \texttt{errno}, the vector math library, and no \texttt{-ffast-math}) and against the default build, on the loop-level, scientific, and cloud microphysics corpora, on Zen~4 and Grace; an Alloy column limited to the reference's floating-point flags separates compiler variance from floating-point relaxation; the speculative regret excludes the 40 calibration kernels and is reported per corpus, since the margin is calibrated on loop-level kernels and applied to multi-loop scopes. E2: the effect of each axis of the candidate matrix, with the best compiler per scope at default flags as the column closest to per-loop compiler selection~\cite{mcompiler}. E3: three language models in three configurations (no Alloy, all tools, the lookup alone) on 80 loop-level and 40 scientific kernels, three repetitions each, split by the final submission. E4: error against time over the approximation ladder. E5: the Tensix case study.}
+% Order of the evaluation follows the priority classes (notes/EXPERIMENTS.md, owner 2026-11-17); a class not done by
+% the deadline is not in the paper, and its paragraph below is deleted, not promised.
+\pending{Evaluation to come. P1, E1 on the MI300A's Zen~4 CPU in C, on the 262 loop-level and 40 scientific kernels: DaCe's default build, Alloy's speculative and profiled selection, and the profiled selection limited to the reference's floating-point flags (separating compiler variance from floating-point relaxation), against the C reference built by the best compiler per kernel; the speculative regret excludes the 40 calibration kernels. P1, E3 in C with Qwen3: no Alloy (the benchmark's revision runs), the lookup alone, and all tools, on 80 loop-level and 40 scientific kernels, split by the final submission. P2: E3 with gpt-oss-120b; E1 on the MI300A's GPU in HIP (DaCe's default build against Alloy's selection, with the benchmark's Triton runs as a column); E3 in HIP; E1 on an MI250X, reported apart. P3: E1 on GH200 (Grace and H100); E2, the effect of each axis, with the best compiler per scope at default flags as the column closest to per-loop compiler selection~\cite{mcompiler}; E3 repetitions; E4, error against time over the approximation ladder; E5, the Tensix case study.}
 
 \section{Related Work}
 
@@ -474,7 +484,7 @@ candidates and selected one build per nest, by timing or by prediction from the 
 earlier version, the profiled selection was 12--23\% faster than the default build in the geometric mean, the
 selection by prediction ran at 0.86--1.01 times its speed, and every graded build was correct \pending{E1 and E3
 results}. The same checked records serve a code generator as a backend
-and a coding agent as tools. The search covers CPUs and
+and a coding agent as tools. The candidate matrix covers CPUs, the search
 takes DaCe's canonical parallel form as input, and verification samples fuzzed inputs.
-Future work extends the selection to the GPU tile plans once the plans run on a device, and adds emission forms that
-need a proof, such as 32-bit indices where the declared sizes bound every index.
+Future work extends the selection to the GPU tile programs, which the lookup serves today, and adds emission forms
+that need a proof, such as 32-bit indices where the declared sizes bound every index.
