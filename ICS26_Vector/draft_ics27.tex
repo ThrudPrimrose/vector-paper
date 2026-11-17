@@ -53,8 +53,8 @@ proceeds in three steps (Fig.~\ref{fig:overview}). The first step also fills the
 \begin{enumerate}
   \item \emph{Discover.} Alloy measures what the host and its toolchains provide: instruction sets and vector
   widths, memory bandwidth, the flags each compiler honors, and the accuracy and cost of each vector math
-  routine. Every entry of Alloy's instruction-set table is compiled and executed against a scalar model before use
-  (Section~\ref{sec:discovery}).
+  routine. Every entry of Alloy's instruction-set table is checked by execution against a scalar model, and each
+  answer states whether that check ran (Section~\ref{sec:discovery}).
   \item \emph{Search.} Alloy splits the program into scopes, one translation unit per top-level loop nest, and
   builds for each scope the matrix of code variants and build configurations. A candidate is verified against the
   reference on fuzzed inputs, under the test of the candidate's floating-point level. Alloy selects a candidate per
@@ -158,8 +158,10 @@ small scope runs in parallel at all.
 
 \textbf{Instruction-set table.} Alloy keeps one table mapping an abstract operation and a lane type to the
 intrinsic of each instruction set, with the intrinsic's operand order and the cases in which it differs from the
-scalar operation. The table holds 397 rows on AVX2, AVX-512, NEON, and SVE. A row is returned only after a small kernel
-built from the row matches a scalar model on the host, on fixed inputs within a per-operation tolerance.
+scalar operation. The table holds 397 rows on AVX2, AVX-512, NEON, and SVE. A row's check runs a small kernel built
+from the row and compares it with a scalar model on fixed inputs, within a per-operation tolerance. The check runs on
+a host with the instruction set or under QEMU user-mode emulation. On a host without the instruction set, the lookup
+returns the row marked unverified.
 
 The lookup answers one request form on CPUs, GPUs, and Tensix. On GPUs, it holds 14 device-code rows for one
 thread or one warp, in CUDA and HIP, and tile programs, each a matrix multiply-accumulate with the loads that feed it.
