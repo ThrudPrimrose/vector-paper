@@ -18,7 +18,7 @@ loop gains from threads at one problem size and loses \pending{x}\,ns to the par
 
 % M2: niche, shown with evidence, ending on the question.
 Neither the model's recall nor one compiler covers this spread. Recall fails on the targets that differ most: in
-SimdBench, 40.7\% of the failing SIMD programs call an intrinsic that does not exist under that name, and 88.9\% on
+SimdBench, 40.7\% of the failing single-instruction multiple-data (SIMD) programs call an intrinsic that does not exist under that name, and 88.9\% on
 the RISC-V vector extension~\cite{he2025simdbench}. On a Hopper task built around an \texttt{mbarrier} wait, all seven frontier models
 evaluated by CommBench failed, by deadlock, a wrong phase, or an invented intrinsic~\cite{ma2026commbench}, and
 KernelBench found no successful use of tensor-core instructions~\cite{ouyang2025kernelbench}. A compiler, in turn, takes
@@ -342,7 +342,12 @@ four cores in 11 rounds, and the best three are timed again on all physical core
 the default build only if the distribution-free 95\% confidence interval of its median lies entirely below the
 default's~\cite{hoefler2015benchmarking}; otherwise the default stays. Screening on few cores can cut a candidate
 that gains only when all cores contend for memory, and Section~\ref{sec:evaluation} reports how often the profiled
-pick changes between runs.
+pick changes between runs. Every candidate is a separate object whose loops land at their own addresses, and code
+placement alone shifts a timing by an amount that repetition does not average out~\cite{mytkowicz2009producing,
+curtsinger2013stabilizer}. Alloy therefore aligns every candidate's functions and loops to 64 bytes where the compiler
+has a switch for it. The benchmark's judge times the final linked library, so a placement effect can change which
+candidate is picked, not the speedup we report; re-timing the picks at shifted code offsets changes \pending{k of K}
+picks.
 
 \textbf{Speculative.} Speculative selection skips the timing runs. The mode builds and verifies the candidates as the
 profiled mode does, then predicts the cycles per element of each correct and distinct build at the sizes the caller
@@ -380,8 +385,7 @@ every pruned or failed cell, and the ranking.
 \section{Alloy for Coding Agents}
 \label{sec:agents}
 
-A coding agent meets the same compiler variance as a code generator and spends turns on questions with checked
-answers: the agent recalls intrinsic names and operand orders, guesses compiler flags, and trusts a single timing
+A coding agent meets the host's instruction sets and compiler variance without checked facts: it recalls intrinsic names and operand orders, guesses compiler flags, and trusts a single timing
 run. Alloy offers the search and the records to the agent as tools, and the agent decides whether and when to call
 each tool.
 
@@ -442,59 +446,37 @@ draws of 40. The speculative margin is calibrated on one draw, which is reported
 
 \section{Related Work}
 
-\textbf{Search over flags and source forms.} Iterative compilation and autotuners select flags or parameters for
-a whole program~\cite{opentuner, milepost, compilergym}. Per-loop tuners select flags for code regions outlined from
-the program~\cite{funcytuner, cere}. Annotation-driven and polyhedral frameworks search rewrites of a
-loop~\cite{orio, pouchet2008iterative}. Gong et al.~\cite{mutations} show semantically neutral source mutations change
-compiler
-output and performance. Alloy turns such mutations into axes next to the flags, so Alloy measures the compiler variance
-of one loop nest over source forms and toolchains together.
+\textbf{Agents and checked hardware facts.} Language models write intrinsics and kernels from recall or from what they
+are told. VecTrans~\cite{vectrans} rewrites a loop so that the compiler vectorizes it, LLM-Vectorizer~\cite{llmvectorizer}
+writes intrinsics for a translation validator to check, AutoVecCoder~\cite{autoveccoder} trains a model to emit
+intrinsics, and agents vectorize more loops when compiler remarks are precise~\cite{deo-remarks}. KernelCraft gives
+agents a text search over the manuals of unseen accelerators, and the agents still invent
+opcodes~\cite{nie2026kernelcraft}. Zomboss~\cite{gao2026zomboss} is closest to Alloy in intent: it moves the semantics
+of Gemmini and PLENA out of the model into a resolver that completes the agent's mapping of tiling, buffering, and
+placement into a legal plan or rejects it with its reason, and it verifies every kernel. Hydride~\cite{kothari2024hydride}
+derives 397 target-independent operations from the vendor pseudocode of x86, Hexagon, and NEON for a synthesizing
+compiler. Alloy shares Zomboss's division of labor and Hydride's single operation set, and moves both to the request an
+agent writes: one instruction-level form across CPU vector units, the tensor units of NVIDIA and AMD GPUs, and the
+Tensix core, answered with code run on the target, the waits and fences of asynchronous work, and, for an infeasible
+request, the nearest requests the target takes.
 
-\textbf{Per-loop selection across compilers.} MCompiler~\cite{mcompiler} compiles each loop nest of a program with
-several compilers and optimizers and combines one build per nest into one executable. MCompiler picks each build by
-profiling or by a learned predictor. ComPar~\cite{compar} splits a program into segments and fuses the best outputs of
-several
-source-to-source parallelizers, with their parameters tuned, into one OpenMP program. Performance embeddings~\cite{trumper2023performance} transfer
-transformation sequences between similar loop nests of DaCe programs, so a new nest is tuned with little search.
-Alloy keeps MCompiler's split-and-link structure and, below the transformations that performance embeddings choose,
-widens the build candidates and their checks: source forms emitted from a parallel intermediate representation,
-floating-point levels with a verification test each, and inline math kernels proven against declared ranges. Alloy's
-records and search also serve coding agents as tools.
+\textbf{Search over builds.} Autotuners and iterative compilation select flags for a whole
+program~\cite{opentuner, milepost, compilergym}, and per-loop tuners for regions outlined from it~\cite{funcytuner,
+cere}. MCompiler~\cite{mcompiler} builds each loop nest with several compilers and links one build per nest, chosen by
+profiling or a learned predictor, and ComPar~\cite{compar} fuses the outputs of several parallelizers per segment.
+Performance embeddings~\cite{trumper2023performance} transfer transformation sequences between similar loop nests of
+DaCe programs. Alloy keeps MCompiler's split-and-link structure below the transformations that performance embeddings
+choose, and widens the candidates and their checks: source forms emitted from a parallel intermediate representation,
+floating-point levels with a verification test each, inline math kernels proven against declared ranges, and a
+prediction whose loss against profiling is measured.
 
-\textbf{Vectorization studies.} Evaluations on TSVC~\cite{callahan1988tsvc, maleki2011tsvc, siso2019evaluating,
-autovec-survey} document which loops each compiler vectorizes. The studies motivate the search, and TSVC provides our
-loop-level corpus, whose upstream sources, \texttt{restrict} qualifiers included, are our baseline.
-
-\textbf{Language models and agents for performance code.} Benchmarks measure what models write from recall:
-KernelBench for GPU kernels of tensor operators~\cite{ouyang2025kernelbench}, SimdBench for SIMD intrinsics on five
-instruction sets~\cite{he2025simdbench}, and CommBench for GPU communication, including Hopper's asynchronous
-copies~\cite{ma2026commbench}. Each reports failures from facts the model lacks: intrinsics that do not exist, no
-working tensor-core code, and waits in the wrong phase. VecTrans~\cite{vectrans} lets a model rewrite a loop so that
-the compiler vectorizes it, LLM-Vectorizer~\cite{llmvectorizer} lets a model write intrinsics for a translation
-validator to check, and AutoVecCoder~\cite{autoveccoder} trains a model to emit intrinsics. Deo et
-al.~\cite{deo-remarks} find that agents vectorize more loops when compiler remarks are precise. In all of these, the
-model produces the candidate from what it recalls or is told. Alloy gives the model facts checked on the target and a
-verified library to start from, needs no training, and serves any model through a tool.
-
-\textbf{Checked hardware facts.} KernelCraft gives agents a text search over the manuals of three unseen
-accelerators~\cite{nie2026kernelcraft}, and the agents still invent opcodes. Zomboss~\cite{gao2026zomboss} moves the
-machine semantics of two research accelerators, Gemmini and PLENA, out of the model into a resolver: the agent states a
-mapping of tiling, buffering, and placement, the resolver completes it into a legal plan or rejects it with its reason,
-and every kernel is verified. Hydride~\cite{kothari2024hydride} groups 3,557 instructions of x86, Hexagon, and NEON into
-397 target-independent operations derived from vendor pseudocode, for a compiler that synthesizes the lowering. Alloy
-shares Zomboss's division of labor and Hydride's single operation set, and moves both to the request an agent writes:
-one instruction-level request form across CPU vector units, the tensor units of NVIDIA and AMD GPUs, and the Tensix
-core, answered with code run on the target and, for an infeasible request, the nearest requests the target takes.
-
-\textbf{Vector math libraries.} libmvec, SVML, and SLEEF provide vector math functions at one or two fixed
-accuracies behind a call. VDT~\cite{vdt} provides inline functions for compilers to vectorize, Metalibm~\cite{metalibm}
-generates implementations from a specification of domain and accuracy, and Briggs and
-Panchekha~\cite{briggs2022choosing} choose among implementations for speed and accuracy. Darulova and
-Volkova~\cite{darulova2019sound} replace each elementary-function call of a scalar program with a polynomial whose
-degree a range analysis proves sufficient for a whole-program error budget. Alloy's kernels are inlined
-in the same way and vectorized by the scope's compiler. They come as a ladder fitted ahead of time, each rung with a
-measured error and a contract, and a rung is chosen per scope by a stated tolerance and an interval proof over the
-declared input ranges, then verified inside the program.
+\textbf{Vector math.} libmvec, SVML, and SLEEF provide vector math functions at one or two fixed accuracies behind a
+call. VDT~\cite{vdt} provides inline functions for compilers to vectorize, Metalibm~\cite{metalibm} generates
+implementations from a specification, Briggs and Panchekha~\cite{briggs2022choosing} choose among implementations for
+speed and accuracy, and Darulova and Volkova~\cite{darulova2019sound} pick a polynomial degree per call of a scalar
+program by range analysis. Alloy's kernels form a vector ladder fitted ahead of time, each rung with a measured error
+and a contract, and a rung is chosen per loop nest by a stated tolerance and an interval proof over the declared input
+ranges, then verified inside the program.
 
 \section{Conclusion}
 \label{sec:conclusion}
