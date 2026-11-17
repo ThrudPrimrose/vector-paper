@@ -309,20 +309,19 @@
 %% The abstract is a short summary of the work to be presented in the
 %% article.
 \begin{abstract}
-The speed of one loop nest varies across the compilers, flags, source forms, and instruction sets of a host, and we
-call this spread its compiler variance. Compilers take their flags per translation unit and decide each loop by one cost
-model. We present Alloy, a code generator that measures compiler variance per loop nest and selects across
-it. Alloy first establishes what the host provides: an
-instruction-set table whose 397 rows on four vector instruction sets are checked by execution, device-code rows for
-CUDA and HIP and matrix-tile programs run on three GPUs, tile operations of a Tenstorrent Tensix core checked on its
-simulator and a Blackhole card, and a ladder of inline math
-kernels with recorded error. For every loop nest on a CPU, Alloy then builds a matrix of code variants, build
-configurations, and polynomial approximations, verifies each candidate under a test matched to its floating-point
-semantics, and selects one per nest by timing inside the whole program or by predicting from the machine code. The same search serves a coding agent as a tool, next to a lookup over every target that
-returns checked code or the reason an operation is infeasible. In a pilot with an earlier version on 40
-loop-level kernels, all 347 graded builds were correct, and the profiled selection was 12--23\% faster in the
-geometric mean than DaCe's default build, and the predicted selection 0.86--1.01 times as fast. We evaluate Alloy on 302 kernels of HPCAgent-Bench on the CPU of an AMD MI300A, and two language models with and
-without Alloy on 120 of the kernels \pending{results}.
+Coding agents now write vector and tensor-core code for whichever processor a site runs, and they write it from
+recall: they call intrinsics that do not exist and miss the waits of asynchronous copies. Compilers do not close the
+gap, since the speed of one loop nest varies across the compilers, flags, source forms, and instruction sets of a host,
+a spread we call its compiler variance. We present Alloy, an ISA-agnostic interface over facts checked on the host.
+Its lookup takes one request form for CPU vector units, GPU tensor units, and a Tenstorrent Tensix core, and answers
+with code checked on the target, or with the reason the target cannot run the request and the nearest requests it
+can. The facts are 397 instruction-set rows checked by execution, matrix-tile programs run on three GPUs, Tensix tile
+operations checked on a simulator, and a ladder of inline math kernels with recorded error. Alloy's code generator
+builds, for every loop nest on a CPU, a matrix of code variants, build configurations, and polynomial approximations,
+verifies each candidate under a test matched to its floating-point semantics, and selects one per nest by timing or by
+prediction. In a pilot with an earlier version on 40 loop-level kernels, all 347 graded builds were correct, and the
+profiled selection was 12--23\% faster in the geometric mean than DaCe's default build. We evaluate Alloy on 302
+kernels on an AMD MI300A, and two language models with and without Alloy on 120 of them \pending{results}.
 \end{abstract}
 
 %%
