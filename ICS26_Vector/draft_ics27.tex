@@ -22,11 +22,15 @@ median, up to 34 times. Across 40 scientific kernels, the median ratio is 8.9.
 \pending{the same spread across compilers alone, from the anchor run}
 
 % M2: niche, shown with evidence, ending on the question.
-Neither the model's recall nor one compiler covers this spread. Recall fails on the targets that differ most: in
-SimdBench, 40.7\% of the failing vector-intrinsic programs call an intrinsic that does not exist under that name, and on the RISC-V
-vector extension 88.9\% do~\cite{he2025simdbench}. On a Hopper task built around an \texttt{mbarrier} wait (the barrier that completes an asynchronous copy), all seven frontier models
-evaluated by CommBench failed, through a deadlock, a wrong phase, or an invented intrinsic~\cite{ma2026commbench}, and
-KernelBench found no successful use of tensor-core instructions~\cite{ouyang2025kernelbench}. A compiler, in turn, takes
+Neither the model's recall nor one compiler covers this spread, and recall fails first where targets are least
+common. In SimdBench, 40.7\% of the failing vector-intrinsic programs call an intrinsic that does not exist under that
+name, and on the RISC-V vector extension 88.9\% do~\cite{he2025simdbench}. On a Hopper task built around an
+\texttt{mbarrier} wait (the barrier that completes an asynchronous copy), all seven frontier models evaluated by
+CommBench failed, through a deadlock, a wrong phase, or an invented intrinsic~\cite{ma2026commbench}, and KernelBench
+found no successful use of tensor-core instructions~\cite{ouyang2025kernelbench}. Accelerators such as the Tensix core
+appear in little or no training data, and a site that runs a model locally, for cost or for data that may not leave
+the site, runs a model far smaller than a frontier one. Training a model on each new accelerator is the alternative,
+and it needs a corpus of checked kernels and a reward on the target for every accelerator. A compiler, in turn, takes
 flags per translation unit and decides each loop by one cost model, and studies of the Test Suite for Vectorizing
 Compilers (TSVC) show compilers disagreeing on which loops to vectorize, across
 releases~\cite{maleki2011tsvc, siso2019evaluating, autovec-survey}.
@@ -35,12 +39,13 @@ Prior work supplies parts of what an agent needs, from manual search~\cite{nie20
 accelerator mappings~\cite{gao2026zomboss} to compilers selected per loop nest~\cite{mcompiler}
 (Section~\ref{sec:related}). No
 system answers an agent in one request form across CPU vector units, GPU tensor units, and a Tensix core, with code
-checked on the target, or, where the target cannot run the request, with the nearest request it can. Can a coding
-agent stay agnostic of the instruction set architecture (ISA) in what it asks and become ISA-aware in what it
-writes, if every answer behind the interface, from one intrinsic to a whole build, is checked on the host? By
-ISA-agnostic we mean that the agent states the operation and its data (a matrix product of two tiles in shared memory,
-a reduction over a vector) and needs to know what the operation computes, but not how a target spells it: the
-instruction, its operand order, the descriptor and swizzle it needs, or the wait that completes it.
+checked on the target, or, where the target cannot run the request, with the nearest request it can. Can checked
+instruction facts let a small, locally run model write correct and fast kernels for processors it was not trained on,
+as a frontier model does from memory on the processors it knows? The agent then stays agnostic of the instruction
+set architecture (ISA) in what it asks and becomes ISA-aware in what it writes. By ISA-agnostic we mean that the agent
+states the operation and its data (a matrix product of two tiles in shared memory, a reduction over a vector) and
+needs to know what the operation computes, but not how a target spells it: the instruction, its operand order, the
+descriptor and swizzle it needs, or the wait that completes it.
 
 % M3: occupy the niche.
 We present Alloy, which builds such an interface over checked records of the host. Alloy offers two tools over the
@@ -102,10 +107,11 @@ We contribute:
   approximations of math functions selected by a stated error), with two selection modes, profiled and speculative,
   and a measurement of the speculative mode's \emph{regret}, the time of the speculative pick over the time of the
   profiled pick (Sections~\ref{sec:matrix}--\ref{sec:selection}, measured in Section~\ref{sec:evaluation}).
-  \item An agent interface in which the agent decides whether and when to call each tool. We test whether agents with
-  the lookup alone, and with all tools, submit faster correct code than agents without, and record which tools they
-  call and what their failed submissions got wrong (Section~\ref{sec:agents}, measured in
-  Section~\ref{sec:evaluation}).
+  \item A study of model size and transfer. Open models of 8, 27, and 120 billion parameters write kernels without
+  help, with unchecked documentation behind the same request form, and with Alloy's checked facts, as a page or as the
+  lookup, on targets the models know (AVX-512, CDNA3, Hopper) and on targets they do not (the Tensix core). The tasks
+  are fixed before any run, every configuration runs three times under the same limits, and every speed is measured
+  against the target's best library (Section~\ref{sec:agents}, measured in Section~\ref{sec:evaluation}).
   % Scope follows the priority classes of notes/EXPERIMENTS.md: P1 here; P2 (MI300A GPU, oss120b) and P3 (Grace,
   % H100, axes, approximation, Tensix) are added only once their runs are in.
   \item An evaluation on the 262 loop-level kernels of HPCAgent-Bench (150 from TSVC-2 and 112 extensions) and the
