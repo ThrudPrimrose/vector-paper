@@ -359,12 +359,14 @@ A coding agent meets the host's instruction sets and compiler variance without c
 names and operand orders, guesses compiler flags, and trusts a single timing run. Alloy offers the search and the records to the agent as tools, and the agent decides whether and when to call
 each tool.
 
-The search tools hand the agent Alloy's selection as sources to build, not as a finished library. A profiled call
-builds, verifies, and times every candidate of every scope and costs minutes per scope, while a speculative call costs
-the builds and their verification. Both calls answer with three things: a folder of per-scope sources with a makefile holding every
-scope's compiler and flags; one line per scope naming its source file and chosen candidate; and the paths of the report
-and of per-scope advice. The judge checks that the folder builds but leaves it unbuilt. The agent builds it with the
-makefile, as it is or after editing a translation unit, or writes its own code with the report as a guide. For a scope the
+The search tools hand the agent C sources to build, not a finished library. A profiled call builds, verifies, and
+times every candidate of every scope, and a reference call returns each scope's default build, the code DaCe generates
+at the compiler's defaults. Both calls answer with a folder of per-scope translation units, a makefile holding every
+scope's compiler and flags, one line per scope naming its source file and build, and the paths of the report and of
+per-scope advice. The agent builds the folder with the makefile, as it is or after editing a translation unit. The sweep
+tool takes the edited folder back: Alloy compiles each edited unit with every compiler, floating-point level, vector
+library, and instruction-set flag set of the candidate matrix, verifies each build against the scope's own rendering,
+times the verified builds, and answers in the same form. For a scope the
 compilers left scalar, the advice gives the compilers' missed-vectorization remarks and the intrinsics the scope's
 operations need on the host.
 
@@ -386,20 +388,21 @@ judge runs a
 submission on fuzzed inputs, compares its outputs with the reference under the band of~\eqref{eq:band}, and times the
 submission.
 Alloy's tools build from the kernel's DaCe port. An agent editing a translation unit rebuilds the unit with the
-makefile, and the edits do not flow back into the search. A configuration with Alloy adds the three tools and their
-two skill pages (instructions the agent reads on demand) to the agent's environment, and the prompt names the tools and does not tell the agent to call any. The same
+makefile, and its edits return to the search through the sweep tool. A configuration with Alloy adds its tools and
+their skill pages (instructions the agent reads on demand) to the agent's environment, and the prompt names the tools and does not tell the agent to call any. The same
 judge grades the agent's submission and Alloy's selection, so the two are compared on the same inputs and tolerance.
 Every configuration of a model runs in the same container image, with the same compilers and libraries, under the same
 token, turn, and wall-time limits, and the time spent inside
 Alloy's tools counts toward the wall time.
 
-The study (Section~\ref{sec:evaluation}) compares three configurations of each agent. Two open-weight models, Qwen3 \pending{size} and gpt-oss-120b, run on 80 loop-level and 40 scientific kernels
-\pending{repetitions}, without Alloy, with all of Alloy's tools, and with the lookup alone, without Alloy's
-sources. The configuration without Alloy uses the benchmark's own runs of the same models, served and limited the
-same way. The lookup-only configuration separates the value of the checked records
-from the value of Alloy's selection. Results are split by what the agent finally submitted (Alloy's sources built
-unchanged, edited sources, or its own code) and set against Alloy alone on the same kernels. The 80 loop-level kernels are two disjoint random
-draws of 40. The speculative margin is calibrated on one draw, which is reported apart.
+The study (Section~\ref{sec:evaluation}) compares four configurations of each agent, which differ only in what they
+add to one prompt. They are (i) none, (ii) the lookup alone, answering for the task's target, (iii) the lookup's facts as
+one static page, and (iv) the full system, with Alloy's sources as the start, the sweep, and the lookup. Alloy alone, without an agent, costs no
+tokens and is reported beside them. On the CPU, the full system starts once from Alloy's selection and once from DaCe's
+default build, so the agent's gain is measured apart from the generator's. The vendor documentation as pages runs on
+one model. Qwen3.8 \pending{size} and gpt-oss-120b run on 20 kernels per target drawn by a seeded rule from llr40 and
+scicomp40, and on the Tenstorrent tasks the host contract admits \pending{repetitions}; kernels used to build the tools
+are excluded.
 
 \textbf{Baselines.} The agents are compared with the same agents without Alloy and with the benchmark's references.
 On the CPU, the reference is the faster of the benchmark's C and Numba builds, its speedup denominator; on the GPU, it
