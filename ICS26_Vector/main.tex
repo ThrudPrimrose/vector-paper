@@ -257,7 +257,7 @@
 %% allowing the author to define a "short title" to be used in page headers.
 \providecommand{\pending}[1]{\textcolor{red}{[#1]}}
 % TODO(title): working title until the owner picks the final one.
-\title{[TODO title] ISA-aware yet ISA-agnostic Coding Agents?}
+\title{[Working title] Tools in Place of Training Data: Coding Agents on Processors Without Public Code}
 %\title{Vectra: Searching Semantically Equivalent Program Variants for Reliable Auto-Vectorization}
 %%
 %% The "author" command and its associated commands are used to define
@@ -309,18 +309,17 @@
 %% The abstract is a short summary of the work to be presented in the
 %% article.
 \begin{abstract}
-Coding agents now write vector and tensor-core code from recall, and recall is thinnest where it matters most: on
-less common instruction sets, on accelerators that appear in no training data, and in the small models a site can
-run locally. Training a model per accelerator is costly. We ask whether checked instruction facts can stand in for
-model size and training data. We present Alloy, one interface for every instruction set, answered from facts checked on the
-target. Its lookup takes one request form for CPU vector units, GPU tensor units, and a
-Tenstorrent Tensix core, and answers with code and the check it passed, or with the reason the target cannot run the
-request and the nearest feasible ones. The facts are 397 instruction-set rows checked by execution, matrix-tile
-programs run on three GPUs, and Tensix tile operations checked on a simulator and on the card. Alloy's code generator
-builds, for every loop nest on a CPU, a matrix of code variants and build configurations, verifies each candidate,
-and selects one per nest by timing or by prediction. We evaluate open models from 8 to 120 billion parameters,
-without help, with unchecked documentation, and with Alloy's checked facts, on targets the models know and on
-targets they do not \pending{results}.
+Coding agents write kernels as well as the public code for a target lets them. In our pilot, a frontier model
+wrote a matrix product for an NVIDIA Hopper GPU at 96--98\% of the speed of cuBLAS without help, reached 52--61\% of
+hipBLAS on an AMD MI300A GPU, and wrote a correct kernel for one of four tasks on a Tenstorrent card. A new
+accelerator has no public code to train on, and processors differ less in their concepts than in how they spell them.
+We ask whether tools can stand in for the missing data. We present Alloy, which gives an agent two tools over facts
+checked on the host. Its lookup answers one request form for CPU vector units, GPU tensor units, and the Tensix core,
+with code and the check the code passed, or with the reason the target cannot run the request. Its code-generation
+sweep builds, verifies, and selects code variants and build configurations for every loop nest on CPUs and GPUs. In
+single-sample pilots, the lookup raised the MI300A matrix product to 81--97\% of hipBLAS, let a small model pass more
+Tenstorrent tasks than a large model without it, and did not help on the Hopper GPU, whose kernels the model knew
+\pending{results}.
 \end{abstract}
 
 %%
