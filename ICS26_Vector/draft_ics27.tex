@@ -25,7 +25,7 @@ the data layout, and the rule for completing asynchronous work change with the s
 double buffering is the same on each target.
 
 % M2: niche, shown with evidence, ending on the question.
-Recall fails where public code is thin, and our pilot follows the amount of public code per target
+Recall fails where public code is thin. In our pilot, the results fell with the amount of public code for the target
 \pending{public code per target, counted}. On the GPU of an AMD MI300A, the same model wrote the same matrix product at
 52--61\% of the speed of hipBLAS. On a Tenstorrent Blackhole card, it wrote a correct kernel for one of four tasks, and
 Claude Haiku~5.5 for none. Published studies show the same pattern. In SimdBench, 40.7\% of the failing
@@ -87,9 +87,9 @@ selection was 12--23\% faster than DaCe's default build in the geometric mean \p
 the speculative selection's ratio after the fixes of A12}.
 
 Alloy has four limits. (i) The sweep takes a program in DaCe's canonical parallel form
-(Section~\ref{sec:background}), in which dependences, reductions, and aliasing are explicit, so a comparison with C
-compilers credits Alloy with the input form and the search, and the comparison with DaCe's default build of the same
-form separates the two. (ii) On the Tensix core, Alloy serves the lookup but no sweep.
+(Section~\ref{sec:background}), in which dependences, reductions, and aliasing are explicit. A comparison with C
+compilers therefore credits Alloy with the input form and the search, and the comparison with DaCe's default build of
+the same form separates the two. (ii) On the Tensix core, Alloy serves the lookup but no sweep.
 % TODO(P2): the GPU part of the sweep (thread-block search over DaCe's HIP code) gets its paragraph once E1 GPU runs.
 (iii) Verification samples fuzzed inputs, so a verified candidate has passed tests and carries no proof
 (Section~\ref{sec:verification}). (iv) The pilot results above are single samples of two models.
@@ -142,8 +142,8 @@ in its own translation unit.
 \section{Discovery}
 \label{sec:discovery}
 
-Both of Alloy's tools rest on facts about the host: which instructions it runs and how each is spelled, which flags
-each compiler honors, and what memory and threads cost. Alloy records these facts with four probes, and the search,
+Both of Alloy's tools rest on facts about the host that public code does not teach a model: which instructions it
+runs and how each is spelled, which flags each compiler honors, and what memory and threads cost. Alloy records these facts with four probes, and the search,
 the prediction, and the lookup read the records.
 
 \textbf{Toolchains.} Alloy finds the installed compilers and, for each, the OpenMP runtime and the vector math
@@ -358,7 +358,7 @@ every pruned or failed cell, and the ranking.
 \label{sec:agents}
 
 A coding agent on a target with little public code has the designs it learned elsewhere and lacks the target's
-facts and the host's measurements: it recalls intrinsic names and operand orders, guesses compiler flags, and trusts a
+facts and the host's measurements. It recalls intrinsic names and operand orders, guesses compiler flags, and trusts a
 single timing run. Alloy offers the lookup and the sweep to the agent as tools, and the agent decides whether and when
 to call each tool.
 
@@ -418,9 +418,9 @@ judge isolates what Alloy's tools add.
 \section{Evaluation}
 \label{sec:evaluation}
 
-The loop-level kernels' C reference is the upstream TSVC-2 source and its extensions as the benchmark ships them,
-with every \texttt{restrict} qualifier kept, built by the best compiler per kernel; no speedup in this section comes
-from a qualifier the reference lacks.
+The loop-level kernels' C reference is the upstream source of the Test Suite for Vectorizing Compilers (TSVC-2) and
+its extensions, as the benchmark ships them. Every \texttt{restrict} qualifier is kept, and the best compiler per
+kernel builds the reference, so no speedup in this section comes from a qualifier the reference lacks.
 
 % Order of the evaluation follows the priority classes (notes/EXPERIMENTS.md, owner 2026-11-17); a class not done by
 % the deadline is not in the paper, and its paragraph below is deleted, not promised.
