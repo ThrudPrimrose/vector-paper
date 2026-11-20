@@ -207,6 +207,13 @@ unchanged: \texttt{restrict} marks pointers to distinct containers, which the ca
 overlap (Section~\ref{sec:background}). Compilers still answer the forms differently, since source form changes
 vectorization decisions~\cite{mutations}, and Alloy enumerates the forms as an axis.
 
+Vectorization is an emission choice as well. Once the canonical form shows a loop parallel and its trip count is a
+multiple of the widest vector, DaCe's vectorizer replaces the loop body with tile operations of a fixed width that
+name no instruction set, and the instruction set is chosen only when the code is generated. Lowered to AVX2 or to
+AVX-512, each lane runs the same operation on the same operands, so the two candidates emit different
+instructions and compute identical results. A loop with a cross-lane reduction or a remainder is outside this case, and its
+candidates go through verification.
+
 \textbf{Toolchain.} The toolchain axis varies the compiler, the vector width (for example 256-bit operations on a
 512-bit machine), and the policy for the loop remainder (a scalar loop, a masked epilogue, or a mask on every iteration). Where the scope calls
 a math function, the axis also covers the vector math library the compiler links.

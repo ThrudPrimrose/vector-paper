@@ -5,9 +5,9 @@ SOURCES	= \
 # of stopping at a `?' prompt; -shell-escape runs minted and svg.
 LATEX = pdflatex -shell-escape -interaction=nonstopmode
 
-.PHONY: default all submission draft quick refs clean
+.PHONY: default all submission arxiv draft quick refs clean
 
-# Default is the arXiv build: named authors, no ICS or ACM metadata.
+# Default is the ICS '27 submission: ACM sigconf, anonymous double-blind review format.
 default: all
 
 all:
@@ -16,14 +16,16 @@ all:
 	$(LATEX) main
 	$(LATEX) main
 
-# The ICS '27 submission: anonymous review format, venue metadata.
-submission:
-	$(LATEX) "\def\icssubmission{}\input{main}"
+# The arXiv version: named authors, no venue metadata.
+arxiv:
+	$(LATEX) "\def\arxivversion{}\input{main}"
 	bibtex main
-	$(LATEX) "\def\icssubmission{}\input{main}"
-	$(LATEX) "\def\icssubmission{}\input{main}"
+	$(LATEX) "\def\arxivversion{}\input{main}"
+	$(LATEX) "\def\arxivversion{}\input{main}"
 
 # Former name of the default build, kept for scripts that call it.
+submission: all
+
 draft: all
 
 quick:
