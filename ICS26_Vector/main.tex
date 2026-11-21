@@ -3,9 +3,7 @@
 %%
 % ICS '27 call (https://klab-ai3.github.io/ics2027/calls-cfp.html, checked 2026-11-20): abstract Dec 1, paper Dec 7,
 % 2026 (AoE) on https://ics2027.hotcrp.com/; at most 11 pages of two-column text plus unlimited references, NO
-% appendices; unmodified ACM sigconf template (a modified template is desk-rejected); double-blind: own work cited in
-% the third person and never omitted, no identity through PDF metadata, prior work, or acronyms of publicly released
-% systems; ACM rules on disclosing AI-generated content apply.
+% appendices; unmodified ACM sigconf template (a modified template is desk-rejected); double-blind.
 %
 % Build modes:
 %   Default / `make review`: ICS '27 anonymous double-blind review submission (acmart sigconf, review, anonymous).
@@ -38,6 +36,8 @@
 \usepackage[inline]{enumitem}
 \setlist[itemize]{leftmargin=*, labelsep=0.5em}
 \setlist[enumerate]{leftmargin=*, labelsep=0.5em}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc}
 \usepackage{xcolor}
 \usepackage{listings}
 \input{codepalette}
@@ -83,33 +83,128 @@
 \email{torsten.hoefler@inf.ethz.ch}
 
 \begin{abstract}
-Coding agents write fast kernels when public code for the target hardware is abundant, and break down when public code is scarce. In single-sample pilots, Claude Sonnet~5.5 wrote a half-precision matrix product for an NVIDIA Hopper GPU at 96--98\% of cuBLAS without tools, dropped to 52--61\% of hipBLAS on an AMD MI300A GPU, and solved 1 of 4 tasks on a Tenstorrent Blackhole card (Claude Haiku~5.5 solved 0 of 4). Emerging accelerators ship with limited public code to train on, and even valid target code can lose over $2\times$ to compiler variance across source forms, flags, and toolchains. We introduce \emph{transfer-tuning} in Alloy, pairing portable agent-written algorithms with two execution-checked tools. First, a cross-architecture lookup (\texttt{alloy\_isa}) resolves one semantic operation request across CPU vector units, Arm's Scalable Matrix Extension, Hopper, CDNA2/3, Tensix, and SoftHier into verified code snippets, precision-bounded vector math rungs, asynchronous wait protocols, or actionable shape refusals. Second, a per-scope code-generation sweep (\texttt{alloy\_sweep}) searches compilers, flags, emission forms, math approximations, and intrinsic tasklets on CPUs and GPUs, verifying each build on fuzzed inputs before linking the fastest candidate per loop nest. In pilots, the lookup raised MI300A performance to 81--97\% of hipBLAS and let Haiku (2 of 4) outperform unassisted Sonnet (1 of 4) on Tenstorrent, while exposing a crossover on Hopper (82--84\%) where an interactive snippet constrained a memorized schedule \pending{full study results}.
+Coding agents write fast kernels when public target code is abundant, yet break down on emerging processors with limited public code, and even valid code loses over $2\times$ to compiler variance across source idioms and toolchains. We present \textbf{Alloy}, a \emph{transfer-tuning} system that replaces missing target training data with two execution-checked tools. First, a cross-architecture lookup (\texttt{alloy\_isa}) resolves one semantic operation request across CPU vector units, Arm SME, NVIDIA Hopper, AMD CDNA2/3, Tenstorrent Tensix, and SoftHier into verified code snippets, precision-bounded inline math rungs, async wait protocols, or actionable shape refusals. Second, a per-scope codegen sweep (\texttt{alloy\_sweep}) verifies and links the fastest compiler, flag, emission, and math-approximation build per loop nest on CPUs and GPUs. In pilots, checked tools lifted AMD MI300A GEMM throughput from 52--61\% to 81--97\% of hipBLAS and let a smaller model outperform an unassisted frontier model on Tenstorrent Blackhole \pending{full study results}.
 \end{abstract}
 
-%% CCS Concepts and keywords prepared for camera-ready submission (suppressed under review with printacmref=false).
-%\begin{CCSXML}
-%<ccs2012>
-% <concept>
-%  <concept_id>10011007.10011006.10011041</concept_id>
-%  <concept_desc>Software and its engineering~Compilers</concept_desc>
-%  <concept_significance>500</concept_significance>
-% </concept>
-% <concept>
-%  <concept_id>10010520.10010521.10010528</concept_id>
-%  <concept_desc>Computer systems organization~Parallel architectures</concept_desc>
-%  <concept_significance>500</concept_significance>
-% </concept>
-% <concept>
-%  <concept_id>10010147.10010178</concept_id>
-%  <concept_desc>Computing methodologies~Artificial intelligence</concept_desc>
-%  <concept_significance>300</concept_significance>
-% </concept>
-%</ccs2012>
-%\end{CCSXML}
-%\ccsdesc[500]{Software and its engineering~Compilers}
-%\ccsdesc[500]{Computer systems organization~Parallel architectures}
-%\ccsdesc[300]{Computing methodologies~Artificial intelligence}
-%\keywords{coding agents, cross-ISA kernel generation, compiler variance, autotuning, vector math approximations}
+% Poster-child teaser figure on Page 1 (matches CPF line-numbered listing style + user sketch).
+\newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.34\textwidth}
+\begin{lstlisting}[style=codecs]
+for (int i = 0; i < 64; ++i)
+ for (int j = 0; j < 64; j += 16) {
+  __m512 c = _mm512_loadu_ps(&C[i*64+j]); //$\stepone$
+  for (int k = 0; k < 64; ++k)
+   c = _mm512_fmadd_ps(_mm512_set1_ps(A[i*64+k]),
+        _mm512_loadu_ps(&B[k*64+j]), c); //$\steptwo$
+  _mm512_storeu_ps(&C[i*64+j], c); }     //$\stepthree$
+\end{lstlisting}
+\end{minipage}\end{lrbox}
+
+\newsavebox{\gemmcdna}\begin{lrbox}{\gemmcdna}\begin{minipage}{0.35\textwidth}
+\begin{lstlisting}[style=codecs]
+sA[r*8+(c^(r&7))] = *(alloy_long2*)(a+ro+at); //$\stepone$
+sB[r*8+(c^(r&7))] = *(alloy_long2*)(b+co+at);
+__syncthreads();
+for (int p = 0; p < 4; ++p) { // XOR LDS
+ alloy_long2 ca = sA[ra*8+((2*p+h)^(ra&7))];
+ alloy_long2 cb = sB[rb*8+((2*p+h)^(rb&7))];
+ acc = alloy_mfma<ALLOY_F16>(ca.x,cb.x,acc);}//$\steptwo$
+C[row*N + col] = acc[g];                      //$\stepthree$
+\end{lstlisting}
+\end{minipage}\end{lrbox}
+
+\newsavebox{\gemmcuda}\begin{lrbox}{\gemmcuda}\begin{minipage}{0.34\textwidth}
+\begin{lstlisting}[style=codecs]
+if (tid == 0) { alloy_mbar_arrive_expect_tx(&b,s);
+ alloy_tma_load_2d(sA, &tmA, &b, 0, 0);   //$\stepone$
+ alloy_tma_load_2d(sB, &tmB, &b, 0, 0); }
+alloy_mbar_wait(&b, phase);
+asm volatile("wgmma.fence.sync.aligned;");
+for (int kk = 0; kk < 4; ++kk)
+ alloy_wgmma<ALLOY_F16>(d, da+kk*2, db+kk*2);//$\steptwo$
+asm volatile("wgmma.wait_group.sync 0;"); //$\stepthree$
+\end{lstlisting}
+\end{minipage}\end{lrbox}
+
+\newsavebox{\gemmtensix}\begin{lrbox}{\gemmtensix}\begin{minipage}{0.35\textwidth}
+\begin{lstlisting}[style=codecs]
+mm_init(c0, c1, c16); cb_wait_front(c0, 4);   //$\stepone$
+cb_wait_front(c1, 4); cb_wait_front(c2, 4);
+tile_regs_acquire(); copy_tile_to_dst_init_short(c2);
+copy_tile(c2, i*2+j, 0); mm_init_short(c0, c1);
+for (uint32_t k = 0; k < 2; ++k)              //$\steptwo$
+ matmul_tiles(c0, c1, i*2+k, k*2+j, 0, false);
+tile_regs_commit(); tile_regs_wait();
+pack_tile(0, c16); tile_regs_release();       //$\stepthree$
+\end{lstlisting}
+\end{minipage}\end{lrbox}
+
+\newsavebox{\gemmdiag}\begin{lrbox}{\gemmdiag}%
+\begin{tikzpicture}[
+  >=Latex,
+  mat/.style={draw=black!65, fill=black!3, minimum size=0.80cm, font=\sffamily\footnotesize\bfseries},
+  arr/.style={->, thick, black!55},
+  badge/.style={circle, inner sep=1pt, font=\sffamily\bfseries\scriptsize, draw=#1, fill=#1!12, text=#1}
+]
+  % Matrix B (top)
+  \node[mat] (B) at (1.32, 1.32) {$B$};
+  \fill[codeann!22] ($(B.north west)+(0.28,0)$) rectangle ($(B.south west)+(0.50,0)$);
+  \node[font=\sffamily\footnotesize\bfseries] at (B) {$B$};
+  \node[badge=codeann] at ($(B.east)+(0.22,0)$) {1};
+  % Matrix A (left)
+  \node[mat] (A) at (0.14, 0.14) {$A$};
+  \fill[codeann!22] ($(A.north west)+(0,-0.28)$) rectangle ($(A.north east)+(0,-0.50)$);
+  \node[font=\sffamily\footnotesize\bfseries] at (A) {$A$};
+  \node[badge=codeann] at ($(A.north)+(0,0.22)$) {1};
+  % Accumulator tile C (middle)
+  \node[mat, draw=codekw!80, fill=codekw!8] (C) at (1.32, 0.14) {$C$};
+  \node[badge=codekw] at ($(C.south east)+(0.12,-0.12)$) {2};
+  % Output tile C' (right)
+  \node[mat, draw=codenum!80, fill=codenum!8, minimum size=0.66cm] (Cout) at (2.62, 0.14) {$C$};
+  \draw[arr, codenum] (C.east) -- node[above, yshift=1pt, badge=codenum]{3} (Cout.west);
+  % Arrows A -> C and B -> C
+  \draw[arr, codeann] (A.east) -- (C.west);
+  \draw[arr, codeann] (B.south) -- (C.north);
+  % Minimal 3-item numbered legend directly underneath (matching sketch)
+  \node[anchor=west, font=\sffamily\footnotesize, text=codetxt] at (-0.28, -0.76) {\stepone\;\;load / stage};
+  \node[anchor=west, font=\sffamily\footnotesize, text=codetxt] at (-0.28, -1.14) {\steptwo\;\;mma / compute};
+  \node[anchor=west, font=\sffamily\footnotesize, text=codetxt] at (-0.28, -1.52) {\stepthree\;\;store / sync};
+  \node[anchor=west, font=\sffamily\scriptsize, text=black!60] at (-0.28, -1.92) {$C_{64\times 64} \mathrel{+}= A_{64\times 64} B_{64\times 64}$};
+\end{tikzpicture}%
+\end{lrbox}
+
+\newsavebox{\gemmgrid}\begin{lrbox}{\gemmgrid}%
+\begin{tabular}{@{}l@{\hspace{8pt}}l@{}}
+  \begin{minipage}[t]{0.35\textwidth}
+    \textbf{\sffamily\footnotesize (a) x86 AVX-512}\par\vspace{1.5pt}
+    \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmavx}}
+  \end{minipage}
+  &
+  \begin{minipage}[t]{0.365\textwidth}
+    \textbf{\sffamily\footnotesize (b) AMD MI300A (CDNA3, \texttt{gfx942})}\par\vspace{1.5pt}
+    \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmcdna}}
+  \end{minipage}
+  \\[5pt]
+  \begin{minipage}[t]{0.35\textwidth}
+    \textbf{\sffamily\footnotesize (c) NVIDIA Hopper (CUDA, \texttt{sm\_90a})}\par\vspace{1.5pt}
+    \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmcuda}}
+  \end{minipage}
+  &
+  \begin{minipage}[t]{0.365\textwidth}
+    \textbf{\sffamily\footnotesize (d) Tenstorrent Blackhole (Tensix 0.6x)}\par\vspace{1.5pt}
+    \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmtensix}}
+  \end{minipage}
+\end{tabular}%
+\end{lrbox}
+
+\begin{teaserfigure}
+  \centering
+  \begin{tabular}{@{}m{0.22\textwidth}@{\hspace{5pt}\color{black!25}\vrule\hspace{7pt}}m{0.75\textwidth}@{}}
+    \centering\usebox{\gemmdiag} & \usebox{\gemmgrid}
+  \end{tabular}
+  \caption{One $64\times 64\times 64$ tiled matrix multiply-accumulate ($C \mathrel{+}= A \times B$) across four targets, mapping \stepone~load/stage, \steptwo~MMA/compute, and \stepthree~store/sync from Alloy's checked target files (\texttt{alloy/isa/}). Identical algorithmic structure lowers to incompatible intrinsics, swizzles, and barriers across architectures.}
+  \Description{Two-part figure with a 64x64x64 GEMM tile diagram and numbered 1-load, 2-mma, 3-store legend on the left, separated by a vertical rule from a 2x2 grid of line-numbered syntax-highlighted code panels for x86 AVX-512, AMD MI300A CDNA3, NVIDIA Hopper CUDA, and Tenstorrent Blackhole Tensix.}
+  \label{fig:gemm64-teaser}
+\end{teaserfigure}
 
 \maketitle
 

@@ -1,6 +1,5 @@
 TEX_DEPS = main.tex draft_ics27.tex references.bib codepalette.tex codestyle.tex \
-	figures/alloy_gemm_4color.pdf figures/alloy_cross_isa_lookup.pdf \
-	figures/alloy_per_scope_sweep.pdf figures/transcendental_2x2_exp_log.pdf
+	figures/transcendental_2x2_exp_log.pdf
 
 # pdflatex needs -interaction=nonstopmode so a bad run reports and exits instead
 # of stopping at a `?' prompt. No -shell-escape needed (ACM TAPS compliant).
