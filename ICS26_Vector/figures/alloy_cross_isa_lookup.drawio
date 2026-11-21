@@ -1,0 +1,80 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="alloy_cross_isa_lookup" id="diag-alloy_cross_isa_lookup">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1160" pageHeight="460" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="grp-req" value="&lt;b&gt;1. Semantic Request (Target-Agnostic)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;dashed=1;dashPattern=6 4;align=center;verticalAlign=top;fontFamily=Helvetica;fontSize=12;fontColor=#1A202C;spacingTop=8;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="10" y="10" width="265" height="435" as="geometry" />
+        </mxCell>
+        <mxCell id="grp-store" value="&lt;b&gt;2. Checked Cross-ISA Store &amp;amp; Platform Verdicts&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;dashed=1;dashPattern=6 4;align=center;verticalAlign=top;fontFamily=Helvetica;fontSize=12;fontColor=#1A202C;spacingTop=8;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="305" y="10" width="470" height="435" as="geometry" />
+        </mxCell>
+        <mxCell id="grp-resp" value="&lt;b&gt;3. Structured Tool Responses&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;dashed=1;dashPattern=6 4;align=center;verticalAlign=top;fontFamily=Helvetica;fontSize=12;fontColor=#1A202C;spacingTop=8;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="805" y="10" width="345" height="435" as="geometry" />
+        </mxCell>
+        <mxCell id="req-caller" value="&lt;b&gt;Coding Agent / Compiler&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px;color:#475569;'&gt;Transfers portable design&lt;br&gt;(tiling, double buffering, fusion)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="28" y="48" width="228" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="req-form" value="&lt;b&gt;Uniform Query (&lt;font face='Courier New'&gt;ask&lt;/font&gt;)&lt;/b&gt;&lt;br&gt;&lt;font face='Courier New' style='font-size:10px;'&gt;target op operands...&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;div align='left' style='font-size:10px;'&gt;&lt;b&gt;Primitives:&lt;/b&gt; load/store, copy, elem/math,&lt;br&gt;reduce_{add,min,max}, scan_add, mma&lt;br&gt;&lt;b&gt;Operand:&lt;/b&gt; &lt;font face='Courier New'&gt;space:dtype:shape[:layout[:swizzle]]&lt;/font&gt;&lt;br&gt;&lt;b&gt;Bound:&lt;/b&gt; &lt;font face='Courier New'&gt;--max-ulp / --max-abs&lt;/font&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFFFFF;strokeColor=#3B6E9C;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="28" y="134" width="228" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="req-all" value="&lt;b&gt;Coupled Check (&lt;font face='Courier New'&gt;ask_all&lt;/font&gt;)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px;color:#475569;'&gt;Validates producer copy + consumer&lt;br&gt;mma/compute and wait ordering together&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FEFCE8;strokeColor=#CA8A04;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="28" y="326" width="228" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="t-cpu" value="&lt;b&gt;CPU SIMD&lt;/b&gt; (414 rows + 22 assists)&lt;br&gt;&lt;span style='font-size:10px;'&gt;AVX2 (102) · AVX-512 (105)&lt;br&gt;Arm NEON (102) · Arm SVE (105)&lt;br&gt;&lt;i&gt;390 llvm-mca costs · Native / QEMU&lt;/i&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="322" y="48" width="212" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="t-sme" value="&lt;b&gt;Arm SME&lt;/b&gt; (tile kernel)&lt;br&gt;&lt;span style='font-size:10px;'&gt;Streaming SVE + 2D ZA tiles&lt;br&gt;&lt;font face='Courier New'&gt;svmopa_za32_f32_m&lt;/font&gt; (A&lt;sup&gt;T&lt;/sup&gt;)&lt;br&gt;&lt;i&gt;Checked under QEMU (sme=on)&lt;/i&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="546" y="48" width="212" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="t-sm90" value="&lt;b&gt;NVIDIA Hopper&lt;/b&gt; (sm_90a)&lt;br&gt;&lt;span style='font-size:10px;'&gt;26 CUDA rows + tile programs&lt;br&gt;TMA (128B) + &lt;font face='Courier New'&gt;wgmma&lt;/font&gt; + &lt;font face='Courier New'&gt;mbarrier&lt;/font&gt;&lt;br&gt;&lt;i&gt;Verified on GH200 (f16/bf16/OCP FP8)&lt;/i&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="322" y="150" width="212" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="t-cdna" value="&lt;b&gt;AMD CDNA2/3&lt;/b&gt; (gfx90a/942)&lt;br&gt;&lt;span style='font-size:10px;'&gt;26 HIP rows + tile programs&lt;br&gt;XOR LDS + MFMA + &lt;font face='Courier New'&gt;s_waitcnt&lt;/font&gt;&lt;br&gt;&lt;i&gt;Verified on MI250X &amp;amp; MI300A (FNUZ FP8)&lt;/i&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="546" y="150" width="212" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="t-tensix" value="&lt;b&gt;Tenstorrent Tensix&lt;/b&gt; (Blackhole)&lt;br&gt;&lt;span style='font-size:10px;'&gt;23 tile rows + 2 SFPI f32 rungs&lt;br&gt;FPU (TF32) / SFPU · 0.6x vs 0.8x&lt;br&gt;&lt;i&gt;46/46 ttsim · 30/34 card-0.63 + traps&lt;/i&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="322" y="252" width="212" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="t-softhier" value="&lt;b&gt;SoftHier&lt;/b&gt; (Research NPU)&lt;br&gt;&lt;span style='font-size:10px;'&gt;14 ops · 19 verified programs&lt;br&gt;Spatz RVV + RedMulE + iDMA&lt;br&gt;&lt;i&gt;19/19 GVSoC · 8/8 mutants caught&lt;/i&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FAF5FF;strokeColor=#7C3AED;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="546" y="252" width="212" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="t-probe" value="&lt;b&gt;Host Discovery &amp;amp; Variant-Tagged Verdicts&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px;'&gt;Tracks &lt;font face='Courier New'&gt;run(hw)&lt;/font&gt; / &lt;font face='Courier New'&gt;run(sim/qemu)&lt;/font&gt; / &lt;font face='Courier New'&gt;compiled&lt;/font&gt; / &lt;font face='Courier New'&gt;unverified&lt;/font&gt; · catches SDK drift (e.g., tt-metal 0.63 &lt;font face='Courier New'&gt;log_tile&lt;/font&gt; err 0.0165)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="322" y="358" width="436" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="resp-ok" value="&lt;b&gt;Feasible Answer&lt;/b&gt;&lt;br&gt;&lt;div align='left' style='font-size:10px;'&gt;• Checked C/CUDA/HIP/tile code + headers &amp;amp; flags&lt;br&gt;• Platform-variant verdict &amp;amp; measured error&lt;br&gt;• Async completion token, wait &amp;amp; fence order&lt;br&gt;• Per-instruction cost (&lt;font face='Courier New'&gt;llvm-mca&lt;/font&gt; where modeled)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="822" y="48" width="310" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="resp-infeas" value="&lt;b&gt;Infeasible Diagnostic (No Silent Substitution)&lt;/b&gt;&lt;br&gt;&lt;div align='left' style='font-size:10px;'&gt;• Exact blocking reason (shape, dtype, layout, wait)&lt;br&gt;• Native hardware block granularity &amp;amp; nearest legal shapes&lt;br&gt;• Target-specific repair (masking, scalar tail, padding,&lt;br&gt;  transpose load, or negate for Tensix &lt;font face='Courier New'&gt;reduce_min&lt;/font&gt;)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="822" y="180" width="310" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="resp-math" value="&lt;b&gt;Precision-Bounded Math Rung (19 Functions)&lt;/b&gt;&lt;br&gt;&lt;div align='left' style='font-size:10px;'&gt;• Weighted Remez minimax ladder (&lt;font face='Courier New'&gt;strict&lt;/font&gt; → &lt;font face='Courier New'&gt;fast&lt;/font&gt;)&lt;br&gt;• Exhaustive f32 ulp bounds + input domain contracts&lt;br&gt;• Same polynomials power CPU inline SIMD &amp;amp;&lt;br&gt;  Blackhole SFPI rungs (&lt;font face='Courier New'&gt;log&lt;/font&gt; 2.3e-7, &lt;font face='Courier New'&gt;exp&lt;/font&gt; 9.9e-8)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="822" y="316" width="310" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#4F46E5;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#4F46E5;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="req-caller" target="req-form">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#CA8A04;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#CA8A04;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="req-form" target="req-all">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#3B6E9C;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#3B6E9C;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.48;entryDx=0;entryDy=0;" edge="1" parent="1" source="req-form" target="grp-store">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#CA8A04;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#CA8A04;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.835;entryDx=0;entryDy=0;" edge="1" parent="1" source="req-all" target="grp-store">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#059669;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.218;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="grp-store" target="resp-ok">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#DC2626;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#DC2626;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.526;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="grp-store" target="resp-infeas">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#2563EB;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#2563EB;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.832;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="grp-store" target="resp-math">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

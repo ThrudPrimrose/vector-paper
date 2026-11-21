@@ -1,0 +1,112 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="alloy_per_scope_sweep" id="diag-alloy_per_scope_sweep">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="490" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="grp-in" value="&lt;b&gt;1. Input &amp;amp; Per-Scope Outlining&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;dashed=1;dashPattern=6 4;align=center;verticalAlign=top;fontFamily=Helvetica;fontSize=12;fontColor=#1A202C;spacingTop=8;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="10" y="10" width="245" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="in-numpy" value="&lt;b&gt;NumPy / CPF&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px;'&gt;Explicit maps,&lt;br&gt;no aliasing&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="24" y="52" width="104" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="in-c" value="&lt;b&gt;Plain C&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px;'&gt;Tree-sitter lifter&lt;br&gt;(0 mis-lifts)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="138" y="52" width="104" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="in-split" value="&lt;b&gt;Outline Top-Level Scopes&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;span style='font-size:10px;'&gt;1 translation unit / nest behind&lt;br&gt;&lt;font face='Courier New'&gt;extern &quot;C&quot;&lt;/font&gt; boundary&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style='font-size:10px;color:#1D4ED8;'&gt;&lt;b&gt;Scope 1&lt;/b&gt; (.a) · &lt;b&gt;Scope 2&lt;/b&gt; (.a) · ...&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFFFFF;strokeColor=#3B6E9C;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="24" y="178" width="218" height="174" as="geometry" />
+        </mxCell>
+        <mxCell id="grp-mat" value="&lt;b&gt;2. Candidate Matrix &amp;amp; 3-Stage Pruning&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;dashed=1;dashPattern=6 4;align=center;verticalAlign=top;fontFamily=Helvetica;fontSize=12;fontColor=#1A202C;spacingTop=8;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="10" width="315" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ax-1" value="&lt;b&gt;Neutral Emission:&lt;/b&gt; C23/C++20, &lt;font face='Courier New'&gt;restrict&lt;/font&gt;, &lt;font face='Courier New'&gt;const T&amp;amp;&lt;/font&gt;/&lt;font face='Courier New'&gt;const T&lt;/font&gt;, &lt;font face='Courier New'&gt;scalar_decl&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="296" y="44" width="283" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ax-2" value="&lt;b&gt;Checked Intrinsic Tasklets:&lt;/b&gt; Tool 1 AVX2/AVX-512/NEON/SVE rows" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=1;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="296" y="94" width="283" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ax-3" value="&lt;b&gt;Toolchain &amp;amp; Tails:&lt;/b&gt; GCC/Clang/icx/nvc, width, mask/epilogue, private veclibs" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="296" y="144" width="283" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ax-4" value="&lt;b&gt;Gated FP &amp;amp; Math Rungs:&lt;/b&gt; strict → fast + interval-proven Remez inline C" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=1;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="296" y="194" width="283" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ax-5" value="&lt;b&gt;Threading / Fission / GPU:&lt;/b&gt; serial OpenMP, spill-cut fission, GPU blocks" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FAF5FF;strokeColor=#7C3AED;strokeWidth=1;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="296" y="244" width="283" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ax-prune" value="&lt;b&gt;3-Stage Pruning &amp;amp; Object Deduplication&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px;'&gt;Skip ISA/tail if stage 1–2 scalar · gate FP by ops · hash stripped &lt;font face='Courier New'&gt;.o&lt;/font&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="296" y="298" width="283" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="grp-ver" value="&lt;b&gt;3. Whole-Program Verification &amp;amp; Selection&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;dashed=1;dashPattern=6 4;align=center;verticalAlign=top;fontFamily=Helvetica;fontSize=12;fontColor=#1A202C;spacingTop=8;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="620" y="10" width="278" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ver-box" value="&lt;b&gt;Whole-Program Fuzzed Verification&lt;/b&gt;&lt;br&gt;&lt;div align='left' style='font-size:10px;'&gt;• Link candidate with reference peers&lt;br&gt;• &lt;font face='Courier New'&gt;strict&lt;/font&gt;: bit-exact across compilers&lt;br&gt;• Relaxed: &lt;font face='Courier New'&gt;u·√ℓ·‖r‖∞&lt;/font&gt; band (Eq. 1)&lt;br&gt;• Reductions: up to 16× repeats, 1–5 threads&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="646" y="46" width="238" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="sel-prof" value="&lt;b&gt;Profiled Selection&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px;'&gt;&lt;font face='Courier New'&gt;-Wl,--wrap&lt;/font&gt; · shared buffers · 64B align&lt;br&gt;4-core screen → all-core 95% median CI&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="646" y="178" width="238" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="sel-spec" value="&lt;b&gt;Speculative Selection (Untimed)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:10px;'&gt;&lt;font face='Courier New'&gt;llvm-mca&lt;/font&gt; + bandwidth roofline (Eq. 2)&lt;br&gt;Calibrated margin &lt;i&gt;m&lt;/i&gt; · evaluated by regret&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FEFCE8;strokeColor=#CA8A04;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="646" y="272" width="238" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="grp-out" value="&lt;b&gt;4. Linked Output &amp;amp; Workspace&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;dashed=1;dashPattern=6 4;align=center;verticalAlign=top;fontFamily=Helvetica;fontSize=12;fontColor=#1A202C;spacingTop=8;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="923" y="10" width="247" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="out-lib" value="&lt;b&gt;Mixed-Compiler Library&lt;/b&gt;&lt;br&gt;&lt;div align='left' style='font-size:10px;'&gt;• Scope 1: GCC · AVX-512 · &lt;font face='Courier New'&gt;const T&lt;/font&gt;&lt;br&gt;• Scope 2: Clang · intrinsic tasklet&lt;br&gt;• Single &lt;font face='Courier New'&gt;libomp&lt;/font&gt; thread pool&lt;br&gt;• Zero-token DaCe backend floor&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="939" y="48" width="215" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="out-ws" value="&lt;b&gt;Editable Agent Workspace&lt;/b&gt;&lt;br&gt;&lt;div align='left' style='font-size:10px;'&gt;• &lt;font face='Courier New'&gt;best/scopes/*.{c,cpp}&lt;/font&gt;&lt;br&gt;• Per-scope &lt;font face='Courier New'&gt;Makefile&lt;/font&gt; (compilers/flags)&lt;br&gt;• Ranked &lt;font face='Courier New'&gt;report.md&lt;/font&gt;&lt;br&gt;• Missed-vec remarks + Tool 1 hints&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="939" y="192" width="215" height="158" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-loop" value="&lt;b&gt;Coding Agent Transfer-Tuning Loop:&lt;/b&gt; Reads remarks &amp;amp; queries Tool 1 (&lt;font face='Courier New'&gt;alloy_isa&lt;/font&gt;) → edits scope C/C++/HIP → resubmits folder to &lt;font face='Courier New'&gt;alloy_sweep&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=2;dashed=1;dashPattern=6 4;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#1A202C;spacingTop=4;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="414" width="890" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#2563EB;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#2563EB;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.24;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="in-numpy" target="in-split">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#2563EB;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#2563EB;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.76;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="in-c" target="in-split">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#3B6E9C;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#3B6E9C;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.71;entryDx=0;entryDy=0;" edge="1" parent="1" source="in-split" target="grp-mat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#475569;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#475569;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ax-prune" target="ver-box">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="608" y="326" />
+              <mxPoint x="608" y="102" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#059669;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ver-box" target="sel-prof">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#CA8A04;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#CA8A04;labelBackgroundColor=#FFFFFF;exitX=0.1;exitY=1.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ver-box" target="sel-spec">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="670" y="168" />
+              <mxPoint x="632" y="168" />
+              <mxPoint x="632" y="313" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#059669;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.32;exitDx=0;exitDy=0;entryX=0.0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="sel-prof" target="out-lib">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#059669;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.72;exitDx=0;exitDy=0;entryX=0.0;entryY=0.32;entryDx=0;entryDy=0;" edge="1" parent="1" source="sel-prof" target="out-ws">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#CA8A04;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#CA8A04;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.77;entryDx=0;entryDy=0;" edge="1" parent="1" source="sel-spec" target="out-ws">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s10" value="inspect &amp; edit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#4F46E5;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#4F46E5;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.86;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="out-ws" target="agent-loop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s11" value="re-sweep edited scopes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#4F46E5;strokeWidth=2;fontFamily=Helvetica;fontSize=10;fontColor=#4F46E5;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 4;exitX=0.18;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="agent-loop" target="grp-mat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

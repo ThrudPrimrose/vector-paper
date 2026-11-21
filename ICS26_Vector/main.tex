@@ -1,80 +1,26 @@
 %%
-%% This is file `sample-sigconf.tex',
-%% generated with the docstrip utility.
+%% ICS '27 submission using the unmodified ACM sigconf template (acmart v2.21).
 %%
-%% The original source files were:
-%%
-%% samples.dtx  (with options: `all,proceedings,bibtex,sigconf')
-%% 
-%% IMPORTANT NOTICE:
-%% 
-%% For the copyright see the source file.
-%% 
-%% Any modified versions of this file must be renamed
-%% with new filenames distinct from sample-sigconf.tex.
-%% 
-%% For distribution of the original source see the terms
-%% for copying and modification in the file samples.dtx.
-%% 
-%% This generated file may be distributed as long as the
-%% original source files, as listed above, are part of the
-%% same distribution. (The sources need not necessarily be
-%% in the same archive or directory.)
-%%
-%%
-%% Commands for TeXCount
-%TC:macro \cite [option:text,text]
-%TC:macro \citep [option:text,text]
-%TC:macro \citet [option:text,text]
-%TC:envir table 0 1
-%TC:envir table* 0 1
-%TC:envir tabular [ignore] word
-%TC:envir displaymath 0 word
-%TC:envir math 0 word
-%TC:envir comment 0 0
-%%
-%%
-%% The first command in your LaTeX source must be the \documentclass
-%% command.
-%%
-%% For submission and review of your manuscript please change the
-%% command to \documentclass[manuscript, screen, review]{acmart}.
-%%
-%% When submitting camera ready or to TAPS, please change the command
-%% to \documentclass[sigconf]{acmart} or whichever template is required
-%% for your publication.
-%%
-%%
-% ICS '27 call (https://klab-ai3.github.io/ics2027/calls-cfp.html, read 2026-11-20): abstract Dec 1, paper Dec 7, 2026
-% (AoE) on https://ics2027.hotcrp.com/; at most 11 pages of two-column text plus unlimited references, NO appendices;
-% unmodified ACM sigconf template (a modified template is desk-rejected); double-blind: own work cited in the third
-% person and never omitted, no identity through PDF metadata, prior work, or acronyms of publicly released systems;
-% ACM rules on disclosing AI-generated content apply. Early reject Feb 11, revision window Feb 11-23, decision Mar 12.
-% Build modes.
-%   Default: the ICS '27 submission -- ACM sigconf, anonymous double-blind review format, ICS metadata. Plain
-%       `pdflatex main` (or `make`) produces it.
-%   \def\arxivversion{}: the arXiv version -- named authors, no ACM or ICS metadata. Build it with
-%       pdflatex "\def\arxivversion{}\input{main}"
-%   or with `make arxiv`.
+% ICS '27 call (https://klab-ai3.github.io/ics2027/calls-cfp.html, checked 2026-11-20): abstract Dec 1, paper Dec 7,
+% 2026 (AoE) on https://ics2027.hotcrp.com/; at most 11 pages of two-column text plus unlimited references, NO
+% appendices; unmodified ACM sigconf template (a modified template is desk-rejected); double-blind: own work cited in
+% the third person and never omitted, no identity through PDF metadata, prior work, or acronyms of publicly released
+% systems; ACM rules on disclosing AI-generated content apply.
+%
+% Build modes:
+%   Default / `make review`: ICS '27 anonymous double-blind review submission (acmart sigconf, review, anonymous).
+%   `make arxiv`:            arXiv preprint (named authors, nonacm).
 \ifdefined\arxivversion\else\def\icssubmission{}\fi
 \ifdefined\icssubmission
 \documentclass[sigconf, screen, review, anonymous]{acmart}
 \else
 \documentclass[sigconf, screen, nonacm]{acmart}
 \fi
-%%
-%% \BibTeX command to typeset BibTeX logo in the docs
+
 \AtBeginDocument{%
   \providecommand\BibTeX{{%
     Bib\TeX}}}
 
-%% Rights management information.  This information is sent to you
-%% when you complete the rights form.  These commands have SAMPLE
-%% values in them; it is your responsibility as an author to replace
-%% the commands and values with those provided to you when you
-%% complete the rights form.
-%% The venue metadata belongs to the ICS '27 submission only. The arXiv build
-%% carries no conference, copyright, DOI or ISBN line.
 \ifdefined\icssubmission
 \setcopyright{none}
 \copyrightyear{2027}
@@ -82,300 +28,89 @@
 \acmDOI{XXXXXXX.XXXXXXX}
 \acmConference[ICS '27]{The 41st ACM International Conference on
   Supercomputing}{June 5--11, 2027}{Atlanta, GA, USA}
-%%
-%%  Uncomment \acmBooktitle if the title of the proceedings is different
-%%  from ``Proceedings of ...''!
-%%
 \acmISBN{000-0-0000-0000-0/00/00}
+\settopmatter{printfolios=true, printacmref=false}
+\else
+\settopmatter{printfolios=true, printacmref=false}
 \fi
 
-
-%%
-%% Submission ID.
-%% Use this when submitting an article to a sponsored event. You'll
-%% receive a unique submission ID from the organizers
-%% of the event, and this ID should be used as the parameter to this command.
-%%\acmSubmissionID{123-A56-BU3}
-
-%%
-%% For managing citations, it is recommended to use bibliography
-%% files in BibTeX format.
-%%
-%% You can then either use BibTeX with the ACM-Reference-Format style,
-%% or BibLaTeX with the acmnumeric or acmauthoryear sytles, that include
-%% support for advanced citation of software artefact from the
-%% biblatex-software package, also separately available on CTAN.
-%%
-%% Look at the sample-*-biblatex.tex files for templates showcasing
-%% the biblatex styles.
-%%
-
-%%
-%% The majority of ACM publications use numbered citations and
-%% references.  The command \citestyle{authoryear} switches to the
-%% "author year" style.
-%%
-%% If you are preparing content for an event
-%% sponsored by ACM SIGGRAPH, you must use the "author year" style of
-%% citations and references.
-%% Uncommenting
-%% the next command will enable that style.
-%%\citestyle{acmauthoryear}
-\settopmatter{printfolios=true}
-\settopmatter{printacmref=false}
-%\pagestyle{plain}
-
+% ACM TAPS-compliant packages only (no MnSymbol, no minted, no geometry/margin overrides).
 \usepackage[inline]{enumitem}
 \setlist[itemize]{leftmargin=*, labelsep=0.5em}
 \setlist[enumerate]{leftmargin=*, labelsep=0.5em}
-\usepackage{tikz}
-\usetikzlibrary{positioning}
-\usetikzlibrary{positioning, fit, shapes, arrows.meta, calc}
-\usepackage{svg}
-\usepackage[off]{svg-extract}
-\svgsetup{clean=true}
-\usepackage[noabbrev]{cleveref}
 \usepackage{xcolor}
-\usepackage{alltt}
 \usepackage{listings}
+\input{codepalette}
+\input{codestyle}
 \usepackage{booktabs}
 \usepackage{ragged2e}
-\usepackage{textcomp}
 \usepackage{tabularx}
-\usepackage{longtable}
-\usepackage{xtab}
-\usepackage{caption}
+\usepackage{graphicx}
 \usepackage{subcaption}
-\usepackage{cuted}
-\usepackage{MnSymbol,graphicx}
-\usepackage[normalem]{ulem}
-\usepackage{comment}
-\usepackage{amsmath}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
-\usepackage{minted}
-\usepackage{xcolor}
-\usepackage{hyperref}
-\usepackage{svg}
 \usepackage{placeins}
-% Define a very light gray background color
-\definecolor{lightgraybg}{rgb}{0.98,0.98,0.98}
-
-% Set minted style defaults
-\setminted{
-    bgcolor=lightgraybg,
-    frame=none,
-    framesep=2mm,
-    style=colorful,
-    baselinestretch=1.0
-}
-
-\newsavebox{\mybox}
-
-% \documentclass{article}
-% \usepackage[utf8]{inputenc}
-% \usepackage{amsmath} 
-% \usepackage{caption} 
-% \usepackage{array} 
-% \usepackage{textcomp} 
-% \usepackage[margin=0.5in]{geometry} 
-% \usepackage{booktabs} 
-% \usepackage{listings} 
-% \usepackage{xcolor}   
-% \usepackage{ragged2e} 
-
-% ------------------ LISTINGS CONFIGURATION ------------------
-\lstset{
-    language=,
-    basicstyle=\ttfamily\scriptsize, 
-    numbers=none,
-    commentstyle=\color{gray!70!black},
-    keywordstyle=\color{blue}\bfseries,
-    identifierstyle=\color{black},
-    stringstyle=\color{red},
-    frame=none,
-    breaklines=true,
-    columns=fullflexible, 
-    captionpos=b,
-    tabsize=2,
-    showstringspaces=false,
-    % Crucial: minimize vertical spacing for table cells
-    aboveskip=0pt,
-    belowskip=0pt,
-    abovecaptionskip=0pt,
-    belowcaptionskip=0pt,
-    gobble=0,
-    mathescape=true
-}
-
-% Define custom styles based on the book's notation
-\tikzset{
-  task/.style={rectangle, draw, thick, fill=blue!60, text=white, minimum size=7mm, font=\small},
-  data/.style={rectangle, draw, thick, rounded corners, fill=green!60, text=black, minimum size=7mm, font=\small},
-  fork/.style={circle, draw, thick, fill=black, inner sep=1.5pt},
-  join_node/.style={circle, draw, thick, fill=yellow!80, inner sep=1.5pt},
-  map_scope/.style={rectangle, draw, thick, rounded corners=5mm, fill=blue!10}
-}
-\tikzset{
-    sdfg_arrow/.style={-{Stealth[length=2mm]}, line width=0.5pt, draw=gray!70},
-    access_node/.style={
-        ellipse, draw=green!50!black, thick,
-        fill=green!10, minimum height=7mm, font=\footnotesize, inner sep=1pt
-    },
-    tasklet/.style={
-        rectangle, draw=orange!80!black, thick,
-        fill=orange!10, rounded corners=1pt,
-        minimum height=7mm, align=center, font=\footnotesize
-    },
-    map_scope/.style={
-        rectangle, draw=blue!60!black, thick, rounded corners=3pt,
-        fill=blue!5, minimum height=1cm, minimum width=2cm
-    },
-    stream/.style={
-        rectangle, draw=gray!70, dashed, fill=gray!5,
-        align=center, font=\footnotesize, text width=1.2cm
-    },
-    state/.style={
-        rectangle, draw=gray!70, fill=gray!10,
-        rounded corners=2pt, minimum width=1.5cm, minimum height=7mm,
-        align=center, font=\footnotesize
-    },
-    comment/.style={align=center, text=gray!70, font=\scriptsize}
-}
-% Define custom column types: C (Code) and L (Long Commentary)
-% We use 'p' for fixed width columns to contain the listings environment.
-% We manually adjust column widths and spacing to fit the content.
-\newcolumntype{C}[1]{p{#1}} 
-\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
-
+\usepackage[noabbrev]{cleveref}
 
 \newcommand{\warn}[1]{\textcolor{red}{#1}}
+\providecommand{\pending}[1]{\textcolor{red}{[#1]}}
 
-
-\newcommand{\strikeblock}[1]{\par\sout{\parbox{\linewidth}{#1}}\par}
-\newenvironment{draftfade}{\par\color{gray!50}}{\par}
-
-%%
-%% end of the preamble, start of the body of the document source.
 \begin{document}
 
-%%
-%% The "title" command has an optional parameter,
-%% allowing the author to define a "short title" to be used in page headers.
-\providecommand{\pending}[1]{\textcolor{red}{[#1]}}
-% TODO(title): working title until the owner picks the final one.
-\title{[Working title] Tools in Place of Training Data: Coding Agents on Processors Without Public Code}
-%\title{Vectra: Searching Semantically Equivalent Program Variants for Reliable Auto-Vectorization}
-%%
-%% The "author" command and its associated commands are used to define
-%% the authors and their affiliations.
-%% Of note is the shared affiliation of the first two authors, and the
-%% "authornote" and "authornotemark" commands
-%% used to denote shared contribution to the research.
-%\author{\normalsize{ICS 2025 Submission
- %   \textbf{\#NaN} -- Confidential Draft -- Do NOT Distribute!!}}
-     
+% TODO(title): working title until the final title is chosen.
+\title{Tools in Place of Training Data: Transfer-Tuning Kernels on Processors With Limited Public Code}
+
 \author{Yakup Budanaz}
-\affiliation{
-    \institution{ETHZurich}
-    \country{Switzerland}
-}
+\affiliation{%
+  \institution{ETH Zurich}
+  \country{Switzerland}}
 \email{yakupkoray.budanaz@inf.ethz.ch}
 
 \author{Shriram Chandran}
-\affiliation{
-    \institution{ETHZurich}
-    \country{Switzerland}
-}
+\affiliation{%
+  \institution{ETH Zurich}
+  \country{Switzerland}}
 \email{shriram.chandran@inf.ethz.ch}
 
 \author{Alexandru Calotoiu}
-\affiliation{
-    \institution{ETHZurich}
-    \country{Switzerland}
-}
-\email{alexandru.calatoiu@inf.ethz.ch}
+\affiliation{%
+  \institution{ETH Zurich}
+  \country{Switzerland}}
+\email{alexandru.calotoiu@inf.ethz.ch}
 
 \author{Torsten Hoefler}
-\affiliation{
-    \institution{ETHZurich}
-    \country{Switzerland}
-}
+\affiliation{%
+  \institution{ETH Zurich}
+  \country{Switzerland}}
 \email{torsten.hoefler@inf.ethz.ch}
 
-
-
-%%
-%% By default, the full list of authors will be used in the page
-%% headers. Often, this list is too long, and will overlap
-%% other information printed in the page headers. This command allows
-%% the author to define a more concise list
-%% of authors' names for this purpose.
-
-%%
-%% The abstract is a short summary of the work to be presented in the
-%% article.
 \begin{abstract}
-Coding agents write kernels as well as the public code for a target lets them. In our pilot, a frontier model
-wrote a matrix product for an NVIDIA Hopper GPU at 96--98\% of the speed of cuBLAS without help, reached 52--61\% of
-hipBLAS on an AMD MI300A GPU, and wrote a correct kernel for one of four tasks on a Tenstorrent card. A new
-accelerator has no public code to train on, and processors differ less in their concepts than in how they spell them.
-We ask whether tools can stand in for the missing data. We present Alloy, which gives an agent two tools over facts
-checked on the host. Its lookup answers one request form for CPU vector units, GPU tensor units, and the Tensix core,
-with code and the check the code passed, or with the reason the target cannot run the request. Its code-generation
-sweep builds, verifies, and selects code variants and build configurations for every loop nest on CPUs and GPUs. In
-single-sample pilots, the lookup raised the MI300A matrix product to 81--97\% of hipBLAS, let a small model pass more
-Tenstorrent tasks than a large model without it, and did not help on the Hopper GPU, whose kernels the model knew
-\pending{results}.
+Coding agents write fast kernels when public code for the target hardware is abundant, and break down when public code is scarce. In single-sample pilots, Claude Sonnet~5.5 wrote a half-precision matrix product for an NVIDIA Hopper GPU at 96--98\% of cuBLAS without tools, dropped to 52--61\% of hipBLAS on an AMD MI300A GPU, and solved 1 of 4 tasks on a Tenstorrent Blackhole card (Claude Haiku~5.5 solved 0 of 4). Emerging accelerators ship with limited public code to train on, and even valid target code can lose over $2\times$ to compiler variance across source forms, flags, and toolchains. We introduce \emph{transfer-tuning} in Alloy, pairing portable agent-written algorithms with two execution-checked tools. First, a cross-architecture lookup (\texttt{alloy\_isa}) resolves one semantic operation request across CPU vector units, Arm's Scalable Matrix Extension, Hopper, CDNA2/3, Tensix, and SoftHier into verified code snippets, precision-bounded vector math rungs, asynchronous wait protocols, or actionable shape refusals. Second, a per-scope code-generation sweep (\texttt{alloy\_sweep}) searches compilers, flags, emission forms, math approximations, and intrinsic tasklets on CPUs and GPUs, verifying each build on fuzzed inputs before linking the fastest candidate per loop nest. In pilots, the lookup raised MI300A performance to 81--97\% of hipBLAS and let Haiku (2 of 4) outperform unassisted Sonnet (1 of 4) on Tenstorrent, while exposing a crossover on Hopper (82--84\%) where an interactive snippet constrained a memorized schedule \pending{full study results}.
 \end{abstract}
 
-%%
-%% The code below is generated by the tool at http://dl.acm.org/ccs.cfm.
-%% Please copy and paste the code instead of the example below.
-%%
+%% CCS Concepts and keywords prepared for camera-ready submission (suppressed under review with printacmref=false).
 %\begin{CCSXML}
 %<ccs2012>
 % <concept>
-%  <concept_id>00000000.0000000.0000000</concept_id>
-%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
+%  <concept_id>10011007.10011006.10011041</concept_id>
+%  <concept_desc>Software and its engineering~Compilers</concept_desc>
 %  <concept_significance>500</concept_significance>
 % </concept>
 % <concept>
-%  %<concept_id>00000000.00000000.00000000</concept_id>
-%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
+%  <concept_id>10010520.10010521.10010528</concept_id>
+%  <concept_desc>Computer systems organization~Parallel architectures</concept_desc>
+%  <concept_significance>500</concept_significance>
+% </concept>
+% <concept>
+%  <concept_id>10010147.10010178</concept_id>
+%  <concept_desc>Computing methodologies~Artificial intelligence</concept_desc>
 %  <concept_significance>300</concept_significance>
-% </concept>
-% <concept>
-%  %<concept_id>00000000.00000000.00000000</concept_id>
-%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
-%  <concept_significance>100</concept_significance>
-% </concept>
-% <concept>
- % <concept_id>00000000.00000000.00000000</concept_id>
-%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
-%  <concept_significance>100</concept_significance>
 % </concept>
 %</ccs2012>
 %\end{CCSXML}
+%\ccsdesc[500]{Software and its engineering~Compilers}
+%\ccsdesc[500]{Computer systems organization~Parallel architectures}
+%\ccsdesc[300]{Computing methodologies~Artificial intelligence}
+%\keywords{coding agents, cross-ISA kernel generation, compiler variance, autotuning, vector math approximations}
 
-%\ccsdesc[500]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
-%\ccsdesc[300]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
-%\ccsdesc{Do Not Use This Code~Generate the Correct Terms for Your Paper}
-%\ccsdesc[100]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
-
-%%
-%% Keywords. The author(s) should pick words that accurately describe
-%% the work being presented. Separate the keywords with commas.
-%\keywords{Do, Not, Use, This, Code, Put, the, Correct, Terms, for,
-%  Your, Paper}
-
-%\received{20 February 2007}
-%\received[revised]{12 March 2009}
-%\received[accepted]{5 June 2009}
-
-%%
-%% This command processes the author and affiliation and title
-%% information and builds the first part of the formatted document.
 \maketitle
 
 \input{draft_ics27}
@@ -385,5 +120,3 @@ Tenstorrent tasks than a large model without it, and did not help on the Hopper 
 
 \end{document}
 \endinput
-%%
-%% End of file `sample-sigconf.tex'.

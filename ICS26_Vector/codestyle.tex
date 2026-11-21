@@ -1,0 +1,57 @@
+% Listing styles over codepalette.tex (VS Code "Light 2026", matching the CPF paper).
+% Load after xcolor, listings, and codepalette.
+% Every style repeats its keyword classes and the digit literate, because `language=` resets both.
+\newcommand{\codedigit}[1]{{\color{codenum}#1}}
+
+\lstset{
+    language=, alsoletter={@_},
+    basicstyle=\ttfamily\footnotesize\color{codetxt}, identifierstyle=\color{codetxt},
+    commentstyle=\color{codecom}\itshape, keywordstyle=\color{codekw}\bfseries,
+    keywordstyle=[2]\color{codeann}\bfseries, keywordstyle=[3]\color{codearr},
+    stringstyle=\color{codestr}, numberstyle=\tiny\color{codeln},
+    numbers=none, frame=none, breaklines=true, columns=fullflexible, keepspaces=true,
+    tabsize=2, showstringspaces=false, captionpos=b, mathescape=false, upquote=true,
+    aboveskip=2pt, belowskip=2pt, abovecaptionskip=2pt, belowcaptionskip=2pt,
+}
+
+% Python and Python-like kernels.
+\lstdefinestyle{codepy}{
+    language=Python, alsoletter={@_},
+    morekeywords={doall,forall},
+    morekeywords=[2]{},                                  % PAPER: annotations
+    morekeywords=[3]{A,B,C,x,y,z},                       % PAPER: array names
+    literate={0}{{\codedigit{0}}}1 {1}{{\codedigit{1}}}1 {2}{{\codedigit{2}}}1 {3}{{\codedigit{3}}}1
+             {4}{{\codedigit{4}}}1 {5}{{\codedigit{5}}}1 {6}{{\codedigit{6}}}1 {7}{{\codedigit{7}}}1
+             {8}{{\codedigit{8}}}1 {9}{{\codedigit{9}}}1,
+}
+
+% C, C++, CUDA, HIP, and accelerator kernels: pragmas, intrinsics, and hardware APIs in annotation blue.
+\lstdefinestyle{codec}{
+    language=[ANSI]C, alsoletter={@_},
+    morekeywords={int64_t,int32_t,uint64_t,uint32_t,uint16_t,size_t,bool,restrict,__restrict__,inline,template,typename,constexpr,auto,reinterpret_cast,__global__,__device__,__shared__,__m512,svbool_t,alloy_floatx16,alloy_long2,CUtensorMap,__arm_new,__arm_locally_streaming,asm,volatile,__launch_bounds__},
+    morekeywords=[2]{pragma,omp,parallel,for,simd,reduction,collapse,schedule,num_threads,declare,_mm512_loadu_ps,_mm512_storeu_ps,_mm512_set1_ps,_mm512_fmadd_ps,_mm512_add_ps,_mm512_maskz_loadu_ps,_mm512_mask_add_ps,svcntw,svwhilelt_b32_s64,svld1_hor_za32,svst1_hor_za32,svld1,svmopa_za32_f32_m,alloy_tma_load_2d,alloy_mbar_wait,alloy_wgmma,alloy_desc_kmajor_sw128,__builtin_amdgcn_mfma_f32_32x32x8f16,__syncthreads,mm_init,cb_wait_front,tile_regs_acquire,matmul_tiles,tile_regs_commit,tile_regs_wait,pack_tile,tile_regs_release,cb_pop_front,flex_is_dm_core,flex_is_first_core,flex_dma_async_2d,flex_dma_async_wait_all,flex_redmule_config,flex_redmule_trigger,flex_redmule_wait,flex_intra_cluster_sync,ALLOY_F16,REDMULE_FP_16},  % PAPER: intrinsics and accelerator APIs
+    morekeywords=[3]{A,At,B,Bt,C,sA,sB,tmA,tmB,c0,c1,c16,acc,d,x,y,z,tmem,tmem_slot,a_tcdm,b_tcdm,c_tcdm},  % PAPER: array/tile containers
+    directivestyle=\color{codeann}\bfseries,
+    literate={0}{{\codedigit{0}}}1 {1}{{\codedigit{1}}}1 {2}{{\codedigit{2}}}1 {3}{{\codedigit{3}}}1
+             {4}{{\codedigit{4}}}1 {5}{{\codedigit{5}}}1 {6}{{\codedigit{6}}}1 {7}{{\codedigit{7}}}1
+             {8}{{\codedigit{8}}}1 {9}{{\codedigit{9}}}1,
+}
+
+% Compact C/C++/accelerator listing for tables and figure columns (scriptsize).
+\lstdefinestyle{codecs}{
+    style=codec,
+    basicstyle=\ttfamily\scriptsize\color{codetxt},
+    aboveskip=0pt, belowskip=0pt,
+}
+
+% Tool output, CLI transcripts, and refusals: commands in blue, statuses/refusals highlighted, no digit coloring.
+\lstdefinestyle{codeout}{
+    language=, alsoletter={@_>-},
+    morekeywords={feasible,check,code,nearest,block,fix},   % PAPER: structured answer fields
+    morekeywords=[2]{alloy_isa,ask,gen_mask,_mm512_add_ps,_mm512_maskz_loadu_ps,_mm512_mask_add_ps},  % PAPER: tool commands & intrinsics
+    morekeywords=[3]{infeasible,invalid,unverified},       % PAPER: outcomes to flag
+    keywordstyle=[3]\color{codekw}\bfseries,
+}
+
+% Numbered variants: add `numbers=left` only where the text cites line numbers.
+\lstdefinestyle{numbered}{numbers=left, stepnumber=1, numbersep=5pt, xleftmargin=1.5em}
