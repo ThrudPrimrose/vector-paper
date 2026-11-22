@@ -54,6 +54,7 @@
 \providecommand{\pending}[1]{\textcolor{red}{[#1]}}
 
 \begin{document}
+\setlength{\emergencystretch}{1.5em}
 
 % TODO(title): working title until the final title is chosen.
 \title{Tools in Place of Training Data: Transfer-Tuning Kernels on Processors With Limited Public Code}
@@ -83,9 +84,14 @@
 \email{torsten.hoefler@inf.ethz.ch}
 
 \begin{abstract}
-% M1 (territory) -> M2 (niche) -> M3 (occupy niche + findings + implication), zero undefined acronyms.
-Coding agents write fast compute kernels when public target code is abundant, yet fail on emerging processors and lose over $2\times$ to compiler variance. We present \textbf{Alloy}, a \emph{transfer-tuning} system that replaces missing target training data with two execution-checked tools. First, a cross-architecture lookup (\texttt{alloy\_isa}) resolves one semantic operation request across six hardware families (CPU vector units, Arm Scalable Matrix Extension, NVIDIA Hopper, AMD CDNA2/3, Tenstorrent Tensix, and SoftHier) into variant-checked code, precision-bounded minimax math rungs, asynchronous wait protocols, or actionable shape refusals. Second, a per-scope code-generation sweep (\texttt{alloy\_sweep}) verifies and links the fastest compiler, flag, emission, and math build per loop nest on CPUs and GPUs, pairing shared-buffer profiling with a speculative roofline selector. On Zen~4, Alloy's sub-1-ulp inline math rungs ran 1.47--1.57$\times$ faster than \texttt{libmvec} at up to 3.0$\times$ lower error and 1.68--2.78$\times$ faster than the SLEEF \texttt{u10} library. In agent pilots, checked hardware facts lifted AMD MI300A matrix-multiplication throughput from 52--61\% to 81--97\% of hipBLAS and enabled a smaller model to surpass an unassisted frontier model on Tenstorrent Blackhole \pending{full study results}.
+% M1 (territory) -> M2 (niche) -> M3 (occupy niche + findings + implication), concise <=25-word sentences.
+Coding agents write fast compute kernels when public target code is abundant, yet fail on emerging processors and lose over $2\times$ to compiler variance. We present \textbf{Alloy}, a \emph{transfer-tuning} system that replaces missing target training data with two execution-checked tools. First, a cross-architecture lookup (\texttt{alloy\_isa}) maps one semantic request across six target families (CPU vector units, Arm Scalable Matrix Extension, NVIDIA Hopper, AMD CDNA2/3, Tenstorrent Tensix, and SoftHier). Each response returns variant-checked code, precision-bounded minimax math rungs, asynchronous wait protocols, or actionable shape refusals. Second, a per-scope codegen sweep (\texttt{alloy\_sweep}) verifies and links the fastest compiler, flag, emission, and math build per loop nest on CPUs and GPUs. It pairs shared-buffer profiling with a speculative roofline selector. On Zen~4, Alloy's sub-1 unit-in-the-last-place (ulp) inline math rungs ran 1.47--1.57$\times$ faster than \texttt{libmvec} at up to 3.0$\times$ lower error and 1.68--2.78$\times$ faster than SLEEF \texttt{u10}. In single-sample agent pilots, checked hardware facts lifted AMD MI300A matrix-multiplication throughput from 52--61\% to 81--97\% of hipBLAS and let a smaller model surpass an unassisted frontier model on Tenstorrent Blackhole. On Hopper, static checked fact pages preserved recalled persistent schedules where interactive snippets caused regressions \pending{E3: full 3-run study}.
 \end{abstract}
+
+\ccsdesc[500]{Software and its engineering~Compilers}
+\ccsdesc[300]{Computer systems organization~Heterogeneous (hybrid) systems}
+\ccsdesc[100]{Computing methodologies~Artificial intelligence}
+\keywords{Coding agents, compiler autotuning, heterogeneous accelerators, instruction set architecture, vectorization}
 
 % Poster-child teaser figure on Page 1 (matches CPF line-numbered listing style + user sketch).
 \newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.34\textwidth}
