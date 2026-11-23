@@ -91,8 +91,6 @@ Each operand specifies \texttt{space:dtype:shape} with optional \texttt{:layout}
 Behind this interface, Alloy indexes host-verified rows across six target families covering standard numeric types (including bfloat16, \texttt{bf16}) alongside asynchronous completion tokens and fences required before reading outputs (Table~\ref{tab:lookup-coverage}). CPU SIMD rows include helper intrinsics (assists such as mask generators and shuffles), operand-order notes, masked variants, and throughput estimates from LLVM's static machine-code analyzer (\texttt{llvm-mca}) modeled on Zen~4 and Neoverse-V2, tagging any instruction absent on the local host as \texttt{unverified}. GPU rows capture cross-vendor traps such as CUDA's 32-lane masked \texttt{\_\_shfl\_\allowbreak down\_sync} versus HIP's 64-lane unmasked \texttt{\_\_shfl\_down}. Matrix queries (\texttt{mma}) lower to TMA plus \texttt{wgmma} on Hopper, XOR-swizzled LDS plus Matrix Fused Multiply-Add (MFMA) on CDNA2/3, outer-product \texttt{ZA} loops on Arm SME~\cite{remke2024hellosme}, or vectorized fused multiply-add (FMA) micro-kernels on CPUs.
 
 \begin{table*}[t]
-  \caption{Cross-ISA coverage of \texttt{alloy\_isa} across six target families: every row pairs its verification platform (native silicon, QEMU, or GVSoC) with asynchronous wait tokens and structured refusal repairs.}
-  \label{tab:lookup-coverage}
   \centering\footnotesize
   \setlength{\tabcolsep}{4pt}
   \begin{tabularx}{\textwidth}{@{}%
@@ -120,6 +118,8 @@ Behind this interface, Alloy indexes host-verified rows across six target famili
     SoftHier~\cite{softhier} (2$\times$2 clusters) & 14 rows across 11 ops (19 row-and-type programs) & f32, f16, bytes & 19/19 pass on pinned GVSoC; 8/8 planted mutants caught & Tokens \texttt{idma}, \texttt{redmule}; cluster/global barriers; refuses direct HBM core loads & \texttt{flex\_\allowbreak redmule\_\allowbreak config(64, 64, 64)} \\
     \bottomrule
   \end{tabularx}
+  \caption{Cross-ISA coverage of \texttt{alloy\_isa} across six target families: every row pairs its verification platform (native silicon, QEMU, or GVSoC) with asynchronous wait tokens and structured refusal repairs.}
+  \label{tab:lookup-coverage}
 \end{table*}
 
 \subsection{Three Guarantees Beyond Static Documentation}
@@ -189,8 +189,6 @@ To accept plain C benchmarks and agent-written C kernels directly, Alloy include
 A single configuration file declares every sweep axis, while Alloy's code enforces applicability and verification rules (Table~\ref{tab:sweep-axes}). Static archives for private vector math libraries (SLEEF~\cite{sleef}, ArmPL~\cite{armpl}) are partially linked (\texttt{ld -r}) with localized symbols so distinct scopes can bind different vector-ABI (\texttt{\_ZGV*}) math symbols without collisions. Meanwhile, \texttt{-ffast-math} stays off the link line to prevent GCC's \texttt{crtfastmath.o} from enabling process-wide flush-to-zero. On C scopes calling any of the 19 supported math functions, Alloy injects inline \texttt{\#pragma omp declare simd} rungs (\texttt{strict} unconditionally, plus \texttt{relaxed} whenever conservative interval arithmetic over declared bounds proves the \texttt{relaxed} rung's domain contract).
 
 \begin{table*}[t]
-  \caption{Candidate matrix axes in \texttt{alloy\_sweep}: axes are ordered by verification burden, pairing semantics-neutral emission (including \texttt{scalar\_decl} loop-local scalar placement) and toolchain variation with gated floating-point relaxation and GPU block selection; error-bounded entries verify under the rounding band in Section~\ref{sec:verification}.}
-  \label{tab:sweep-axes}
   \centering\footnotesize
   \setlength{\tabcolsep}{4pt}
   \begin{tabularx}{\textwidth}{@{}%
@@ -209,6 +207,8 @@ A single configuration file declares every sweep axis, while Alloy's code enforc
     GPU block \& emission & Thread-block dimensions (1D 64--1024; 2D 32$\times$4..128$\times$2); \texttt{scalar\_decl} & GPU-scheduled maps (HIP/CUDA); ranked by spills, occupancy, warp width, and coordinate descent & Whole-program judge grade under error band \\
     \bottomrule
   \end{tabularx}
+  \caption{Candidate matrix axes in \texttt{alloy\_sweep}: axes are ordered by verification burden, pairing semantics-neutral emission (including \texttt{scalar\_decl} loop-local scalar placement) and toolchain variation with gated floating-point relaxation and GPU block selection; error-bounded entries verify under the rounding band in Section~\ref{sec:verification}.}
+  \label{tab:sweep-axes}
 \end{table*}
 
 \paragraph{Staged CPU pruning.}
@@ -258,8 +258,6 @@ On CPUs and GPUs, \texttt{alloy\_reference} (DaCe's default build) and \texttt{a
 Table~\ref{tab:study-conditions} defines three agent configurations under matched prompts and token budgets: \texttt{none} (the task prompt alone), \texttt{docs-md} (the vendor's ISA documentation for the target as Markdown skill pages, one page per chapter), and \texttt{tool} (\texttt{alloy\_isa}). For the running example on Hopper, \texttt{docs-md} offers the PTX ISA~9.4 in 14 pages, with \texttt{wgmma} in the 1.1\,MB instruction-set chapter, while \texttt{tool} returns the answer of Listing~\ref{lst:ask-example}. Because weaker models can under-use optional tools in open-ended sessions, our evaluation runner logs per-tool call counts alongside submission provenance. Comparing submitted library and source-unit Secure Hash Algorithm (SHA-256) digests against Alloy tool outputs classifies every episode as unchanged tool output, agent-edited re-sweep, self-written code, or no-call.
 
 \begin{table}[t]
-  \caption{Agent ablation configurations under matched prompts and token budgets, with what each gives the agent for the running example's $64\times 64\times 64$ tile on Hopper.}
-  \label{tab:study-conditions}
   \centering\footnotesize
   \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}p{0.30\columnwidth}>{\raggedright\arraybackslash}X@{}}
@@ -271,6 +269,8 @@ Table~\ref{tab:study-conditions} defines three agent configurations under matche
     \texttt{tool} & \texttt{alloy\_isa} queries & Listing~\ref{lst:ask-example}: TMA, mbarrier, 4 \texttt{wgmma}, or a refusal \\
     \bottomrule
   \end{tabularx}
+  \caption{Agent ablation configurations under matched prompts and token budgets, with what each gives the agent for the running example's $64\times 64\times 64$ tile on Hopper.}
+  \label{tab:study-conditions}
 \end{table}
 
 \paragraph{Budgets and grading protocol.}
