@@ -309,8 +309,34 @@ Our evaluation tests four core claims of transfer-tuning across frozen corpora a
 
 Alloy's per-scope selection beat DaCe's default build on 22 of the 33 pairs whose library differed, by 1.04--1.40$\times$, and lost on one kernel, \texttt{fuse\_physics\_into\_scan} (0.85--0.86$\times$, Figure~\ref{fig:e1-retime}).
 
+\subsection{Error-Bounded Math Ladder Against libmvec}
+\label{sec:e4-ladder}
+
+\begin{table}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\textbf{Over libmvec}} & \textbf{Over libm} \\
+    \cmidrule(lr){3-5}\cmidrule(l){6-6}
+    \textbf{Host, ISA} & \textbf{Type} & \texttt{strict} & \texttt{relaxed} & \texttt{fast} & \texttt{strict} \\
+    \midrule
+    Skylake-SP, AVX-512 & f64 & 0.93 & 1.07 & 1.41 & 7.31 \\
+                        & f32 & 0.93 & 1.14 & 1.34 & 15.81 \\
+    Skylake-SP, AVX2    & f64 & 1.03 & 1.22 & 1.74 & 4.82 \\
+                        & f32 & 1.06 & 1.32 & 1.55 & 10.72 \\
+    Zen~2, AVX2         & f64 & 0.85 & 0.99 & 1.60 & 4.65 \\
+                        & f32 & 0.97 & 1.21 & 1.47 & 10.64 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Geometric-mean throughput of Alloy's ladder rungs over glibc's vector library (libmvec, 18 functions) and scalar libm (19 functions), per element of an L1-resident loop on a Xeon Gold~6140 (Skylake-SP) and an EPYC~7742 (Zen~2), in the judge image with GCC~16.0.1. Values above 1 favor Alloy.}
+  \label{tab:e4-ladder}
+\end{table}
+
+The verified rungs matched libmvec at \texttt{strict} and beat it at \texttt{relaxed} and \texttt{fast}, while every rung kept its stated error bound (Table~\ref{tab:e4-ladder}). \texttt{alloy\_isa time} timed $y_i \mathrel{+}= f(x_i)$ over 4096 elements, reporting the best of 9 repetitions of 1024 passes; GCC reached libmvec through \texttt{-O3 -ffast-math}, which carries no per-call error bound. The \texttt{strict} rungs stayed within 2.98~ulp in f32 and 2.62~ulp in f64 and ran at 0.85--1.06$\times$ libmvec in geometric mean; the \texttt{relaxed} rungs (at most 2.75 and 3.60~ulp) reached 0.99--1.32$\times$, and the \texttt{fast} rungs, bounded in absolute error, 1.34--1.74$\times$. Against the scalar libm calls a compiler emits without \texttt{-ffast-math}, the \texttt{strict} rungs ran 4.65--15.81$\times$ faster. Per function, \texttt{strict} ranged from 0.55$\times$ to 1.79$\times$ libmvec, so an agent or a sweep picks, per call, the fastest rung that meets its error bound.
+
 % Full cluster evaluation sections follow the four contributions and frozen experiment matrix; remaining numbers enter once runs complete.
-\pending{Full cluster evaluation results to come (Anchor, E1, E1b, E2, E3, E4). Planned subsections: (1)~Transfer and model-size study (E3: \texttt{e3/analyze.py}): frontier and local open-weight models in three configurations and three repetitions on GH200 CUDA, MI300A HIP, Blackhole hardware, and SoftHier GVSoC (functional correctness only), reporting solve rate, failure taxonomy, vendor-library speedups, and tool-call provenance. (2)~Manuals versus tool ablation (E3): comparing \texttt{none}, \texttt{docs-md}, and \texttt{tool} with transcript counts. (3)~Per-scope codegen sweep (Anchor: \texttt{anchor/compilers.sh}; E1/E1b/E2: \texttt{e1/analyze.py}, \texttt{e2/analyze.py}): three-round interleaved E1 grades beside MCompiler, DaCe default, matched-FP profile selection, speculative regret excluding the 40 calibration kernels, E1b gain-versus-budget curve at $1\times$/$3\times$/$10\times$, per-axis gains, and GPU HIP/CUDA sweeps. (4)~Full 19-function E4 ladder (\texttt{e4/transcendental\_bench/run.py}) adding cluster Intel SVML, AMD LibM, GPUs, and Blackhole SFPU.}
+\pending{Full cluster evaluation results to come (Anchor, E1, E1b, E2, E3, E4). Planned subsections: (1)~Transfer and model-size study (E3: \texttt{e3/analyze.py}): frontier and local open-weight models in three configurations and three repetitions on GH200 CUDA, MI300A HIP, Blackhole hardware, and SoftHier GVSoC (functional correctness only), reporting solve rate, failure taxonomy, vendor-library speedups, and tool-call provenance. (2)~Manuals versus tool ablation (E3): comparing \texttt{none}, \texttt{docs-md}, and \texttt{tool} with transcript counts. (3)~Per-scope codegen sweep (Anchor: \texttt{anchor/compilers.sh}; E1/E1b/E2: \texttt{e1/analyze.py}, \texttt{e2/analyze.py}): three-round interleaved E1 grades beside MCompiler, DaCe default, matched-FP profile selection, speculative regret excluding the 40 calibration kernels, E1b gain-versus-budget curve at $1\times$/$3\times$/$10\times$, per-axis gains, and GPU HIP/CUDA sweeps. (4)~E4 ladder beside Intel SVML and AMD LibM, on Arm (NEON, SVE), GPUs, and Blackhole SFPU.}
 
 \section{Related Work}
 \label{sec:related}
