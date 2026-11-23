@@ -82,7 +82,15 @@ Before serving lookup queries or sweeps, Alloy runs four lightweight discovery p
 
 \subsection{One Semantic Interface Across Six Target Families}
 
-To support transfer-tuning without memorizing vendor manuals, \texttt{alloy\_isa} maps every target operation through one uniform query syntax. For the running $64\times 64\times 64$ matrix product in Figure~\ref{fig:gemm64-teaser}, an agent requests Hopper's matrix step with \texttt{ask sm90 mma --a shared:f16:64x64:row\_major:b128 --b shared:f16:64x64:col\_major:b128 --c register:f32:64x64}, and switches the target name and operand layout for CDNA3, Arm SME, or Tensix. In general, every query takes the form
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/isa_nodes.pdf}
+  \caption{Two library nodes of the running example's dataflow graph and the spelling \texttt{alloy\_isa} returns for each target: (a)~the copy of $A$'s tile from global to shared memory, (b)~the multiply-accumulate into the accumulator. Tensix has no checked copy row. SoftHier's backend expands both nodes this way (iDMA, RedMulE).}
+  \Description{Two DaCe-style dataflow panels. Panel a: access node A in global memory, a copy library node, and access node sA in shared memory; a dashed alloy_isa arrow leads from the copy node to three target spellings: sm90 cp.async.bulk.tensor.2d with an mbarrier, gfx942 global_load_dwordx4 and ds_write_b128, softhier alloy_copy_1d over iDMA. Panel b: access nodes sA, sB and acc feed a node acc += sA @ sB that writes acc; a dashed alloy_isa arrow leads to sm90 wgmma.mma_async.m64n64k16, gfx942 v_mfma_f32_32x32x8_f16, tensix matmul_tiles, and softhier flex_redmule_trigger.}
+  \label{fig:isa-nodes}
+\end{figure}
+
+To support transfer-tuning without memorizing vendor manuals, \texttt{alloy\_isa} maps every target operation through one uniform query syntax. Figure~\ref{fig:isa-nodes} shows the answers for the running example's copy and multiply-accumulate. For the running $64\times 64\times 64$ matrix product in Figure~\ref{fig:gemm64-teaser}, an agent requests Hopper's matrix step with \texttt{ask sm90 mma --a shared:f16:64x64:row\_major:b128 --b shared:f16:64x64:col\_major:b128 --c register:f32:64x64}, and switches the target name and operand layout for CDNA3, Arm SME, or Tensix. In general, every query takes the form
 \[
   \texttt{ask}\;\langle\text{target}\rangle\;\langle\text{op}\rangle\;\langle\text{operands}\rangle.
 \]
