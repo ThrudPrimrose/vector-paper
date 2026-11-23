@@ -1,5 +1,4 @@
-TEX_DEPS = main.tex draft_ics27.tex references.bib codepalette.tex codestyle.tex \
-	figures/transcendental_2x2_exp_log.pdf
+TEX_DEPS = main.tex draft_ics27.tex references.bib codepalette.tex codestyle.tex $(wildcard figures/*.pdf)
 
 # pdflatex needs -interaction=nonstopmode so a bad run reports and exits instead
 # of stopping at a `?' prompt. No -shell-escape needed (ACM TAPS compliant).
