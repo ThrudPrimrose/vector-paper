@@ -95,53 +95,68 @@ Coding agents write fast compute kernels when public target code is abundant, ye
 
 % Poster-child teaser figure on Page 1 (matches CPF line-numbered listing style + user sketch).
 \newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.34\textwidth}
+% check: alloy.isa tile cpu gemm 64 64 64
 \begin{lstlisting}[style=codecs]
-for (int i = 0; i < 64; ++i)
- for (int j = 0; j < 64; j += 16) {
-  __m512 c = _mm512_loadu_ps(&C[i*64+j]); //$\stepone$
-  for (int k = 0; k < 64; ++k)
-   c = _mm512_fmadd_ps(_mm512_set1_ps(A[i*64+k]),
-        _mm512_loadu_ps(&B[k*64+j]), c); //$\steptwo$
-  _mm512_storeu_ps(&C[i*64+j], c); }     //$\stepthree$
+for (; i + 4 <= m; i += 4) {
+ for (int p = 0; p < k; ++p) {
+  TC a0 = a[(i + 0) * lda + p], ...;    //$\stepone$
+  const TA *restrict row = b + p * ldb;
+  _Pragma("omp simd") for (int j = 0; j < n; ++j) {
+   TC bj = row[j];
+   c[(i + 0) * ldc + j] += a0 * bj;     //$\steptwo$
+   ...
+   c[(i + 3) * ldc + j] += a3 * bj;     //$\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
 
 \newsavebox{\gemmcdna}\begin{lrbox}{\gemmcdna}\begin{minipage}{0.35\textwidth}
+% check: alloy.isa tile gfx942 gemm 64 64 64 --in f16 --acc f32 --no-verify
 \begin{lstlisting}[style=codecs]
-sA[r*8+(c^(r&7))] = *(alloy_long2*)(a+ro+at); //$\stepone$
-sB[r*8+(c^(r&7))] = *(alloy_long2*)(b+co+at);
-__syncthreads();
-for (int p = 0; p < 4; ++p) { // XOR LDS
- alloy_long2 ca = sA[ra*8+((2*p+h)^(ra&7))];
- alloy_long2 cb = sB[rb*8+((2*p+h)^(rb&7))];
- acc = alloy_mfma<ALLOY_F16>(ca.x,cb.x,acc);} //$\steptwo$
-C[row*N + col] = acc[g];                      //$\stepthree$
+for (int k0 = 0; k0 < K; k0 += block) {
+ sA[r*8+(c^(r&7))] = ...(a+(m0+r)*row_bytes+at); //$\stepone$
+ sB[r*8+(c^(r&7))] = ...(b+(n0+r)*row_bytes+at);
+ __syncthreads();
+ for (int p = 0; p < 4; ++p) {
+  const alloy_long2 ca = sA[ra*8+(ch^(ra&7))];
+  const alloy_long2 cb = sB[rb*8+(ch^(rb&7))];
+  acc = alloy_mfma<E>(ca.x, cb.x, acc);       //$\steptwo$
+...
+C[row * N + col] = acc[g];                    //$\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
 
 \newsavebox{\gemmcuda}\begin{lrbox}{\gemmcuda}\begin{minipage}{0.34\textwidth}
+% check: alloy.isa tile sm90 gemm 64 64 64 --in f16 --acc f32 --no-verify
 \begin{lstlisting}[style=codecs]
-if (tid == 0) { alloy_mbar_arrive_expect_tx(&b,s);
- alloy_tma_load_2d(sA, &tmA, &b, 0, 0);   //$\stepone$
- alloy_tma_load_2d(sB, &tmB, &b, 0, 0); }
-alloy_mbar_wait(&b, phase);
-asm volatile("wgmma.fence.sync.aligned;");
-for (int kk = 0; kk < 4; ++kk)
- alloy_wgmma<ALLOY_F16>(d, da+kk*2, db+kk*2); //$\steptwo$
-asm volatile("wgmma.wait_group.sync 0;"); //$\stepthree$
+for (int k0 = 0; k0 < K; k0 += block) {
+ if (tid == 0) {
+  alloy_mbar_arrive_expect_tx(&bar, ...);
+  alloy_tma_load_2d(sA, &tmA, &bar, k0, m0); //$\stepone$
+  alloy_tma_load_2d(sB, &tmB, &bar, k0, n0);
+ alloy_mbar_wait(&bar, phase);
+ asm volatile("wgmma.fence.sync.aligned;" ...);
+ for (int kk = 0; kk < ALLOY_ROW / 32; ++kk)
+  alloy_wgmma<E>(d, da+(kk*32>>4), ...);     //$\steptwo$
+ asm volatile("wgmma.wait_group.sync.aligned 0;" ...);
+*reinterpret_cast<float2*>(&C[r*N+c]) = ...; //$\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
 
 \newsavebox{\gemmtensix}\begin{lrbox}{\gemmtensix}\begin{minipage}{0.35\textwidth}
+% check: tensix-matmul
 \begin{lstlisting}[style=codecs]
-mm_init(c0, c1, c16); cb_wait_front(c0, 4);   //$\stepone$
-cb_wait_front(c1, 4); cb_wait_front(c2, 4);
-tile_regs_acquire(); copy_tile_to_dst_init_short(c2);
-copy_tile(c2, i*2+j, 0); mm_init_short(c0, c1);
-for (uint32_t k = 0; k < 2; ++k)              //$\steptwo$
- matmul_tiles(c0, c1, i*2+k, k*2+j, 0, false);
-tile_regs_commit(); tile_regs_wait();
-pack_tile(0, c16); tile_regs_release();       //$\stepthree$
+mm_init(c0, c1, c16);                      //$\stepone$
+cb_reserve_back(c16, 1);
+tile_regs_acquire();
+for (uint32_t kt = 0; kt < num_tiles; ++kt) {
+ cb_wait_front(c0, 1);
+ cb_wait_front(c1, 1);
+ matmul_tiles(c0, c1, 0, 0, 0, false);     //$\steptwo$
+ cb_pop_front(c0, 1);
+ cb_pop_front(c1, 1);
+tile_regs_commit();
+tile_regs_wait();
+pack_tile(0, c16);                         //$\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
 
@@ -182,7 +197,7 @@ pack_tile(0, c16); tile_regs_release();       //$\stepthree$
 \newsavebox{\gemmgrid}\begin{lrbox}{\gemmgrid}%
 \begin{tabular}{@{}l@{\hspace{8pt}}l@{}}
   \begin{minipage}[t]{0.35\textwidth}
-    \textbf{\sffamily\footnotesize (a) x86 AVX-512}\par\vspace{1.5pt}
+    \textbf{\sffamily\footnotesize (a) x86 CPU (FMA loop, \texttt{-march=native})}\par\vspace{1.5pt}
     \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmavx}}
   \end{minipage}
   &
@@ -197,7 +212,7 @@ pack_tile(0, c16); tile_regs_release();       //$\stepthree$
   \end{minipage}
   &
   \begin{minipage}[t]{0.365\textwidth}
-    \textbf{\sffamily\footnotesize (d) Tenstorrent Blackhole (Tensix 0.6x)}\par\vspace{1.5pt}
+    \textbf{\sffamily\footnotesize (d) Tenstorrent Blackhole (\texttt{tt-metal}~0.6x)}\par\vspace{1.5pt}
     \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmtensix}}
   \end{minipage}
 \end{tabular}%

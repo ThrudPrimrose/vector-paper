@@ -122,17 +122,19 @@ Raw vendor headers and manuals mislead agents by mixing SDK versions, omitting s
 Every response records how its snippet was verified (\texttt{run} on native silicon, \texttt{run} on a simulator or QEMU, \texttt{compiled}, or \texttt{unverified}) alongside measured numerical error on that platform variant. On Tenstorrent Blackhole, variant tagging exposes a silent SDK regression. Under \texttt{tt-metal}~0.8x on Tenstorrent's \texttt{ttsim} simulator, \texttt{log\_tile} reaches $7.1\times 10^{-8}$ relative error, yet on a Blackhole card running \texttt{tt-metal}~0.63 the routine degrades to 0.012--0.0165 absolute error (and \texttt{tanh\_tile} reaches 0.1--0.3 relative error). Card probes also expose that FPU binary and matrix operations silently truncate f32 inputs to TF32 (supporting bf16 without f64). Tagging verdicts by platform variant keeps simulator-only behavior from silently breaking card accuracy.
 
 \paragraph{2. Actionable infeasibility diagnostics.}
-When a target cannot execute a requested shape, type, layout, or operation, \texttt{alloy\_isa} returns a structured \texttt{Infeasible} diagnostic. Each refusal names the blocking constraint, native hardware block granularity, nearest legal requests, and a concrete repair strategy. Examples include masked tails on AVX-512/SVE, scalar remainder loops on AVX2/NEON, tile padding on Tensix, and input negation for \texttt{reduce\_min} (which Tensix's FPU pool omits). Listing~\ref{lst:ask-example} shows a feasible AVX-512 query followed by an actionable shape refusal.
+When a target cannot execute a requested shape, type, layout, or operation, \texttt{alloy\_isa} returns a structured \texttt{Infeasible} diagnostic. Each refusal names the blocking constraint, native hardware block granularity, nearest legal requests, and a concrete repair strategy. Examples include masked tails on AVX-512/SVE, scalar remainder loops on AVX2/NEON, tile padding on Tensix, and input negation for \texttt{reduce\_min} (which Tensix's FPU pool omits). Listing~\ref{lst:ask-example} shows a feasible Hopper query for the running example's tile followed by an actionable shape refusal.
 
-\begin{lstlisting}[style=codeout,float=t,caption={Feasible \texttt{alloy\_isa} query and actionable shape refusal for 1D addition on AVX-512, returning the nearest legal vector extents and masked-tail repair.},label={lst:ask-example}]
-$ alloy_isa ask avx512 add --a vector:f32:96 --b vector:f32:96
-avx512 add: feasible on vector; check: run compiled kernel
-  6 x vector: _mm512_add_ps  (#include <immintrin.h>, -mavx512f)
-  code: v = _mm512_add_ps(a, b);
-$ alloy_isa ask avx512 add --a vector:f32:100 --b vector:f32:100
-avx512 add: infeasible (shape): 100 f32 != multiple of 16 lanes
-  nearest: vector:f32:96 | vector:f32:112  (block: 16)
-  fix: ask gen_mask for k; use _mm512_maskz_loadu_ps / _mm512_mask_add_ps
+% check: transcript
+\begin{lstlisting}[style=codeout,float=t,caption={Feasible \texttt{alloy\_isa} query for the running example's $64\times 64\times 64$ tile on Hopper and an actionable shape refusal at $K = 100$, returning the nearest legal tiles.},label={lst:ask-example}]
+$ python -m alloy.isa ask sm90 mma --a shared:f16:64x64:row_major:b128 --b shared:f16:64x64:col_major:b128 --c register:f32:64x64
+sm90 mma: feasible on warpgroup; ...
+  warpgroup:   thread 0: mbarrier.arrive.expect_tx with 16384 bytes, then two cp.async.bulk.tensor.2d loads ...
+  warpgroup:   wgmma.fence; 4 x wgmma.mma_async.m64n64k16.f32.f16.f16 per warpgroup ...
+  async: completes on wgmma_group: wait on=wgmma_group; before it: fence kind=operand
+$ python -m alloy.isa ask sm90 mma --a shared:f16:64x100:row_major:b128 --b shared:f16:100x64:col_major:b128 --c register:f32:64x64
+sm90 mma: infeasible (shape): ... K a multiple of 64 for f16; got 64x64x100
+  nearest: a shared:f16:64x64:row_major:b128, b shared:f16:64x64:col_major:b128, c register:f32:64x64
+  block: 64x64x64 (a shape the target takes is a whole multiple)
 \end{lstlisting}
 
 \paragraph{3. Asynchronous tokens, waits, and coupled checking.}
