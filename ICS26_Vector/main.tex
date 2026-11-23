@@ -95,30 +95,47 @@ Coding agents write fast compute kernels when public target code is abundant, ye
 \keywords{Coding agents, compiler autotuning, heterogeneous accelerators, instruction set architecture, vectorization}
 
 
-% Running-example figure: three-line panels of Alloy's own tile output (checked by alloy-workspace
-% paper-tools/check_running_example.py).
-\newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.455\textwidth}% the column (\\columnwidth is set only at \\maketitle)
+% Running-example figure: the tile drawn (paper-tools/figures/make_tile64.py) above panels of Alloy's own tile output
+% (checked by alloy-workspace paper-tools/check_running_example.py).
+\newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.455\textwidth}% the column (\columnwidth is set only at \maketitle)
 % check: alloy.isa tile avx512 gemm 64 64 64
 \begin{lstlisting}[style=codecs]
-__m512 c0 = _mm512_loadu_ps(&c[(i+0)*ldc+j]);    // $\stepone$
-c0=_mm512_fmadd_ps(_mm512_set1_ps(...),bp,c0);   // $\steptwo$
-_mm512_storeu_ps(&c[(i+0)*ldc+j], c0);           // $\stepthree$
+for (int i = 0; i < m; i += 4)
+  for (int j = 0; j < n; j += 16) {
+    __m512 c0 = _mm512_loadu_ps(&c[(i + 0) * ldc + j]);    // $\stepone$
+    for (int p = 0; p < k; ++p) {
+      __m512 bp = _mm512_loadu_ps(&b[p * ldb + j]);        // $\stepone$
+      c0 = _mm512_fmadd_ps(_mm512_set1_ps(a[...]), bp, c0); // $\steptwo$
+    }
+    _mm512_storeu_ps(&c[(i + 0) * ldc + j], c0);           // $\stepthree$
+  }
 \end{lstlisting}
 \end{minipage}\end{lrbox}
-\newsavebox{\gemmcdna}\begin{lrbox}{\gemmcdna}\begin{minipage}{0.455\textwidth}% the column (\\columnwidth is set only at \\maketitle)
+\newsavebox{\gemmcdna}\begin{lrbox}{\gemmcdna}\begin{minipage}{0.455\textwidth}% the column
 % check: alloy.isa tile gfx942 gemm 64 64 64 --in f16 --acc f32 --no-verify
 \begin{lstlisting}[style=codecs]
-sA[r*8+(c^(r&7))] = ...(a+(m0+r)*row_bytes+at); // $\stepone$
-acc = alloy_mfma<E>(ca.x, cb.x, acc);            // $\steptwo$
-C[row * N + col] = acc[g];                       // $\stepthree$
+acc[g] = C[...];                                           // $\stepone$
+for (int k0 = 0; k0 < K; k0 += block) {
+  sA[r * 8 + (c ^ (r & 7))] = ...(a + (m0 + r) * row_bytes + at); // $\stepone$
+  __syncthreads();
+  for (int p = 0; p < 4; ++p) {
+    acc = alloy_mfma<E>(ca.x, cb.x, acc);                  // $\steptwo$
+  }
+}
+C[row * N + col] = acc[g];                                 // $\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
-\newsavebox{\gemmtensix}\begin{lrbox}{\gemmtensix}\begin{minipage}{0.455\textwidth}% the column (\\columnwidth is set only at \\maketitle)
+\newsavebox{\gemmtensix}\begin{lrbox}{\gemmtensix}\begin{minipage}{0.455\textwidth}% the column
 % check: tensix-matmul
 \begin{lstlisting}[style=codecs]
-cb_wait_front(c0, 1);                            // $\stepone$
-matmul_tiles(c0, c1, 0, 0, 0, false);            // $\steptwo$
-pack_tile(0, c16);                               // $\stepthree$
+for (uint32_t kt = 0; kt < num_tiles; ++kt) {
+  cb_wait_front(c0, 1);                                    // $\stepone$
+  cb_wait_front(c1, 1);
+  matmul_tiles(c0, c1, 0, 0, 0, false);                    // $\steptwo$
+  cb_pop_front(c0, 1);
+}
+tile_regs_commit();
+pack_tile(0, c16);                                         // $\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
 
@@ -126,14 +143,15 @@ pack_tile(0, c16);                               // $\stepthree$
 
 \begin{figure}[t]
   \centering\footnotesize\sffamily
+  \includegraphics[width=0.62\columnwidth]{figures/tile64.pdf}\par\vspace{3pt}
   \textbf{(a) x86 AVX-512 (C intrinsics)}\par\vspace{1pt}
   \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmavx}}\par\vspace{3pt}
   \textbf{(b) AMD CDNA3 (HIP)}\par\vspace{1pt}
   \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmcdna}}\par\vspace{3pt}
   \textbf{(c) Tenstorrent Blackhole (Tensix, \texttt{tt-metal})}\par\vspace{1pt}
   \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmtensix}}\par
-  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ in three native interfaces, with the same three steps (\stepone~load and stage, \steptwo~multiply-accumulate, \stepthree~store). Every line is Alloy's own output for this tile. The AVX-512 and Tensix kernels ran against a reference; the CDNA3 kernel has not run yet.}
-  \Description{Three stacked three-line code panels for one 64x64x64 tiled matrix multiply-accumulate: x86 AVX-512 intrinsics, AMD CDNA3 HIP with XOR-swizzled LDS and MFMA, and Tenstorrent Tensix tile calls, each line marked load, compute, or store.}
+  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ in three native interfaces with the same three steps: \stepone~load a row strip of $A$, a column strip of $B$, and $C$'s tile into on-chip storage, \steptwo~multiply-accumulate in place, and \stepthree~store the tile to $C$. Every code line is Alloy's own output for this tile. The AVX-512 and Tensix kernels ran against a reference; the CDNA3 kernel has not run yet.}
+  \Description{A tile diagram above three code panels. In the diagram, an orange row strip of A, a blue column strip of B, and a red tile of C load into an accumulator (step 1), which multiplies in place (step 2) and stores back to C's tile (step 3). Below, three loop nests of eight to nine lines each: x86 AVX-512 intrinsics, AMD CDNA3 HIP with XOR-swizzled LDS and MFMA, and Tenstorrent Tensix tile calls, with each line marked load, compute, or store.}
   \label{fig:gemm64-teaser}
 \end{figure}
 
