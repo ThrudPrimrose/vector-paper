@@ -95,17 +95,17 @@ Coding agents write fast compute kernels when public target code is abundant, ye
 
 % Poster-child teaser figure on Page 1 (matches CPF line-numbered listing style + user sketch).
 \newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.34\textwidth}
-% check: alloy.isa tile cpu gemm 64 64 64
+% check: alloy.isa tile avx512 gemm 64 64 64
 \begin{lstlisting}[style=codecs]
-for (; i + 4 <= m; i += 4) {
- for (int p = 0; p < k; ++p) {
-  TC a0 = a[(i + 0) * lda + p], ...;    //$\stepone$
-  const TA *restrict row = b + p * ldb;
-  _Pragma("omp simd") for (int j = 0; j < n; ++j) {
-   TC bj = row[j];
-   c[(i + 0) * ldc + j] += a0 * bj;     //$\steptwo$
-   ...
-   c[(i + 3) * ldc + j] += a3 * bj;     //$\stepthree$
+for (int i = 0; i < m; i += 4)
+ for (int j = 0; j < n; j += 16) {
+  __m512 c0 = _mm512_loadu_ps(&c[(i+0)*ldc+j]); //$\stepone$
+  ...
+  for (int p = 0; p < k; ++p) {
+   __m512 bp = _mm512_loadu_ps(&b[p*ldb+j]);
+   c0=_mm512_fmadd_ps(_mm512_set1_ps(...),bp,c0); //$\steptwo$
+   ... }
+  _mm512_storeu_ps(&c[(i+0)*ldc+j], c0); } //$\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
 
@@ -145,18 +145,18 @@ for (int k0 = 0; k0 < K; k0 += block) {
 \newsavebox{\gemmtensix}\begin{lrbox}{\gemmtensix}\begin{minipage}{0.35\textwidth}
 % check: tensix-matmul
 \begin{lstlisting}[style=codecs]
-mm_init(c0, c1, c16);                      //$\stepone$
+mm_init(c0, c1, c16);
 cb_reserve_back(c16, 1);
 tile_regs_acquire();
 for (uint32_t kt = 0; kt < num_tiles; ++kt) {
- cb_wait_front(c0, 1);
+ cb_wait_front(c0, 1);                      //$\stepone$
  cb_wait_front(c1, 1);
- matmul_tiles(c0, c1, 0, 0, 0, false);     //$\steptwo$
+ matmul_tiles(c0, c1, 0, 0, 0, false);      //$\steptwo$
  cb_pop_front(c0, 1);
- cb_pop_front(c1, 1);
+ cb_pop_front(c1, 1); }
 tile_regs_commit();
 tile_regs_wait();
-pack_tile(0, c16);                         //$\stepthree$
+pack_tile(0, c16);                          //$\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
 
@@ -197,7 +197,7 @@ pack_tile(0, c16);                         //$\stepthree$
 \newsavebox{\gemmgrid}\begin{lrbox}{\gemmgrid}%
 \begin{tabular}{@{}l@{\hspace{8pt}}l@{}}
   \begin{minipage}[t]{0.35\textwidth}
-    \textbf{\sffamily\footnotesize (a) x86 CPU (FMA loop, \texttt{-march=native})}\par\vspace{1.5pt}
+    \textbf{\sffamily\footnotesize (a) x86 AVX-512}\par\vspace{1.5pt}
     \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmavx}}
   \end{minipage}
   &
@@ -223,7 +223,7 @@ pack_tile(0, c16);                         //$\stepthree$
   \begin{tabular}{@{}m{0.22\textwidth}@{\hspace{5pt}\color{black!25}\vrule\hspace{7pt}}m{0.75\textwidth}@{}}
     \centering\usebox{\gemmdiag} & \usebox{\gemmgrid}
   \end{tabular}
-  \caption{One $64\times 64\times 64$ tiled matrix multiply-accumulate ($C \mathrel{+}= A \times B$) lowers across four targets using Alloy's checked target files (\texttt{alloy/isa/}), mapping \stepone~load/stage, \steptwo~matrix multiply-accumulate, and \stepthree~store/sync. Although all four architectures share the same three-step algorithm, their intrinsics, swizzles, and synchronization barriers are incompatible, motivating execution-checked transfer-tuning.}
+  \caption{One $64\times 64\times 64$ tiled matrix multiply-accumulate ($C \mathrel{+}= A \times B$) lowers across four targets using Alloy's checked lookup (\texttt{alloy\_isa}), mapping \stepone~load/stage, \steptwo~matrix multiply-accumulate, and \stepthree~store/sync. Although all four architectures share the same three-step algorithm, their intrinsics, swizzles, and synchronization barriers are incompatible, motivating execution-checked transfer-tuning.}
   \Description{Two-part figure with a 64x64x64 GEMM tile diagram and numbered 1-load, 2-mma, 3-store legend on the left, separated by a vertical rule from a 2x2 grid of line-numbered syntax-highlighted code panels for x86 AVX-512, AMD MI300A CDNA3, NVIDIA Hopper CUDA, and Tenstorrent Blackhole Tensix.}
   \label{fig:gemm64-teaser}
 \end{teaserfigure}

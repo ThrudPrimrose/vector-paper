@@ -1,10 +1,11 @@
-% Listing palette: VS Code "Light 2026", matching the CPF paper's palette.yaml / codepalette.tex.
-% Load after xcolor. One definition per color; never override inline in paper sections.
-\definecolor{codekw}{HTML}{CF222E}    % control-flow and language keywords, types
-\definecolor{codeann}{HTML}{0550AE}   % annotations, pragmas, intrinsics, tool commands
-\definecolor{codearr}{HTML}{953800}   % array (container) names
-\definecolor{codenum}{HTML}{098658}   % numeric literals
-\definecolor{codestr}{HTML}{0A3069}   % strings
-\definecolor{codecom}{HTML}{8250DF}   % comments
-\definecolor{codetxt}{HTML}{1F2328}   % scalars, operators, punctuation
-\definecolor{codeln}{HTML}{8C959F}    % line numbers
+% Global paper color palette aligned with hpcagent_bench.stats.palette (tab20 dark-first) + style neutrals.
+% Load after xcolor. One definition per color; shared across Figure 1 (TikZ + CPF listings),
+% Figure 2 (Draw.io architecture overview), and all Matplotlib experiment figures (E1-E4).
+\definecolor{codeann}{HTML}{1F77B4}   % Primary Blue (tab20[0]): annotations, intrinsics, Step 1 load/stage
+\definecolor{codekw}{HTML}{D62728}    % Accent Red (tab20[6]): keywords, types, Step 2 mma/compute
+\definecolor{codenum}{HTML}{2CA02C}   % Success Green (tab20[4]): numeric literals, Step 3 store/sync
+\definecolor{codearr}{HTML}{C85A00}   % Darkened Orange (tab20[2] family): array/container names
+\definecolor{codestr}{HTML}{155280}   % Deep Blue (tab20[0] darkened): strings
+\definecolor{codecom}{HTML}{9467BD}   % Agent Purple (tab20[8]): comments
+\definecolor{codetxt}{HTML}{1C1C1E}   % Global Ink (style.INK): scalars, operators, punctuation
+\definecolor{codeln}{HTML}{6B6B70}    % Global Muted (style.MUTED): line numbers

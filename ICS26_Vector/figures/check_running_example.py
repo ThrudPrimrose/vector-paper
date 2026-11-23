@@ -23,8 +23,8 @@ MARKER = re.compile(r"//\s*\$\\step\w+\$|\$\\step\w+\$")
 
 
 def squeezed(line: str) -> str:
-    """The line without step markers, a macro's trailing backslash, and whitespace."""
-    return re.sub(r"\s+", "", MARKER.sub("", line)).removesuffix("\\").removesuffix("//")
+    """The line without step markers, a macro's trailing backslash, trailing closing brace, and whitespace."""
+    return re.sub(r"\s+", "", MARKER.sub("", line)).removesuffix("\\").removesuffix("//").rstrip("}")
 
 
 def alloy_isa(args: list[str]) -> str:
@@ -64,9 +64,17 @@ def found(listing: list[str], source: str) -> list[str]:
 def transcript(listing: list[str]) -> list[str]:
     missing: list[str] = []
     blocks: list[tuple[str, list[str]]] = []
+    continuing = False
     for line in listing:
         if line.startswith("$ "):
-            blocks.append((line[2:], []))
+            cmd = line[2:]
+            continuing = cmd.rstrip().endswith("\\")
+            blocks.append((cmd.rstrip().removesuffix("\\").rstrip(), []))
+        elif continuing and blocks:
+            part = line.strip()
+            continuing = part.endswith("\\")
+            prev_cmd, prev_out = blocks[-1]
+            blocks[-1] = (f"{prev_cmd} {part.removesuffix(chr(92)).rstrip()}", prev_out)
         elif blocks:
             blocks[-1][1].append(line)
     for command, output in blocks:
