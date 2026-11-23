@@ -299,13 +299,13 @@ Our evaluation tests four core claims of transfer-tuning across frozen corpora a
 \subsection{Per-Scope Selection Against DaCe's Default Build}
 \label{sec:e1-retime}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/e1_retime_ault.pdf}
-  \caption{Speedup of Alloy's selected build over DaCe's default build for the 33 (kernel, column) pairs of the loop-level corpus whose library differs, on an AMD EPYC~7742 (judge image with GCC~16.0.1 and Clang~22.1.8). Columns: profiled, profiled at the reference's floating-point flags (\texttt{profile-ref-fp}), and speculative. Each build was graded in 3 interleaved rounds (dot: median ratio, bar: range); a pair wins or loses only when every Alloy grade lies outside the range of the default build's grades.}
-  \Description{Horizontal dot plot, one row per kernel and column, of the median speedup over DaCe's default build with the range over three rounds on a log-2 axis from 0.6 to 1.4: 22 green wins from 1.04 to 1.40, 9 gray ties at about 1.0 (scan_levels with wide ranges), and 2 red losses for fuse_physics_into_scan at 0.85 and 0.86.}
+  \includegraphics[width=\textwidth]{figures/e1_retime.pdf}
+  \caption{Speedup of Alloy's selected build over DaCe's default build for the 33 (kernel, column) pairs of the loop-level corpus whose library differs, on an AMD EPYC~7742 (judge image with GCC~16.0.1 and Clang~22.1.8). Marker shape gives the column (profiled, profiled at the reference's floating-point flags, speculative). Each build was graded in 3 interleaved rounds (marker: median ratio, bar: range); a pair wins or loses only when every Alloy grade lies outside the range of the default build's grades.}
+  \Description{Dot plot with one point per kernel and column on the x axis, sorted by speedup, and the median speedup over DaCe's default build on a log-2 y axis from 0.6 to 1.4, with the range over three rounds as a bar: 2 red losses for fuse_physics_into_scan at 0.85 and 0.86, 9 gray ties at about 1.0 (the scan_levels kernels with wide ranges), and 22 green wins from 1.04 to 1.40, the largest tsvc_2_va.}
   \label{fig:e1-retime}
-\end{figure}
+\end{figure*}
 
 Alloy's per-scope selection beat DaCe's default build on 22 of the 33 pairs whose library differed, by 1.04--1.40$\times$, and lost on one kernel, \texttt{fuse\_physics\_into\_scan} (0.85--0.86$\times$, Figure~\ref{fig:e1-retime}).
 
@@ -333,7 +333,15 @@ Alloy's per-scope selection beat DaCe's default build on 22 of the 33 pairs whos
   \label{tab:e4-ladder}
 \end{table}
 
-The verified rungs matched libmvec at \texttt{strict} and beat it at \texttt{relaxed} and \texttt{fast}, while every rung kept its stated error bound (Table~\ref{tab:e4-ladder}). \texttt{alloy\_isa time} timed $y_i \mathrel{+}= f(x_i)$ over 4096 elements, reporting the best of 9 repetitions of 1024 passes; GCC reached libmvec through \texttt{-O3 -ffast-math}, which carries no per-call error bound. The \texttt{strict} rungs stayed within 2.98~ulp in f32 and 2.62~ulp in f64 and ran at 0.85--1.06$\times$ libmvec in geometric mean; the \texttt{relaxed} rungs (at most 2.75 and 3.60~ulp) reached 0.99--1.32$\times$, and the \texttt{fast} rungs, bounded in absolute error, 1.34--1.74$\times$. Against the scalar libm calls a compiler emits without \texttt{-ffast-math}, the \texttt{strict} rungs ran 4.65--15.81$\times$ faster. Per function, \texttt{strict} ranged from 0.55$\times$ to 1.79$\times$ libmvec, so an agent or a sweep picks, per call, the fastest rung that meets its error bound.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/e4_ladder.pdf}
+  \caption{Speedup of each ladder rung over libmvec per function on a Xeon Gold~6140 (Skylake-SP, AVX-512), f32 (left) and f64 (right); \texttt{fmod} has no libmvec entry. Every \texttt{strict} and \texttt{relaxed} rung meets its verified ulp bound, and \texttt{fast} its absolute bound.}
+  \Description{Two panels of points, one column of three markers per function on the x axis (acos to tanh), speedup over libmvec on a log-2 y axis from 0.5 to 4: strict from 0.56 (f32 log10) to 1.53 (f32 asin), relaxed at or above strict on every function, and fast highest, up to 2.26 for f32 pow.}
+  \label{fig:e4-ladder}
+\end{figure*}
+
+The verified rungs matched libmvec at \texttt{strict} and beat it at \texttt{relaxed} and \texttt{fast}, while every rung kept its stated error bound (Table~\ref{tab:e4-ladder}). \texttt{alloy\_isa time} timed $y_i \mathrel{+}= f(x_i)$ over 4096 elements, reporting the best of 9 repetitions of 1024 passes; GCC reached libmvec through \texttt{-O3 -ffast-math}, which carries no per-call error bound. The \texttt{strict} rungs stayed within 2.98~ulp in f32 and 2.62~ulp in f64 and ran at 0.85--1.06$\times$ libmvec in geometric mean; the \texttt{relaxed} rungs (at most 2.75 and 3.60~ulp) reached 0.99--1.32$\times$, and the \texttt{fast} rungs, bounded in absolute error, 1.34--1.74$\times$. Against the scalar libm calls a compiler emits without \texttt{-ffast-math}, the \texttt{strict} rungs ran 4.65--15.81$\times$ faster. Per function, \texttt{strict} ranged from 0.55$\times$ to 1.79$\times$ libmvec (Figure~\ref{fig:e4-ladder} for AVX-512), so an agent or a sweep picks, per call, the fastest rung that meets its error bound.
 
 % Full cluster evaluation sections follow the four contributions and frozen experiment matrix; remaining numbers enter once runs complete.
 \pending{Full cluster evaluation results to come (Anchor, E1, E1b, E2, E3, E4). Planned subsections: (1)~Transfer and model-size study (E3: \texttt{e3/analyze.py}): frontier and local open-weight models in three configurations and three repetitions on GH200 CUDA, MI300A HIP, Blackhole hardware, and SoftHier GVSoC (functional correctness only), reporting solve rate, failure taxonomy, vendor-library speedups, and tool-call provenance. (2)~Manuals versus tool ablation (E3): comparing \texttt{none}, \texttt{docs-md}, and \texttt{tool} with transcript counts. (3)~Per-scope codegen sweep (Anchor: \texttt{anchor/compilers.sh}; E1/E1b/E2: \texttt{e1/analyze.py}, \texttt{e2/analyze.py}): three-round interleaved E1 grades beside MCompiler, DaCe default, matched-FP profile selection, speculative regret excluding the 40 calibration kernels, E1b gain-versus-budget curve at $1\times$/$3\times$/$10\times$, per-axis gains, and GPU HIP/CUDA sweeps. (4)~E4 ladder beside Intel SVML and AMD LibM, on Arm (NEON, SVE), GPUs, and Blackhole SFPU.}
