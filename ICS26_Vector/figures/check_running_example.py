@@ -3,7 +3,7 @@
     python figures/check_running_example.py        # from ICS26_Vector/, with alloy importable
 
 A listing in main.tex or draft_ics27.tex preceded by a ``% check: <source>`` line is compared with that source's
-text. ``<source>`` is ``alloy.isa <args>`` (run as ``python -m alloy.isa <args>``), ``tensix-matmul`` (the Tensix
+text; a ``% check: <source> :: <fragment>`` line checks one table cell's fragment instead. ``<source>`` is ``alloy.isa <args>`` (run as ``python -m alloy.isa <args>``), ``tensix-matmul`` (the Tensix
 harness's compute kernel for the ``mma`` row, 0.6x spelling as on the card), or ``transcript`` (each ``$ `` line of the
 listing is a command, run as shown, and the lines after it are checked against its output). Whitespace is ignored,
 step markers (``//$\\stepone$``) are dropped, and ``...`` skips text inside one line. The listing's lines must appear in
@@ -84,6 +84,10 @@ def listings(path: pathlib.Path) -> list[tuple[int, str, list[str]]]:
     for n, line in enumerate(lines):
         if not (m := CHECK.match(line)):
             continue
+        if " :: " in m.group(1):  # a table cell: the fragment after :: must be in the source
+            source, fragment = m.group(1).split(" :: ", 1)
+            out.append((n + 1, source.strip(), [fragment]))
+            continue
         begin = next(i for i in range(n + 1, len(lines)) if r"\begin{lstlisting}" in lines[i])
         end = next(i for i in range(begin, len(lines)) if r"\end{lstlisting}" in lines[i])
         out.append((n + 1, m.group(1).strip(), lines[begin + 1 : end]))
@@ -97,7 +101,7 @@ def main() -> int:
             checked += 1
             if source == "transcript":
                 missing = transcript(listing)
-            elif source == "tensix-matmul":
+            elif source == "tensix-matmul":  # the 0.6x compute kernel the card runs
                 missing = found(listing, tensix_matmul())
             elif source.startswith("alloy.isa "):
                 missing = found(listing, alloy_isa(shlex.split(source)[1:]))
@@ -107,7 +111,7 @@ def main() -> int:
                 print(f"{name}:{line}: not in {source}: {m.strip()}")
             failures += bool(missing)
     print(f"{checked} listings checked, {failures} differ")
-    assert checked >= 5, "the teaser's four panels and Listing 1 carry check lines"
+    assert checked >= 11, "the teaser's four panels, Listing 1, and Table 1's six cells carry check lines"
     return 1 if failures else 0
 
 
