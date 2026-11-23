@@ -1,0 +1,7 @@
+# gitleaks: the default rules, without BibTeX files (DOIs, arXiv ids and URL hashes read as keys).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "BibTeX entries"
+paths = ['''\.bib$''']
