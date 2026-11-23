@@ -290,13 +290,13 @@ Our evaluation tests four core claims of transfer-tuning across frozen corpora a
 \subsection{Transcendental Precision Versus Throughput (E4 Microbenchmark)}
 \label{sec:eval-e4-micro}
 
-\begin{figure*}[!t]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/transcendental_2x2_exp_log.pdf}
+  \includegraphics[width=\columnwidth]{figures/transcendental_2x2_exp_log.pdf}
   \caption{Transcendental precision versus AVX-512 throughput for single-precision \texttt{exp} (left) and \texttt{log} (right) on AMD Ryzen~7 8845HS (Zen~4, GCC~15.2, glibc~2.43 \texttt{libmvec}, SLEEF~3.9.0; \texttt{hpcagent\_bench.stats} print scale). Minimax polynomials cut max ulp error by up to 17.4$\times$ over Taylor at matched runtime (top), and sub-1-ulp inline rungs outpace \texttt{libmvec} and SLEEF \texttt{u10} (bottom, medians with 95\% bootstrap confidence intervals).}
-  \Description{Two-by-two matplotlib plot in hpcagent_bench print style comparing exhaustive max ulp error (top row) and AVX-512 median runtime in nanoseconds per element with 95 percent bootstrap intervals (bottom row) for single-precision exp and log across Alloy Taylor, Alloy minimax, scalar libm, glibc libmvec, and SLEEF.}
+  \Description{One-column two-by-two matplotlib plot in hpcagent_bench print style comparing exhaustive max ulp error (top row) and AVX-512 median runtime in nanoseconds per element with 95 percent bootstrap intervals (bottom row) for single-precision exp and log across Alloy Taylor, Alloy minimax, scalar libm, glibc libmvec, and SLEEF.}
   \label{fig:e4-transcendental}
-\end{figure*}
+\end{figure}
 
 We benchmarked single-precision \texttt{exp} and \texttt{log} on an AMD Ryzen~7 8845HS (Zen~4) against GCC~15.2, glibc~2.43 \texttt{libmvec}, and SLEEF~3.9.0 (Figure~\ref{fig:e4-transcendental}). The same driver runs on AVX2 and AVX-512 and auto-detects Intel SVML and AMD LibM on cluster hosts. Every implementation was verified exhaustively over all finite f32 inputs in its domain ($2.24\times 10^{9}$ for \texttt{exp}, $1.67\times 10^{9}$ for \texttt{log}) against a \texttt{double} \texttt{libm} reference and timed L1-resident ($N=4096$, 31 interleaved repetitions, 95\% bootstrap median confidence intervals). Inline polynomial builds used default \texttt{-O2} with FMA contraction enabled; disabling contraction (\texttt{-ffp-contract=off}) shifted \texttt{log} \texttt{relaxed} from 0.91 to 0.95~ulp, matching our checked ladder tables.
 

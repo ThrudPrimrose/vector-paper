@@ -93,141 +93,48 @@ Coding agents write fast compute kernels when public target code is abundant, ye
 \ccsdesc[100]{Computing methodologies~Artificial intelligence}
 \keywords{Coding agents, compiler autotuning, heterogeneous accelerators, instruction set architecture, vectorization}
 
-% Poster-child teaser figure on Page 1: five-line panels of Alloy's own tile output (checked by alloy-workspace paper-tools/check_running_example.py) + tiled GEMM schematic.
-\newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.345\textwidth}
+
+% Running-example figure: three-line panels of Alloy's own tile output (checked by alloy-workspace
+% paper-tools/check_running_example.py).
+\newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.455\textwidth}% the column (\\columnwidth is set only at \\maketitle)
 % check: alloy.isa tile avx512 gemm 64 64 64
 \begin{lstlisting}[style=codecs]
-__m512 c0 = _mm512_loadu_ps(&c[(i+0)*ldc+j]); // $\stepone$
-for (int p = 0; p < k; ++p) {
- __m512 bp = _mm512_loadu_ps(&b[p*ldb+j]);
- c0=_mm512_fmadd_ps(_mm512_set1_ps(...),bp,c0); }// $\steptwo$
-_mm512_storeu_ps(&c[(i+0)*ldc+j], c0);         // $\stepthree$
+__m512 c0 = _mm512_loadu_ps(&c[(i+0)*ldc+j]);    // $\stepone$
+c0=_mm512_fmadd_ps(_mm512_set1_ps(...),bp,c0);   // $\steptwo$
+_mm512_storeu_ps(&c[(i+0)*ldc+j], c0);           // $\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
-
-\newsavebox{\gemmcdna}\begin{lrbox}{\gemmcdna}\begin{minipage}{0.365\textwidth}
+\newsavebox{\gemmcdna}\begin{lrbox}{\gemmcdna}\begin{minipage}{0.455\textwidth}% the column (\\columnwidth is set only at \\maketitle)
 % check: alloy.isa tile gfx942 gemm 64 64 64 --in f16 --acc f32 --no-verify
 \begin{lstlisting}[style=codecs]
 sA[r*8+(c^(r&7))] = ...(a+(m0+r)*row_bytes+at); // $\stepone$
-__syncthreads();
-const alloy_long2 ca = sA[ra*8+(ch^(ra&7))];
 acc = alloy_mfma<E>(ca.x, cb.x, acc);            // $\steptwo$
 C[row * N + col] = acc[g];                       // $\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
-
-\newsavebox{\gemmcuda}\begin{lrbox}{\gemmcuda}\begin{minipage}{0.345\textwidth}
-% check: alloy.isa tile sm90 gemm 64 64 64 --in f16 --acc f32 --no-verify
-\begin{lstlisting}[style=codecs]
-alloy_mbar_arrive_expect_tx(&bar, ...);
-alloy_tma_load_2d(sA, &tmA, &bar, k0, m0); // $\stepone$
-alloy_mbar_wait(&bar, phase);
-alloy_wgmma<E>(d, da+(kk*32>>4), ...);     // $\steptwo$
-alloy_c_put(C, M, N, r, c, d[4*i+0]), ...; // $\stepthree$
-\end{lstlisting}
-\end{minipage}\end{lrbox}
-
-\newsavebox{\gemmtensix}\begin{lrbox}{\gemmtensix}\begin{minipage}{0.365\textwidth}
+\newsavebox{\gemmtensix}\begin{lrbox}{\gemmtensix}\begin{minipage}{0.455\textwidth}% the column (\\columnwidth is set only at \\maketitle)
 % check: tensix-matmul
 \begin{lstlisting}[style=codecs]
-cb_wait_front(c0, 1);                 // $\stepone$
-cb_wait_front(c1, 1);
-matmul_tiles(c0, c1, 0, 0, 0, false); // $\steptwo$
-tile_regs_commit();
-pack_tile(0, c16);                    // $\stepthree$
+cb_wait_front(c0, 1);                            // $\stepone$
+matmul_tiles(c0, c1, 0, 0, 0, false);            // $\steptwo$
+pack_tile(0, c16);                               // $\stepthree$
 \end{lstlisting}
 \end{minipage}\end{lrbox}
 
-\newsavebox{\gemmdiag}\begin{lrbox}{\gemmdiag}%
-\begin{tikzpicture}[
-  >=Latex,
-  mat/.style={draw=black!60, fill=black!3, minimum size=0.82cm, rounded corners=1.2pt, font=\sffamily\footnotesize\bfseries},
-  pill/.style={draw=#1!65, fill=#1!8, rounded corners=2pt, inner xsep=3.5pt, inner ysep=2.2pt, text width=3.25cm, align=left, font=\sffamily\scriptsize, text=codetxt},
-  arr/.style={->, line width=0.9pt, #1},
-  badge/.style={circle, inner sep=0.8pt, font=\sffamily\bfseries\tiny, draw=#1, fill=#1!14, text=#1}
-]
-  % Header label
-  \node[font=\sffamily\footnotesize\bfseries, text=codetxt] (hdr) at (1.55, 2.24) {Tiled GEMM ($64{\times}64{\times}64$)};
-
-  % Matrix B (top-middle, tiled grid + highlighted column strip)
-  \node[mat] (B) at (1.55, 1.52) {};
-  \draw[black!18, very thin] ($(B.north west)+(0.205,0)$) -- ($(B.south west)+(0.205,0)$)
-                             ($(B.north west)+(0.41,0)$) -- ($(B.south west)+(0.41,0)$)
-                             ($(B.north west)+(0.615,0)$) -- ($(B.south west)+(0.615,0)$)
-                             ($(B.north west)+(0,-0.273)$) -- ($(B.north east)+(0,-0.273)$)
-                             ($(B.north west)+(0,-0.546)$) -- ($(B.north east)+(0,-0.546)$);
-  \fill[codeann!28] ($(B.north west)+(0.41,0)$) rectangle ($(B.south west)+(0.615,0)$);
-  \node[font=\sffamily\footnotesize\bfseries, text=codetxt] at (B) {$B$};
-  \node[badge=codeann] at ($(B.north east)+(0.13,-0.02)$) {1};
-
-  % Matrix A (bottom-left, tiled grid + highlighted row strip)
-  \node[mat] (A) at (0.34, 0.38) {};
-  \draw[black!18, very thin] ($(A.north west)+(0.273,0)$) -- ($(A.south west)+(0.273,0)$)
-                             ($(A.north west)+(0.546,0)$) -- ($(A.south west)+(0.546,0)$)
-                             ($(A.north west)+(0,-0.205)$) -- ($(A.north east)+(0,-0.205)$)
-                             ($(A.north west)+(0,-0.41)$) -- ($(A.north east)+(0,-0.41)$)
-                             ($(A.north west)+(0,-0.615)$) -- ($(A.north east)+(0,-0.615)$);
-  \fill[codeann!28] ($(A.north west)+(0,-0.205)$) rectangle ($(A.north east)+(0,-0.41)$);
-  \node[font=\sffamily\footnotesize\bfseries, text=codetxt] at (A) {$A$};
-  \node[badge=codeann] at ($(A.north west)+(0.10,0.14)$) {1};
-
-  % Accumulator tile C (center, highlighted active tile)
-  \node[mat, draw=codekw!75, fill=codekw!6] (C) at (1.55, 0.38) {};
-  \fill[codekw!25] ($(C.north west)+(0.41,-0.205)$) rectangle ($(C.north west)+(0.615,-0.41)$);
-  \node[font=\sffamily\footnotesize\bfseries, text=codekw!90!black] at (C) {$C$};
-  \node[badge=codekw] at ($(C.south east)+(0.12,-0.10)$) {2};
-
-  % Drained Output C (right)
-  \node[mat, draw=codenum!75, fill=codenum!8, minimum size=0.68cm] (Cout) at (2.82, 0.38) {};
-  \node[font=\sffamily\footnotesize\bfseries, text=codenum!90!black] at (Cout) {$C$};
-  \draw[arr=codenum] (C.east) -- node[above, yshift=1.5pt, badge=codenum]{3} (Cout.west);
-
-  % Dataflow arrows A -> C, B -> C
-  \draw[arr=codeann] (A.east) -- (C.west);
-  \draw[arr=codeann] (B.south) -- (C.north);
-
-  % Compact 3-step pill legend directly underneath (zero wasted space)
-  \node[pill=codeann] (p1) at (1.55, -0.36) {\stepone\;\textbf{Load / Stage} \hfill{\color{black!55}\tiny Reg/SMEM/LDS/CB}};
-  \node[pill=codekw]  (p2) at (1.55, -0.78) {\steptwo\;\textbf{Compute / MMA} \hfill{\color{black!55}\tiny FMA/MFMA/WGMMA}};
-  \node[pill=codenum] (p3) at (1.55, -1.20) {\stepthree\;\textbf{Sync \& Store} \hfill{\color{black!55}\tiny Barrier/Wait $\to$ Mem}};
-\end{tikzpicture}%
-\end{lrbox}
-
-\newsavebox{\gemmgrid}\begin{lrbox}{\gemmgrid}%
-\begin{tabular}{@{}l@{\hspace{7pt}}l@{}}
-  \begin{minipage}[t]{0.355\textwidth}
-    \textbf{\sffamily\footnotesize (a) x86 AVX-512 (C intrinsics)}\par\vspace{1pt}
-    \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmavx}}
-  \end{minipage}
-  &
-  \begin{minipage}[t]{0.375\textwidth}
-    \textbf{\sffamily\footnotesize (b) AMD MI300A (CDNA3 HIP / MFMA)}\par\vspace{1pt}
-    \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmcdna}}
-  \end{minipage}
-  \\[4pt]
-  \begin{minipage}[t]{0.355\textwidth}
-    \textbf{\sffamily\footnotesize (c) NVIDIA Hopper (CUDA \texttt{sm\_90a})}\par\vspace{1pt}
-    \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmcuda}}
-  \end{minipage}
-  &
-  \begin{minipage}[t]{0.375\textwidth}
-    \textbf{\sffamily\footnotesize (d) Tenstorrent Blackhole (Tensix \texttt{tt-metal})}\par\vspace{1pt}
-    \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmtensix}}
-  \end{minipage}
-\end{tabular}%
-\end{lrbox}
-
-\begin{teaserfigure}
-  \centering
-  \begin{tabular}{@{}m{0.23\textwidth}@{\hspace{5pt}\color{black!25}\vrule\hspace{7pt}}m{0.74\textwidth}@{}}
-    \centering\usebox{\gemmdiag} & \usebox{\gemmgrid}
-  \end{tabular}
-  \caption{One $64\times 64\times 64$ tiled matrix multiply-accumulate ($C \mathrel{+}= A \times B$) lowers across four architectures into incompatible native interfaces (AVX-512 intrinsics, CDNA3 XOR-swizzled LDS + MFMA, Hopper TMA + \texttt{wgmma}, and Tensix circular buffers) while sharing the same three-step schedule (\stepone~load/stage, \steptwo~compute/MMA, \stepthree~sync \& store). Every code line is Alloy's own output for this tile.}
-  \Description{Two-part teaser figure showing a compact tiled 64x64x64 GEMM diagram with a three-pill numbered legend on the left, separated by a vertical rule from a 2x2 grid of five-line native code snippets for x86 AVX-512 intrinsics, AMD MI300A CDNA3 MFMA, NVIDIA Hopper TMA and wgmma, and Tenstorrent Blackhole Tensix tile calls.}
-  \label{fig:gemm64-teaser}
-\end{teaserfigure}
-
 \maketitle
+
+\begin{figure}[t]
+  \centering\footnotesize\sffamily
+  \textbf{(a) x86 AVX-512 (C intrinsics)}\par\vspace{1pt}
+  \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmavx}}\par\vspace{3pt}
+  \textbf{(b) AMD CDNA3 (HIP)}\par\vspace{1pt}
+  \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmcdna}}\par\vspace{3pt}
+  \textbf{(c) Tenstorrent Blackhole (Tensix, \texttt{tt-metal})}\par\vspace{1pt}
+  \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmtensix}}\par
+  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ in three native interfaces, with the same three steps (\stepone~load and stage, \steptwo~multiply-accumulate, \stepthree~store). Every line is Alloy's own output for this tile. The AVX-512 and Tensix kernels ran (Zen~4, Blackhole); the CDNA3 kernel has not run yet.}
+  \Description{Three stacked three-line code panels for one 64x64x64 tiled matrix multiply-accumulate: x86 AVX-512 intrinsics, AMD CDNA3 HIP with XOR-swizzled LDS and MFMA, and Tenstorrent Tensix tile calls, each line marked load, compute, or store.}
+  \label{fig:gemm64-teaser}
+\end{figure}
 
 \input{draft_ics27}
 
