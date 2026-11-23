@@ -287,7 +287,7 @@ Four concrete bounds govern our evaluation and current implementation. First, ou
 
 Our evaluation tests four core claims of transfer-tuning across frozen corpora and strong vendor baselines. We organize the evaluation into five experiments: a baseline compiler-variance sweep (Anchor), the deterministic CPU/GPU codegen sweep and its tuning-budget curve (E1 and E1b), per-axis sweep ablations (E2), the three-configuration agent ablation (E3), and the transcendental math ladder (E4). Specifically, we measure: (i)~how unassisted agents degrade as public target code shrinks and how vendor ISA manuals and \texttt{alloy\_isa} recover performance across model scales (E3); (ii)~how much \texttt{alloy\_sweep} reduces compiler variance over DaCe's default build, matched-precision C, and MCompiler alongside speculative regret and E1b's budget curve (Anchor, E1, E1b, E2); (iii)~how Alloy's minimax math ladder trades precision for throughput against Taylor series and vendor libraries (E4); and (iv)~how checked verdicts transfer on emerging targets (Blackhole silicon and SoftHier GVSoC). All upcoming cluster figures (E1--E4) use the \texttt{hpcagent\_bench} plotting library at print scale.
 
-\subsection{Per-Scope Selection Against DaCe's Default Build (E1 Retime)}
+\subsection{Per-Scope Selection Against DaCe's Default Build}
 \label{sec:e1-retime}
 
 \begin{figure}[t]
