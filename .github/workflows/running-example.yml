@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ThrudPrimrose/alloy
-          ref: 0db4e1191940674d2cc154c68647191390934f0b
+          ref: e2ad8da0421218ef98185ded3eed8121de5caea3
           path: alloy
       - uses: astral-sh/setup-uv@v6
         with:
