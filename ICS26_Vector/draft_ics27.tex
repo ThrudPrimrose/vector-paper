@@ -322,15 +322,15 @@ Alloy's per-scope selection beat DaCe's default build on 22 of the 33 pairs whos
     \toprule
     \textbf{Budget} & \textbf{Kernels} & \textbf{Wins} & \textbf{Ties} & \textbf{Losses} & \textbf{Gain} & \textbf{Tuning (s)} & \textbf{Picks} \\
     \midrule
-    $3\times$  & 45 & 1 & 39 & 5 & 1.00 & 293 (831)  & 1 \\
-    $10\times$ & 44 & 1 & 40 & 3 & 1.00 & 279 (1496) & 4 \\
+    $3\times$  & 52 & 2 & 45 & 5 & 1.00 & 294 (831)  & 3 \\
+    $10\times$ & 51 & 1 & 47 & 3 & 1.00 & 284 (1496) & 6 \\
     \bottomrule
   \end{tabular}
-  \caption{Alloy alone at $3\times$ and $10\times$ the kernel's agent budget on the EPYC~7742 against the plain program, for 50 kernels of an 80-kernel loop-level sample: wins, ties, and losses outside the plain program's spread over 3 interleaved rounds, geometric-mean gain, median (maximum) tuning seconds, and kernels whose pick differs from the plain program}
+  \caption{Alloy alone at $3\times$ and $10\times$ the kernel's agent budget on the EPYC~7742 against the plain program, for 60 kernels of an 80-kernel loop-level sample: wins, ties, and losses outside the plain program's spread over 3 interleaved rounds, geometric-mean gain, median (maximum) tuning seconds, and kernels whose pick differs from the plain program}
   \label{tab:e1b}
 \end{table}
 
-A larger tuning budget left Alloy's pick unchanged (Table~\ref{tab:e1b}). At both $3\times$ and $10\times$ the agent budget, profiled selection reached a geometric-mean gain of 1.00 over the plain program, and every win or loss lay within 0.995--1.006$\times$. Tuning ended after a median of 293\,s at $3\times$ and 279\,s at $10\times$, so the tenfold budget went unused. Alloy delivered a build other than the plain program on one kernel at $3\times$ and on four at $10\times$, so at least four of the five losses at $3\times$ compare the plain program with itself; we attribute them to run-to-run variation beyond the 3-round spread. Five kernels at $3\times$ and six at $10\times$ delivered no build because a timing draw crashed the reference program, and Table~\ref{tab:e1b} excludes them. On three kernels the draw lacked a configuration parameter that the input initializer reads; on the others the verifying process ran out of memory or exited at 64 million elements or more. Alloy now supplies the parameter, hashes outputs in place, and delivers the plain program when its timer fails.
+At either budget, profiled selection changed the speed of one kernel only (Table~\ref{tab:e1b}). Alloy delivered a build other than the plain program on 3 of 52 kernels at $3\times$ and on 6 of 51 at $10\times$. One pick paid off: at $3\times$, a serial Clang build of \texttt{heat3d\_tiled\_const} ran 1.14$\times$ faster than the plain program, while the $10\times$ run kept the plain program after the same 400\,s of tuning; we have not traced why the two runs ranked the builds differently. Every other win or loss lay within 0.995--1.006$\times$, and all five losses at $3\times$ compared the plain program with itself, so we attribute them to run-to-run variation beyond the 3-round spread. The geometric-mean gain was 1.00 at both budgets. Tuning ended after a median of 294\,s at $3\times$ and 284\,s at $10\times$, so the tenfold budget went unused. Eight kernels at $3\times$ and nine at $10\times$ delivered no build because a timing draw crashed the reference program, and Table~\ref{tab:e1b} excludes them. On five kernels the draw lacked a configuration parameter that the input initializer or a size constraint reads; on the others the verifying process ran out of memory or exited at 64 million elements or more. Alloy now supplies the parameter, hashes outputs in place, and delivers the plain program when its timer fails.
 
 \subsection{Error-Bounded Math Ladder Against libmvec}
 \label{sec:e4-ladder}
