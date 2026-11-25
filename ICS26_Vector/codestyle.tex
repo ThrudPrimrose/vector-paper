@@ -3,17 +3,35 @@
 % Every code listing carries line numbers by default (matching CPF lststyle.tex).
 \newcommand{\codedigit}[1]{{\color{codenum}#1}}
 
-% Circled step markers matching the Fig. 1 GEMM diagram (1=load, 2=mma, 3=store).
-% Pre-rendered into robust saveboxes so they work safely inside captions and teaserfigure.
-\newsavebox{\steponebox}\newsavebox{\steptwobox}\newsavebox{\stepthreebox}
+% Circled step markers matching the Fig. 1 GEMM diagram (1=load A, 2=load B, 3=accum, 4=store).
+% Exact global palette (tab20 dark-first): Orange #FF7F0E, Blue #1F77B4, Red #D62728, Green #2CA02C.
+\definecolor{steponecol}{HTML}{FF7F0E}
+\definecolor{steptwocol}{HTML}{1F77B4}
+\definecolor{stepthreecol}{HTML}{D62728}
+\definecolor{stepfourcol}{HTML}{2CA02C}
+\definecolor{hlone}{HTML}{FFF1E0}
+\definecolor{hltwo}{HTML}{E6F2FA}
+\definecolor{hlthree}{HTML}{FCE8E8}
+\definecolor{hlfour}{HTML}{E8F6E8}
+\newsavebox{\steponebox}\newsavebox{\steptwobox}\newsavebox{\stepthreebox}\newsavebox{\stepfourbox}
 \AtBeginDocument{%
-  \sbox{\steponebox}{\tikz[baseline=(c.base)]\node[circle,draw=codeann,fill=codeann!12,text=codeann,inner sep=0.7pt,font=\sffamily\bfseries\tiny](c){1};}%
-  \sbox{\steptwobox}{\tikz[baseline=(c.base)]\node[circle,draw=codekw,fill=codekw!12,text=codekw,inner sep=0.7pt,font=\sffamily\bfseries\tiny](c){2};}%
-  \sbox{\stepthreebox}{\tikz[baseline=(c.base)]\node[circle,draw=codenum,fill=codenum!12,text=codenum,inner sep=0.7pt,font=\sffamily\bfseries\tiny](c){3};}%
+  \sbox{\steponebox}{\tikz[baseline=(c.base)]\node[circle,draw=steponecol,fill=hlone,text=steponecol!85!black,inner sep=0.6pt,font=\sffamily\bfseries\tiny](c){1};}%
+  \sbox{\steptwobox}{\tikz[baseline=(c.base)]\node[circle,draw=steptwocol,fill=hltwo,text=steptwocol,inner sep=0.6pt,font=\sffamily\bfseries\tiny](c){2};}%
+  \sbox{\stepthreebox}{\tikz[baseline=(c.base)]\node[circle,draw=stepthreecol,fill=hlthree,text=stepthreecol,inner sep=0.6pt,font=\sffamily\bfseries\tiny](c){3};}%
+  \sbox{\stepfourbox}{\tikz[baseline=(c.base)]\node[circle,draw=stepfourcol,fill=hlfour,text=stepfourcol!90!black,inner sep=0.6pt,font=\sffamily\bfseries\tiny](c){4};}%
 }
 \DeclareRobustCommand{\stepone}{\usebox{\steponebox}}
 \DeclareRobustCommand{\steptwo}{\usebox{\steptwobox}}
 \DeclareRobustCommand{\stepthree}{\usebox{\stepthreebox}}
+\DeclareRobustCommand{\stepfour}{\usebox{\stepfourbox}}
+
+% Full-width light-tinted numbered code line for compact single-column ISA comparison panels.
+\newcommand{\crule}[3]{%
+  \noindent\colorbox{#2}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][l]{%
+    \makebox[1.15em][r]{\tiny\color{codeln}#1}\hspace{3.5pt}{\ttfamily\fontsize{6.2}{7.4}\selectfont\color{codetxt}#3}%
+  }}\par\nointerlineskip\vspace{0.3pt}%
+}
+\newcommand{\cplain}[2]{\crule{#1}{white}{#2}}
 
 \lstset{
     language=, alsoletter={@_},

@@ -58,7 +58,7 @@
 \setlength{\emergencystretch}{1.5em}
 
 % TODO(title): working title until the final title is chosen.
-\title{Tools in Place of Training Data: Transfer-Tuning Kernels on Processors With Limited Public Code}
+\title{Tools in Place of Training Data: Transfer-Tuning Kernels on Processors with Limited Public Code}
 
 \author{Yakup Budanaz}
 \affiliation{%
@@ -85,8 +85,8 @@
 \email{torsten.hoefler@inf.ethz.ch}
 
 \begin{abstract}
-% M1 (territory) -> M2 (niche) -> M3 (occupy niche + findings + implication), concise <=25-word sentences.
-Coding agents write fast compute kernels when public target code is abundant, yet fail on emerging processors and lose over $2\times$ to compiler variance. We present \textbf{Alloy}, a \emph{transfer-tuning} system that replaces missing target training data with two execution-checked tools. First, a cross-architecture lookup (\texttt{alloy\_isa}) maps one semantic request across six target families (CPU vector units, Arm Scalable Matrix Extension, NVIDIA Hopper, AMD Compute DNA (CDNA2/3), Tenstorrent Tensix, and the SoftHier research accelerator, simulated in GVSoC). Each response returns variant-checked code, precision-bounded minimax math kernels, asynchronous wait protocols, or actionable shape refusals. Second, a per-scope codegen sweep (\texttt{alloy\_sweep}) verifies and links the fastest compiler, flag, emission, and math build per loop nest on CPUs and GPUs. The sweep pairs shared-buffer profiling with a speculative roofline selector. On an AMD EPYC~7742, the sweep's per-scope selection beat DaCe's default build on 22 of 33 differing builds (13 of 21 kernels), by 1.04--1.40$\times$, and lost on 2 builds of one kernel. In single-sample agent pilots, checked hardware facts lifted AMD MI300A matrix-multiplication throughput from 52--61\% to 81--97\% of hipBLAS, and on a Tenstorrent Blackhole card they raised Claude Haiku~5.5 from 0 to 2 of 4 tasks, one more than unassisted Claude Sonnet~5.5.
+% M1 (territory) -> M2 (niche) -> M3 (occupy niche + findings + implication), <=250 words.
+Coding agents write fast kernels when public target code is abundant, yet fail on emerging processors and lose over $2\times$ to compiler variance. Static manuals do not close this gap because prose cannot check coupled hardware invariants such as shape divisibility, swizzled layouts, asynchronous waits, or silent numerical drift. We present \textbf{Alloy}, a \emph{transfer-tuning} system that supplies two execution-checked tools where training data are sparse. First, a cross-architecture lookup (\texttt{alloy\_isa}) maps one semantic query across six hardware families (CPU vector units, Arm Scalable Matrix Extension, NVIDIA Hopper, AMD CDNA2/3, Tenstorrent Tensix, and SoftHier in GVSoC), returning variant-checked code, precision-bounded minimax math kernels, wait protocols, or actionable shape refusals. Second, a per-scope codegen sweep (\texttt{alloy\_sweep}) verifies and links the fastest compiler, flag, emission, and math build per CPU or GPU loop nest via shared-buffer profiling or a roofline selector. On an AMD EPYC~7742, per-scope selection beat DaCe's default on 22 of 33 differing builds (1.04--1.40$\times$, 1.08$\times$ geometric mean) and lost on two. Alloy's math ladder beat scalar \texttt{libm} by 4.74--15.67$\times$ at \texttt{strict} accuracy, matched \texttt{libmvec} at \texttt{strict} (0.84--1.04$\times$), reached 1.36--1.69$\times$ at \texttt{fast}, and lowered Blackhole \texttt{log}/\texttt{exp} error to 3.79/2.0~ulp. In single-sample pilots, checked facts lifted MI300A throughput from 52--61\% to 81--97\% of hipBLAS and raised Haiku~5.5 on Blackhole from 0 to 2 of 4 tasks, beating unassisted Sonnet~5.5 (1 of 4).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
@@ -95,63 +95,116 @@ Coding agents write fast compute kernels when public target code is abundant, ye
 \keywords{Coding agents, compiler autotuning, heterogeneous accelerators, instruction set architecture, vectorization}
 
 
-% Running-example figure: the tile drawn (paper-tools/figures/make_tile64.py) above panels of Alloy's own tile output
-% (checked by alloy-workspace paper-tools/check_running_example.py).
-\newsavebox{\gemmavx}\begin{lrbox}{\gemmavx}\begin{minipage}{0.455\textwidth}% the column (\columnwidth is set only at \maketitle)
-% check: alloy.isa tile avx512 gemm 64 64 64
-\begin{lstlisting}[style=codecs]
-for (int i = 0; i < m; i += 4)
-  for (int j = 0; j < n; j += 16) {
-    __m512 c0 = _mm512_loadu_ps(&c[(i + 0) * ldc + j]);    // $\stepone$
-    for (int p = 0; p < k; ++p) {
-      __m512 bp = _mm512_loadu_ps(&b[p * ldb + j]);        // $\stepone$
-      c0 = _mm512_fmadd_ps(_mm512_set1_ps(a[...]), bp, c0); // $\steptwo$
-    }
-    _mm512_storeu_ps(&c[(i + 0) * ldc + j], c0);           // $\stepthree$
-  }
-\end{lstlisting}
-\end{minipage}\end{lrbox}
-\newsavebox{\gemmcdna}\begin{lrbox}{\gemmcdna}\begin{minipage}{0.455\textwidth}% the column
-% check: alloy.isa tile gfx942 gemm 64 64 64 --in f16 --acc f32 --no-verify
-\begin{lstlisting}[style=codecs]
-acc[g] = C[...];                                           // $\stepone$
-for (int k0 = 0; k0 < K; k0 += block) {
-  sA[r * 8 + (c ^ (r & 7))] = ...(a + (m0 + r) * row_bytes + at); // $\stepone$
-  __syncthreads();
-  for (int p = 0; p < 4; ++p) {
-    acc = alloy_mfma<E>(ca.x, cb.x, acc);                  // $\steptwo$
-  }
-}
-C[row * N + col] = acc[g];                                 // $\stepthree$
-\end{lstlisting}
-\end{minipage}\end{lrbox}
-\newsavebox{\gemmtensix}\begin{lrbox}{\gemmtensix}\begin{minipage}{0.455\textwidth}% the column
-% check: tensix-matmul
-\begin{lstlisting}[style=codecs]
-for (uint32_t kt = 0; kt < num_tiles; ++kt) {
-  cb_wait_front(c0, 1);                                    // $\stepone$
-  cb_wait_front(c1, 1);
-  matmul_tiles(c0, c1, 0, 0, 0, false);                    // $\steptwo$
-  cb_pop_front(c0, 1);
-}
-tile_regs_commit();
-pack_tile(0, c16);                                         // $\stepthree$
-\end{lstlisting}
-\end{minipage}\end{lrbox}
+% Running-example figure: compact 1-column figure (1-row x 4-col TikZ tile diagram + 4 color-highlighted native ISA rows).
+% Check lines verify each target's real hardware op against live alloy.isa (no alloy_* wrapper names in Figure 1).
+% check: alloy.isa tile avx512 gemm 64 64 64 :: _mm512_fmadd_ps
+% check: alloy.isa tile sm90 gemm 64 64 64 --in f16 --acc f32 --no-verify :: wgmma.mma_async.m64n64k16
+% check: alloy.isa tile gfx942 gemm 64 64 64 --in f16 --acc f32 --no-verify :: __builtin_amdgcn_mfma_f32_32x32x8f16
+% check: tensix-matmul :: matmul_tiles(c0, c1, 0, 0, 0, false);
 
 \maketitle
 
 \begin{figure}[t]
   \centering\footnotesize\sffamily
-  \includegraphics[width=0.62\columnwidth]{figures/tile64.pdf}\par\vspace{3pt}
-  \textbf{(a) x86 AVX-512 (C intrinsics)}\par\vspace{1pt}
-  \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmavx}}\par\vspace{3pt}
-  \textbf{(b) AMD CDNA3 (HIP)}\par\vspace{1pt}
-  \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmcdna}}\par\vspace{3pt}
-  \textbf{(c) Tenstorrent Blackhole (Tensix, \texttt{tt-metal})}\par\vspace{1pt}
-  \fboxsep=2pt\fcolorbox{black!18}{black!1.5}{\usebox{\gemmtensix}}\par
-  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ in three native interfaces with the same three steps: \stepone~load a row strip of $A$, a column strip of $B$, and $C$'s tile into on-chip storage, \steptwo~multiply-accumulate in place, and \stepthree~store the tile to $C$. Every code line is Alloy's own output for this tile. The AVX-512 and Tensix kernels ran against a reference; the CDNA3 kernel has not run yet.}
-  \Description{A tile diagram above three code panels. In the diagram, an orange row strip of A, a blue column strip of B, and a red tile of C load into an accumulator (step 1), which multiplies in place (step 2) and stores back to C's tile (step 3). Below, three loop nests of eight to nine lines each: x86 AVX-512 intrinsics, AMD CDNA3 HIP with XOR-swizzled LDS and MFMA, and Tenstorrent Tensix tile calls, with each line marked load, compute, or store.}
+  % Compact 1-row x 4-column TikZ tile diagram: A (1), B (2), smaller ACC (3), C (4)
+  \begin{tikzpicture}[
+    >=Latex,
+    gridbox/.style={draw=codetxt!75, line width=0.5pt},
+    arr/.style={->, line width=0.8pt},
+    badge/.style={circle, inner sep=0.8pt, font=\sffamily\bfseries\tiny, draw=#1, fill=#1!16, text=#1!85!black},
+    lbl/.style={font=\sffamily\scriptsize, text=codetxt}
+  ]
+    % Col 1: Matrix A (4x4 grid, 0.88cm square)
+    \begin{scope}[shift={(0,0)}]
+      \fill[hlone] (0,0.44) rectangle (0.88,0.66);
+      \draw[step=0.22cm, codetxt!25, line width=0.3pt] (0,0) grid (0.88,0.88);
+      \draw[gridbox] (0,0) rectangle (0.88,0.88);
+      \draw[steponecol, line width=0.7pt] (0,0.44) rectangle (0.88,0.66);
+      \node[badge=steponecol] (b1) at (0.12, 1.18) {1};
+      \node[lbl, anchor=west] at (0.24, 1.18) {load $A$};
+      \node[lbl] at (0.44, -0.18) {\textbf{$A$}};
+      \coordinate (Aout) at (0.88, 0.55);
+    \end{scope}
+    % Col 2: Matrix B (4x4 grid, 0.88cm square)
+    \begin{scope}[shift={(1.52,0)}]
+      \fill[hltwo] (0.44,0) rectangle (0.66,0.88);
+      \draw[step=0.22cm, codetxt!25, line width=0.3pt] (0,0) grid (0.88,0.88);
+      \draw[gridbox] (0,0) rectangle (0.88,0.88);
+      \draw[steptwocol, line width=0.7pt] (0.44,0) rectangle (0.66,0.88);
+      \node[badge=steptwocol] (b2) at (0.12, 1.18) {2};
+      \node[lbl, anchor=west] at (0.24, 1.18) {load $B$};
+      \node[lbl] at (0.44, -0.18) {\textbf{$B$}};
+      \coordinate (Bout) at (0.88, 0.44);
+    \end{scope}
+    % Col 3: Smaller ACC tile (0.52cm square)
+    \begin{scope}[shift={(3.10,0.18)}]
+      \fill[hlthree] (0,0) rectangle (0.52,0.52);
+      \draw[stepthreecol, line width=0.8pt] (0,0) rectangle (0.52,0.52);
+      \node[font=\sffamily\scriptsize\bfseries, text=stepthreecol] at (0.26,0.26) {acc};
+      \node[badge=stepthreecol] (b3) at (-0.04, 1.00) {3};
+      \node[lbl, anchor=west] at (0.08, 1.00) {accum};
+      \coordinate (ACCinL) at (0, 0.26);
+      \coordinate (ACCinT) at (0.26, 0.52);
+      \coordinate (ACCout) at (0.52, 0.26);
+    \end{scope}
+    % Col 4: Matrix C with small stored tile (0.88cm square)
+    \begin{scope}[shift={(4.26,0)}]
+      \draw[step=0.22cm, codetxt!25, line width=0.3pt] (0,0) grid (0.88,0.88);
+      \draw[gridbox] (0,0) rectangle (0.88,0.88);
+      \fill[hlfour] (0.44,0.44) rectangle (0.66,0.66);
+      \draw[stepfourcol, line width=0.8pt] (0.44,0.44) rectangle (0.66,0.66);
+      \node[badge=stepfourcol] (b4) at (0.14, 1.18) {4};
+      \node[lbl, anchor=west] at (0.26, 1.18) {store};
+      \node[lbl] at (0.44, -0.18) {\textbf{$C$}};
+      \coordinate (Cin) at (0.44, 0.55);
+    \end{scope}
+    % Clean non-crossing arrows: A -> ACC cleanly above B (y=0.98), B -> ACC direct, ACC -> C tile
+    \draw[arr, steponecol, dashed] (Aout) -- ++(0.24,0) |- (3.36, 0.98) -- (ACCinT);
+    \draw[arr, steptwocol] (Bout) -- (ACCinL);
+    \draw[arr, stepfourcol] (ACCout) -- ++(0.28,0) |- (Cin);
+  \end{tikzpicture}\par\vspace{3pt}
+
+  % Row 1: x86 AVX-512
+  \noindent\textbf{(a) x86 AVX-512 (C intrinsics)}\hfill{\scriptsize\color{codeln}vector registers, sync}\par\vspace{1pt}
+  \fboxsep=1.2pt\fcolorbox{black!20}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
+    \cplain{1}{\textcolor{codekw}{\textbf{for}} (int p = 0; p < 64; ++p) \{}
+    \crule{2}{hlone}{\ \ \_\_m512 va = \textcolor{codeann}{\textbf{\_mm512\_set1\_ps}}(a[i*64 + p]);}
+    \crule{3}{hltwo}{\ \ \_\_m512 vb = \textcolor{codeann}{\textbf{\_mm512\_loadu\_ps}}(\&b[p*64 + j]);}
+    \crule{4}{hlthree}{\ \ acc = \textcolor{codeann}{\textbf{\_mm512\_fmadd\_ps}}(va, vb, acc); \}}
+    \crule{5}{hlfour}{\textcolor{codeann}{\textbf{\_mm512\_storeu\_ps}}(\&c[i*64 + j], acc);}
+  \end{minipage}}\par\vspace{2.5pt}
+
+  % Row 2: NVIDIA Hopper (PTX)
+  \noindent\textbf{(b) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}\hfill{\scriptsize\color{codeln}TMA + 128B swizzle + wgmma}\par\vspace{1pt}
+  \fboxsep=1.2pt\fcolorbox{black!20}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
+    \crule{1}{hlone}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA], [tmA,\{k,m\}], [bar];}
+    \crule{2}{hltwo}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
+    \cplain{3}{mbarrier.try\_wait.parity [bar], ph; wgmma.fence;}
+    \crule{4}{hlthree}{\textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}}.f32.f16.f16 d, da, db;}
+    \crule{5}{hlfour}{\textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.global.v2.f32 [C], d;}
+  \end{minipage}}\par\vspace{2.5pt}
+
+  % Row 3: AMD CDNA3 (HIP)
+  \noindent\textbf{(c) AMD CDNA3 (\texttt{gfx942}, HIP)}\hfill{\scriptsize\color{codeln}XOR LDS + wave64 MFMA}\par\vspace{1pt}
+  \fboxsep=1.2pt\fcolorbox{black!20}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
+    \crule{1}{hlone}{sA[r*8+(c\^{}(r\&7))] = \textcolor{codeann}{\textbf{global\_load\_dwordx4}}(a + offA);}
+    \crule{2}{hltwo}{sB[r*8+(c\^{}(r\&7))] = \textcolor{codeann}{\textbf{global\_load\_dwordx4}}(b + offB);}
+    \cplain{3}{\_\_syncthreads();}
+    \crule{4}{hlthree}{acc = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca,cb,acc);}
+    \crule{5}{hlfour}{C[row*64 + col] = acc[g];}
+  \end{minipage}}\par\vspace{2.5pt}
+
+  % Row 4: Tenstorrent Blackhole (Tensix)
+  \noindent\textbf{(d) Tenstorrent Blackhole (Tensix)}\hfill{\scriptsize\color{codeln}L1 circular buffers + DST}\par\vspace{1pt}
+  \fboxsep=1.2pt\fcolorbox{black!20}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
+    \crule{1}{hlone}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
+    \crule{2}{hltwo}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}
+    \crule{3}{hlthree}{\textcolor{codeann}{\textbf{matmul\_tiles}}(c0, c1, 0, 0, 0, false);}
+    \crule{4}{hlfour}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0, c16);}
+  \end{minipage}}
+
+  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ across four native hardware interfaces, color-coded by step: \stepone~load $A$, \steptwo~load $B$, \stepthree~accumulate in \texttt{acc}, and \stepfour~store to $C$. Although all four targets share the same four-step tile algorithm, their native instructions, layouts, and wait barriers are incompatible.}
+  \Description{Single-column figure with a four-column TikZ diagram at top (matrix A orange strip step 1, matrix B blue strip step 2, smaller red acc tile step 3, matrix C small green output square step 4) above four color-highlighted, line-numbered code blocks for x86 AVX-512, NVIDIA Hopper PTX, AMD CDNA3 HIP, and Tenstorrent Blackhole Tensix.}
   \label{fig:gemm64-teaser}
 \end{figure}
 
