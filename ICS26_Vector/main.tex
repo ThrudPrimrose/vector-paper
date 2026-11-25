@@ -44,8 +44,12 @@
 \input{codestyle}
 \captionsetup[table]{position=bottom}  % table captions below the table, as figure captions
 \usepackage{booktabs}
+\usepackage{colortbl}
 \usepackage{ragged2e}
 \usepackage{tabularx}
+% Light gray horizontal and vertical table separators for human readability across all tables.
+\newcommand{\trow}{\arrayrulecolor{black!16}\hline\arrayrulecolor{black}}
+\newcolumntype{V}{!{\color{black!16}\vrule}}
 \usepackage{graphicx}
 \usepackage{subcaption}
 \usepackage{placeins}
@@ -106,105 +110,119 @@ Coding agents write fast kernels when public target code is abundant, yet fail o
 
 \begin{figure}[t]
   \centering\footnotesize\sffamily
-  % Compact 1-row x 4-column TikZ tile diagram: A (1), B (2), smaller ACC (3), C (4)
+  % Compact 1-row x 4-column TikZ tile diagram spanning full column width:
+  % A (light orange row + active darker orange k-tile), B (light blue col + active darker blue k-tile),
+  % smaller red acc tile, C (green stored output tile).
   \begin{tikzpicture}[
     >=Latex,
-    gridbox/.style={draw=codetxt!75, line width=0.5pt},
-    arr/.style={->, line width=0.8pt},
-    badge/.style={circle, inner sep=0.8pt, font=\sffamily\bfseries\tiny, draw=#1, fill=#1!16, text=#1!85!black},
-    lbl/.style={font=\sffamily\scriptsize, text=codetxt}
+    gridbox/.style={draw=codetxt!80, line width=0.6pt},
+    arr/.style={->, line width=0.95pt, rounded corners=2.5pt},
+    badge/.style={circle, inner sep=0.9pt, font=\sffamily\bfseries\tiny, draw=#1, line width=0.65pt, fill=#1!16, text=#1!85!black},
+    lbl/.style={font=\sffamily\scriptsize\bfseries, text=codetxt}
   ]
-    % Col 1: Matrix A (4x4 grid, 0.88cm square)
+    % Col 1: Matrix A (4x4 grid, 1.12cm square; light orange row strip + active dark orange k-tile)
     \begin{scope}[shift={(0,0)}]
-      \fill[hlone] (0,0.44) rectangle (0.88,0.66);
-      \draw[step=0.22cm, codetxt!25, line width=0.3pt] (0,0) grid (0.88,0.88);
-      \draw[gridbox] (0,0) rectangle (0.88,0.88);
-      \draw[steponecol, line width=0.7pt] (0,0.44) rectangle (0.88,0.66);
-      \node[badge=steponecol] (b1) at (0.12, 1.18) {1};
-      \node[lbl, anchor=west] at (0.24, 1.18) {load $A$};
-      \node[lbl] at (0.44, -0.18) {\textbf{$A$}};
-      \coordinate (Aout) at (0.88, 0.55);
+      \fill[hlone] (0,0.56) rectangle (1.12,0.84);
+      \fill[tileone] (0.56,0.56) rectangle (0.84,0.84);
+      \draw[step=0.28cm, codetxt!25, line width=0.3pt] (0,0) grid (1.12,1.12);
+      \draw[gridbox] (0,0) rectangle (1.12,1.12);
+      \draw[steponecol!75, line width=0.55pt] (0,0.56) rectangle (1.12,0.84);
+      \draw[steponecol, line width=0.95pt] (0.56,0.56) rectangle (0.84,0.84);
+      \node[badge=steponecol] (b1) at (0.16, 1.48) {1};
+      \node[lbl, anchor=west] at (0.30, 1.48) {load $A$};
+      \node[font=\sffamily\scriptsize, text=codetxt] at (0.56, -0.20) {\textbf{$A$} ($M{\times}K$)};
+      \coordinate (AtileT) at (0.70, 0.84);
     \end{scope}
-    % Col 2: Matrix B (4x4 grid, 0.88cm square)
-    \begin{scope}[shift={(1.52,0)}]
-      \fill[hltwo] (0.44,0) rectangle (0.66,0.88);
-      \draw[step=0.22cm, codetxt!25, line width=0.3pt] (0,0) grid (0.88,0.88);
-      \draw[gridbox] (0,0) rectangle (0.88,0.88);
-      \draw[steptwocol, line width=0.7pt] (0.44,0) rectangle (0.66,0.88);
-      \node[badge=steptwocol] (b2) at (0.12, 1.18) {2};
-      \node[lbl, anchor=west] at (0.24, 1.18) {load $B$};
-      \node[lbl] at (0.44, -0.18) {\textbf{$B$}};
-      \coordinate (Bout) at (0.88, 0.44);
+
+    % Col 2: Matrix B (4x4 grid, 1.12cm square; light blue col strip + active dark blue k-tile)
+    \begin{scope}[shift={(1.92,0)}]
+      \fill[hltwo] (0.56,0) rectangle (0.84,1.12);
+      \fill[tiletwo] (0.56,0.28) rectangle (0.84,0.56);
+      \draw[step=0.28cm, codetxt!25, line width=0.3pt] (0,0) grid (1.12,1.12);
+      \draw[gridbox] (0,0) rectangle (1.12,1.12);
+      \draw[steptwocol!75, line width=0.55pt] (0.56,0) rectangle (0.84,1.12);
+      \draw[steptwocol, line width=0.95pt] (0.56,0.28) rectangle (0.84,0.56);
+      \node[badge=steptwocol] (b2) at (0.16, 1.48) {2};
+      \node[lbl, anchor=west] at (0.30, 1.48) {load $B$};
+      \node[font=\sffamily\scriptsize, text=codetxt] at (0.56, -0.20) {\textbf{$B$} ($K{\times}N$)};
+      \coordinate (BtileR) at (0.84, 0.42);
     \end{scope}
-    % Col 3: Smaller ACC tile (0.52cm square)
-    \begin{scope}[shift={(3.10,0.18)}]
-      \fill[hlthree] (0,0) rectangle (0.52,0.52);
-      \draw[stepthreecol, line width=0.8pt] (0,0) rectangle (0.52,0.52);
-      \node[font=\sffamily\scriptsize\bfseries, text=stepthreecol] at (0.26,0.26) {acc};
-      \node[badge=stepthreecol] (b3) at (-0.04, 1.00) {3};
-      \node[lbl, anchor=west] at (0.08, 1.00) {accum};
-      \coordinate (ACCinL) at (0, 0.26);
-      \coordinate (ACCinT) at (0.26, 0.52);
-      \coordinate (ACCout) at (0.52, 0.26);
+
+    % Col 3: Smaller ACC tile (0.64cm square)
+    \begin{scope}[shift={(3.94,0.24)}]
+      \fill[hlthree] (0,0) rectangle (0.64,0.64);
+      \draw[stepthreecol, line width=0.95pt] (0,0) rectangle (0.64,0.64);
+      \node[font=\sffamily\scriptsize\bfseries, text=stepthreecol] at (0.32,0.32) {acc};
+      \node[badge=stepthreecol] (b3) at (-0.06, 1.24) {3};
+      \node[lbl, anchor=west] at (0.08, 1.24) {accum};
+      \node[font=\sffamily\tiny, text=tagtxt] at (0.32, -0.44) {$64{\times}64$};
+      \coordinate (ACCinL) at (0, 0.32);
+      \coordinate (ACCinT) at (0.32, 0.64);
+      \coordinate (ACCout) at (0.64, 0.32);
     \end{scope}
-    % Col 4: Matrix C with small stored tile (0.88cm square)
-    \begin{scope}[shift={(4.26,0)}]
-      \draw[step=0.22cm, codetxt!25, line width=0.3pt] (0,0) grid (0.88,0.88);
-      \draw[gridbox] (0,0) rectangle (0.88,0.88);
-      \fill[hlfour] (0.44,0.44) rectangle (0.66,0.66);
-      \draw[stepfourcol, line width=0.8pt] (0.44,0.44) rectangle (0.66,0.66);
-      \node[badge=stepfourcol] (b4) at (0.14, 1.18) {4};
-      \node[lbl, anchor=west] at (0.26, 1.18) {store};
-      \node[lbl] at (0.44, -0.18) {\textbf{$C$}};
-      \coordinate (Cin) at (0.44, 0.55);
+
+    % Col 4: Matrix C with stored green output tile (1.12cm square)
+    \begin{scope}[shift={(5.44,0)}]
+      \draw[step=0.28cm, codetxt!25, line width=0.3pt] (0,0) grid (1.12,1.12);
+      \draw[gridbox] (0,0) rectangle (1.12,1.12);
+      \fill[stepfourcol!40] (0.56,0.56) rectangle (0.84,0.84);
+      \draw[stepfourcol, line width=0.95pt] (0.56,0.56) rectangle (0.84,0.84);
+      \node[badge=stepfourcol] (b4) at (0.18, 1.48) {4};
+      \node[lbl, anchor=west] at (0.32, 1.48) {store};
+      \node[font=\sffamily\scriptsize, text=codetxt] at (0.56, -0.20) {\textbf{$C$} ($M{\times}N$)};
+      \coordinate (CtileL) at (0.56, 0.70);
     \end{scope}
-    % Clean non-crossing arrows: A -> ACC cleanly above B (y=0.98), B -> ACC direct, ACC -> C tile
-    \draw[arr, steponecol, dashed] (Aout) -- ++(0.24,0) |- (3.36, 0.98) -- (ACCinT);
-    \draw[arr, steptwocol] (Bout) -- (ACCinL);
-    \draw[arr, stepfourcol] (ACCout) -- ++(0.28,0) |- (Cin);
-  \end{tikzpicture}\par\vspace{3pt}
+
+    % Clean non-crossing arrows from active tiles:
+    % A's active orange tile -> up cleanly above B (y=1.24) -> top of ACC
+    \draw[arr, steponecol] (AtileT) -- (0.70, 1.25) -| (ACCinT);
+    % B's active blue tile -> clean orthogonal jog to left of ACC
+    \draw[arr, steptwocol] (BtileR) -- ++(0.54,0) |- (ACCinL);
+    % ACC -> clean orthogonal jog to C's green tile
+    \draw[arr, stepfourcol] (ACCout) -- ++(0.36,0) |- (CtileL);
+  \end{tikzpicture}\par\vspace{4pt}
 
   % Row 1: x86 AVX-512
-  \noindent\textbf{(a) x86 AVX-512 (C intrinsics)}\hfill{\scriptsize\color{codeln}vector registers, sync}\par\vspace{1pt}
-  \fboxsep=1.2pt\fcolorbox{black!20}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
+  \noindent\textbf{(a) x86 AVX-512 (C intrinsics)}\hfill\ctag{512-bit regs, synchronous}\par\vspace{1.2pt}
+  \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \cplain{1}{\textcolor{codekw}{\textbf{for}} (int p = 0; p < 64; ++p) \{}
-    \crule{2}{hlone}{\ \ \_\_m512 va = \textcolor{codeann}{\textbf{\_mm512\_set1\_ps}}(a[i*64 + p]);}
-    \crule{3}{hltwo}{\ \ \_\_m512 vb = \textcolor{codeann}{\textbf{\_mm512\_loadu\_ps}}(\&b[p*64 + j]);}
-    \crule{4}{hlthree}{\ \ acc = \textcolor{codeann}{\textbf{\_mm512\_fmadd\_ps}}(va, vb, acc); \}}
-    \crule{5}{hlfour}{\textcolor{codeann}{\textbf{\_mm512\_storeu\_ps}}(\&c[i*64 + j], acc);}
-  \end{minipage}}\par\vspace{2.5pt}
+    \crule{2}{hlone}{steponecol}{\ \ \_\_m512 va = \textcolor{codeann}{\textbf{\_mm512\_set1\_ps}}(a[i*64 + p]);}
+    \crule{3}{hltwo}{steptwocol}{\ \ \_\_m512 vb = \textcolor{codeann}{\textbf{\_mm512\_loadu\_ps}}(\&b[p*64 + j]);}
+    \crule{4}{hlthree}{stepthreecol}{\ \ acc = \textcolor{codeann}{\textbf{\_mm512\_fmadd\_ps}}(va, vb, acc); \}}
+    \crule{5}{hlfour}{stepfourcol}{\textcolor{codeann}{\textbf{\_mm512\_storeu\_ps}}(\&c[i*64 + j], acc);}
+  \end{minipage}}\par\vspace{3pt}
 
   % Row 2: NVIDIA Hopper (PTX)
-  \noindent\textbf{(b) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}\hfill{\scriptsize\color{codeln}TMA + 128B swizzle + wgmma}\par\vspace{1pt}
-  \fboxsep=1.2pt\fcolorbox{black!20}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA], [tmA,\{k,m\}], [bar];}
-    \crule{2}{hltwo}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
+  \noindent\textbf{(b) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}\hfill\ctag{TMA + 128B swizzle + wgmma}\par\vspace{1.2pt}
+  \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
+    \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA], [tmA,\{k,m\}], [bar];}
+    \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
     \cplain{3}{mbarrier.try\_wait.parity [bar], ph; wgmma.fence;}
-    \crule{4}{hlthree}{\textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}}.f32.f16.f16 d, da, db;}
-    \crule{5}{hlfour}{\textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.global.v2.f32 [C], d;}
-  \end{minipage}}\par\vspace{2.5pt}
+    \crule{4}{hlthree}{stepthreecol}{\textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}}.f32.f16.f16 d, da, db;}
+    \crule{5}{hlfour}{stepfourcol}{\textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.global.v2.f32 [C], d;}
+  \end{minipage}}\par\vspace{3pt}
 
   % Row 3: AMD CDNA3 (HIP)
-  \noindent\textbf{(c) AMD CDNA3 (\texttt{gfx942}, HIP)}\hfill{\scriptsize\color{codeln}XOR LDS + wave64 MFMA}\par\vspace{1pt}
-  \fboxsep=1.2pt\fcolorbox{black!20}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{sA[r*8+(c\^{}(r\&7))] = \textcolor{codeann}{\textbf{global\_load\_dwordx4}}(a + offA);}
-    \crule{2}{hltwo}{sB[r*8+(c\^{}(r\&7))] = \textcolor{codeann}{\textbf{global\_load\_dwordx4}}(b + offB);}
+  \noindent\textbf{(c) AMD CDNA3 (\texttt{gfx942}, HIP)}\hfill\ctag{XOR LDS + wave64 MFMA}\par\vspace{1.2pt}
+  \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
+    \crule{1}{hlone}{steponecol}{sA[r*8+(c\^{}(r\&7))] = \textcolor{codeann}{\textbf{global\_load\_dwordx4}}(a + offA);}
+    \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\^{}(r\&7))] = \textcolor{codeann}{\textbf{global\_load\_dwordx4}}(b + offB);}
     \cplain{3}{\_\_syncthreads();}
-    \crule{4}{hlthree}{acc = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca,cb,acc);}
-    \crule{5}{hlfour}{C[row*64 + col] = acc[g];}
-  \end{minipage}}\par\vspace{2.5pt}
+    \crule{4}{hlthree}{stepthreecol}{acc = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca,cb,acc);}
+    \crule{5}{hlfour}{stepfourcol}{C[row*64 + col] = acc[g];}
+  \end{minipage}}\par\vspace{3pt}
 
   % Row 4: Tenstorrent Blackhole (Tensix)
-  \noindent\textbf{(d) Tenstorrent Blackhole (Tensix)}\hfill{\scriptsize\color{codeln}L1 circular buffers + DST}\par\vspace{1pt}
-  \fboxsep=1.2pt\fcolorbox{black!20}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
-    \crule{2}{hltwo}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}
-    \crule{3}{hlthree}{\textcolor{codeann}{\textbf{matmul\_tiles}}(c0, c1, 0, 0, 0, false);}
-    \crule{4}{hlfour}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0, c16);}
+  \noindent\textbf{(d) Tenstorrent Blackhole (Tensix)}\hfill\ctag{L1 circular buffers + DST}\par\vspace{1.2pt}
+  \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
+    \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
+    \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}
+    \crule{3}{hlthree}{stepthreecol}{\textcolor{codeann}{\textbf{matmul\_tiles}}(c0, c1, 0, 0, 0, false);}
+    \crule{4}{hlfour}{stepfourcol}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0, c16);}
   \end{minipage}}
 
-  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ across four native hardware interfaces, color-coded by step: \stepone~load $A$, \steptwo~load $B$, \stepthree~accumulate in \texttt{acc}, and \stepfour~store to $C$. Although all four targets share the same four-step tile algorithm, their native instructions, layouts, and wait barriers are incompatible.}
-  \Description{Single-column figure with a four-column TikZ diagram at top (matrix A orange strip step 1, matrix B blue strip step 2, smaller red acc tile step 3, matrix C small green output square step 4) above four color-highlighted, line-numbered code blocks for x86 AVX-512, NVIDIA Hopper PTX, AMD CDNA3 HIP, and Tenstorrent Blackhole Tensix.}
+  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ across four native hardware interfaces, color-coded by step: \stepone~load active tile from $A$'s row, \steptwo~load active tile from $B$'s column, \stepthree~accumulate in \texttt{acc}, and \stepfour~store to $C$. Although all four targets share the same four-step tile algorithm, their native instructions, layouts, and wait barriers are incompatible.}
+  \Description{Single-column figure with a four-column TikZ diagram at top (matrix A light orange row strip with darker orange active tile step 1, matrix B light blue column strip with darker blue active tile step 2, smaller red acc tile step 3, matrix C green output square step 4) above four color-highlighted, line-numbered code blocks for x86 AVX-512, NVIDIA Hopper PTX, AMD CDNA3 HIP, and Tenstorrent Blackhole Tensix.}
   \label{fig:gemm64-teaser}
 \end{figure}
 

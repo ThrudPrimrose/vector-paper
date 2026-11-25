@@ -13,6 +13,10 @@
 \definecolor{hltwo}{HTML}{E6F2FA}
 \definecolor{hlthree}{HTML}{FCE8E8}
 \definecolor{hlfour}{HTML}{E8F6E8}
+\definecolor{tileone}{HTML}{FFBE7D}
+\definecolor{tiletwo}{HTML}{8DC2E8}
+\definecolor{tagbg}{HTML}{F0F1F4}
+\definecolor{tagtxt}{HTML}{2C2C30}
 \newsavebox{\steponebox}\newsavebox{\steptwobox}\newsavebox{\stepthreebox}\newsavebox{\stepfourbox}
 \AtBeginDocument{%
   \sbox{\steponebox}{\tikz[baseline=(c.base)]\node[circle,draw=steponecol,fill=hlone,text=steponecol!85!black,inner sep=0.6pt,font=\sffamily\bfseries\tiny](c){1};}%
@@ -25,13 +29,15 @@
 \DeclareRobustCommand{\stepthree}{\usebox{\stepthreebox}}
 \DeclareRobustCommand{\stepfour}{\usebox{\stepfourbox}}
 
-% Full-width light-tinted numbered code line for compact single-column ISA comparison panels.
-\newcommand{\crule}[3]{%
+% Full-width light-tinted numbered code line with crisp left step-color accent bar.
+\newcommand{\crule}[4]{%
   \noindent\colorbox{#2}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][l]{%
-    \makebox[1.15em][r]{\tiny\color{codeln}#1}\hspace{3.5pt}{\ttfamily\fontsize{6.2}{7.4}\selectfont\color{codetxt}#3}%
-  }}\par\nointerlineskip\vspace{0.3pt}%
+    \textcolor{#3}{\rule[-1.4pt]{1.8pt}{7.6pt}}\hspace{2.5pt}%
+    \makebox[0.95em][r]{\tiny\color{codeln}#1}\hspace{3.5pt}{\ttfamily\fontsize{6.3}{7.5}\selectfont\color{codetxt}#4}%
+  }}\par\nointerlineskip\vspace{0.25pt}%
 }
-\newcommand{\cplain}[2]{\crule{#1}{white}{#2}}
+\newcommand{\cplain}[2]{\crule{#1}{white}{white}{#2}}
+\newcommand{\ctag}[1]{{\sffamily\fontsize{6.4}{7.2}\selectfont\colorbox{tagbg}{\textcolor{tagtxt}{\strut\,#1\,}}}}
 
 \lstset{
     language=, alsoletter={@_},
