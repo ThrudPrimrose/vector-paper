@@ -93,7 +93,7 @@ Before serving queries, Alloy runs three lightweight discovery probes on the tar
   \label{fig:isa-nodes}
 \end{figure}
 
-To support transfer-tuning without memorizing vendor manuals, \texttt{alloy\_isa} maps every target operation through one uniform query syntax. Figure~\ref{fig:isa-nodes} shows the answers for the running example's copy and multiply-accumulate across four accelerators. For the running $64\times 64\times 64$ matrix product in Figure~\ref{fig:gemm64-teaser}, an agent requests Hopper's matrix step with \texttt{ask sm90 mma --a shared:f16:64x64:row\_major:b128 --b shared:f16:64x64:col\_major:b128 --c register:f32:64x64}, and switches the target name and operand layout for CDNA3, Arm SME, Tensix, or SoftHier. In general, every query takes the form
+To support transfer-tuning without memorizing vendor manuals, \texttt{alloy\_isa} maps every target operation through one uniform query syntax. Figure~\ref{fig:isa-nodes} shows the answers for the running example's copy and multiply-accumulate across four accelerators. For the running $64\times 64\times 64$ matrix product in Figure~\ref{fig:gemm64-teaser}, an agent requests Hopper's matrix step with \texttt{ask sm90 mma --a shared:\allowbreak f16:\allowbreak 64x64:\allowbreak row\_major:\allowbreak b128 --b shared:\allowbreak f16:\allowbreak 64x64:\allowbreak col\_major:\allowbreak b128 --c register:\allowbreak f32:\allowbreak 64x64}, and switches the target name and operand layout for CDNA3, Arm SME, Tensix, or SoftHier. In general, every query takes the form
 \[
   \texttt{ask}\;\langle\text{target}\rangle\;\langle\text{op}\rangle\;\langle\text{operands}\rangle.
 \]
@@ -164,7 +164,7 @@ sm90 mma: infeasible (shape): ... a multiple of 16 ... got 64x64x100
 \end{lstlisting}
 
 \paragraph{Asynchronous tokens, waits, and coupled checking.}
-For asynchronous operations, \texttt{alloy\_isa} attaches the completion token, wait call, and memory fence required before consuming output data. These synchronization records cover Hopper TMA loads and \texttt{wgmma}, CDNA LDS copies, Tensix network-on-chip reads, and SoftHier \texttt{iDMA} or RedMulE triggers. Through \texttt{ask\_all}, an agent validates coupled producer-consumer tile programs (such as a global-to-shared copy feeding an \texttt{mma}) as one checked sequence. Any sequence that reads an operand before waiting on its completion token is rejected with the missing synchronization call.
+For asynchronous operations, \texttt{alloy\_isa} attaches the completion token, wait call, and memory fence required before consuming output data. These synchronization records cover Hopper TMA loads and \texttt{wgmma}, CDNA LDS copies, Tensix network-on-chip reads, and SoftHier \texttt{iDMA} or RedMulE triggers. Through \texttt{ask\_all}, an agent validates coupled producer-consumer tile programs (such as a global-to-shared copy feeding an \texttt{mma}) as one checked sequence. Any sequence that reads an operand before waiting on its completion token is rejected with the missing synchronization call \pending{TODO: formalize the ask\_all token-liveness state machine and relayout/divisibility refusal solver in Section 3.3}.
 
 \subsection{Realistic Realizations of Elementary Math Core Operations}
 \label{sec:math-rungs}
@@ -260,16 +260,42 @@ Recorded evaluations validate Alloy's transfer-tuning interface on error-bounded
   \label{fig:e4-ladder}
 \end{figure}
 
-The verified minimax rungs matched \texttt{libmvec} at \texttt{strict} and beat it at \texttt{relaxed} and \texttt{fast}, while every rung kept its verified error bound (Table~\ref{tab:e4-ladder}). \texttt{alloy\_isa time} timed $y_i \mathrel{+}= f(x_i)$ over 4096 elements, reporting the minimum of 9 repetitions of 1024 passes to filter operating-system jitter. GCC reached \texttt{libmvec} through \texttt{-O3 -ffast-math}, which carries no per-call error bound. The \texttt{strict} rungs stayed within 2.98~ulp in f32 and 2.62~ulp in f64 and ran at 0.84--1.04$\times$ \texttt{libmvec} in geometric mean. The \texttt{relaxed} rungs (at most 2.75 and 3.60~ulp) reached 0.98--1.29$\times$, and the \texttt{fast} rungs, bounded in absolute error, reached 1.36--1.69$\times$. Against the scalar \texttt{libm} calls a compiler emits without \texttt{-ffast-math}, the \texttt{strict} rungs ran 4.74--15.67$\times$ faster. Per function, \texttt{strict} ranged from 0.56$\times$ to 1.81$\times$ \texttt{libmvec} (Figure~\ref{fig:e4-ladder} for AVX-512): functions where \texttt{strict} trails \texttt{libmvec} pay for higher-degree polynomials and IEEE special-value guards that \texttt{-ffast-math} omits, so an agent picks, per call, the fastest rung meeting its error bound.
+The verified minimax rungs matched \texttt{libmvec} at \texttt{strict} and beat it at \texttt{relaxed} and \texttt{fast}, while every rung kept its verified error bound (Table~\ref{tab:e4-ladder}). \texttt{alloy\_isa time} timed $y_i \mathrel{+}= f(x_i)$ over 4096 elements, reporting the minimum of 9 repetitions of 1024 passes to filter operating-system jitter. GCC reached \texttt{libmvec} through \texttt{-O3 -ffast-math}, which carries no per-call error bound. The \texttt{strict} rungs stayed within 2.98~ulp in f32 and 2.62~ulp in f64 and ran at 0.84--1.04$\times$ \texttt{libmvec} in geometric mean. The \texttt{relaxed} rungs (at most 2.75 and 3.60~ulp) reached 0.98--1.29$\times$, and the \texttt{fast} rungs, bounded in absolute error, reached 1.36--1.69$\times$. Against the scalar \texttt{libm} calls a compiler emits without \texttt{-ffast-math}, the \texttt{strict} rungs ran 4.74--15.67$\times$ faster. Per function, \texttt{strict} ranged from 0.56$\times$ to 1.81$\times$ \texttt{libmvec} (Figure~\ref{fig:e4-ladder} for AVX-512): functions where \texttt{strict} trails \texttt{libmvec} pay for higher-degree polynomials and IEEE special-value guards that \texttt{-ffast-math} omits, so an agent picks, per call, the fastest rung meeting its error bound \pending{TODO: add SLEEF/SVML comparison on same host or scope justification for libmvec default}.
 
 On emerging accelerators, the same minimax polynomials repair accuracy without external math libraries. On Tenstorrent Blackhole (\texttt{tt-metal}~0.63), Alloy's SFPI \texttt{log} rung cut card error from 0.0165 absolute to $2.26\times 10^{-7}$ relative (3.79~ulp), and its saturating \texttt{exp} rung cut error from $1.73\times 10^{-3}$ to $1.19\times 10^{-7}$ relative (2.0~ulp). On SoftHier, inline polynomials execute \texttt{expf}, \texttt{logf}, and \texttt{rintf} cleanly inside GVSoC where \texttt{newlib} halts.
 
-\subsection{Cross-ISA Verification Gates and Agent Pilots}
+\subsection{Cross-ISA Verification Gates, Pilots, and Controlled Agent Ablation (E3)}
 \label{sec:e3-pilots}
 
 Execution-checked gates verify every target table in continuous integration before agents query it. Across CPU SIMD, 504 rows (102 AVX2, 105 AVX-512, 102 NEON, 105 SVE, and 90 RVV) plus 24 assists pass native x86 or QEMU validation with 474 \texttt{llvm-mca} cost estimates. On Tenstorrent Tensix, 63/63 operation pairs pass on \texttt{ttsim} while 30/34 row probes and 28/28 generated programs pass on the Blackhole card under \texttt{tt-metal}~0.63. On SoftHier, 35/35 row-and-type programs pass on GVSoC (including three CloudSC weather-physics nests and Spatz vector rows) and all 14/14 planted mutants are caught.
 
-Single-sample agent pilots provide initial evidence that checked hardware facts recover performance where public code is sparse. On an NVIDIA GH200 (dense public code), unassisted Claude Sonnet~5.5 reached 96--98\% of cuBLAS on half-precision matrix multiplication ($N \in \{4096, 8192\}$). On an AMD MI300A, unassisted Sonnet~5.5 dropped to 52--61\% of hipBLAS, and supplying checked hardware facts lifted throughput to 81--97\% of hipBLAS. On a Tenstorrent Blackhole card, unassisted Claude Haiku~5.5 solved 0 of 4 pilot tasks and unassisted Sonnet~5.5 solved 1 of 4, while checked hardware facts lifted Haiku~5.5 to 2 of 4 tasks. Full three-configuration matched-budget ablations (\texttt{none}, \texttt{docs-md}, \texttt{tool}) across GH200, MI300A, Blackhole, and SoftHier will replace these pilot numbers once cluster runs finish \pending{E3: full agent ablation}.
+Single-sample agent pilots provide initial evidence that checked hardware facts recover performance where public code is sparse. On an NVIDIA GH200 (dense public code), unassisted Claude Sonnet~5.5 reached 96--98\% of cuBLAS on half-precision matrix multiplication ($N \in \{4096, 8192\}$). On an AMD MI300A, unassisted Sonnet~5.5 dropped to 52--61\% of hipBLAS, and supplying checked hardware facts lifted throughput to 81--97\% of hipBLAS. On a Tenstorrent Blackhole card, unassisted Claude Haiku~5.5 solved 0 of 4 pilot tasks and unassisted Sonnet~5.5 solved 1 of 4, while checked hardware facts lifted Haiku~5.5 to 2 of 4 tasks \pending{TODO: specify the 4 Blackhole pilot tasks and whether facts were autonomous tool calls, or supersede with E3}.
+
+Table~\ref{tab:e3-expected} summarizes the controlled intervention-efficacy ablation (E3) currently running across GH200, MI300A, Tenstorrent Blackhole (offline card grading against \texttt{ttnn}), and SoftHier (GVSoC) over five kernel families (GEMM, fused softmax/LayerNorm, 2D stencil/CloudSC, scan plus \texttt{reduce\_min}, and elementwise \texttt{log}/\texttt{exp}) at equal 2.5M token budgets \pending{TODO: populate E3 Table 4, token-efficacy plot, and failure-mode bar chart once cluster runs complete}. We hypothesize that (i)~on dense targets (GH200), \texttt{none}, \texttt{docs-md}, and \texttt{tool} achieve comparable solve rates while \texttt{tool} reduces token cost; (ii)~on sparse targets (MI300A, Blackhole, SoftHier), \texttt{docs-md} reduces nonexistent-opcode errors but leaves shape/layout, async-wait, and silent SDK/numerical failures unresolved; and (iii)~\texttt{tool} eliminates those coupled-invariant failures, lifting Pass@1 and vendor-normalized speedup across both frontier and smaller open-weight models.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.20}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabularx}{\textwidth}{@{}%
+    >{\raggedright\arraybackslash}p{0.17\textwidth}V%
+    lV%
+    >{\raggedright\arraybackslash}p{0.13\textwidth}V%
+    >{\raggedright\arraybackslash}p{0.17\textwidth}V%
+    >{\raggedright\arraybackslash}p{0.14\textwidth}V%
+    >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Target (baseline)} & \textbf{Config.} & \textbf{Pass@1} & \textbf{Speedup vs.\ baseline} & \textbf{Tokens / solved} & \textbf{Failure taxonomy (op / layout / wait / FP)} \\
+    \midrule
+    \textbf{NVIDIA GH200} (CUDA vs.\ cuBLAS) & \texttt{none} / \texttt{docs-md} / \texttt{tool} & \pending{E3: high / high / high} & \pending{E3: $\sim$parity; 95\% CI} & \pending{E3: lower w/ \texttt{tool}} & \pending{E3: mostly sync/wait on \texttt{none}/\texttt{docs-md}} \\ \trow
+    \textbf{AMD MI300A} (HIP vs.\ hipBLAS) & \texttt{none} / \texttt{docs-md} / \texttt{tool} & \pending{E3: mod. $\to$ high} & \pending{E3: pilot 52--61\% $\to$ 81--97\%} & \pending{E3: tokens/solved} & \pending{E3: LDS swizzle / MFMA shape / FNUZ FP8} \\ \trow
+    \textbf{Tenstorrent Blackhole} (card vs.\ \texttt{ttnn}) & \texttt{none} / \texttt{docs-md} / \texttt{tool} & \pending{E3: pilot 0--25\% $\to$ $\ge$50\%} & \pending{E3: offline card speedup} & \pending{E3: tokens/solved} & \pending{E3: SDK 0.63 drift / \texttt{reduce\_min} / \texttt{log} err} \\ \trow
+    \textbf{SoftHier} (GVSoC, legality only) & \texttt{none} / \texttt{docs-md} / \texttt{tool} & \pending{E3: near-0 $\to$ high} & Functional legality only & \pending{E3: tokens/solved} & \pending{E3: HBM trap / \texttt{iDMA} wait / \texttt{newlib} halt} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{\pending{EXPECTED / PENDING E3} Controlled intervention-efficacy ablation across four hardware targets and five kernel families (GEMM, fused softmax/LayerNorm, 2D stencil/CloudSC, scan+\texttt{reduce\_min}, elementwise \texttt{log}/\texttt{exp}) under matched 2.5M token budgets and identical sandboxes (\texttt{oss120b} and a smaller model, $\ge 3$ repetitions).}
+  \label{tab:e3-expected}
+\end{table*}
 
 \subsection{Scope and Limitations}
 \label{sec:limitations}
