@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the Alloy authors.
 % Listing styles over codepalette.tex (VS Code "Light 2026", matching the CPF paper).
 % Load after xcolor, listings, and codepalette.
 % Every code listing carries line numbers by default (matching CPF lststyle.tex).
@@ -29,28 +30,29 @@
 \DeclareRobustCommand{\stepthree}{\usebox{\stepthreebox}}
 \DeclareRobustCommand{\stepfour}{\usebox{\stepfourbox}}
 
-% Helvetica sans-serif helper for figure UI labels/headings outside code.
-\newcommand{\fighelv}{\fontfamily{phv}\selectfont}
+% Inter (tabular lining figures) sans-serif helper for figure UI labels/headings outside code.
+\newcommand{\figsans}{\fontfamily{Inter-TLF}\selectfont}
+\newcommand{\fighelv}{\figsans}
 
-% Full-width light-tinted numbered code line with crisp left step-color accent bar.
+% Full-width light-tinted numbered code line with crisp left step-color accent bar (Inconsolatazi4 code).
 \newcommand{\crule}[4]{%
   \noindent\colorbox{#2}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][l]{%
     \textcolor{#3}{\rule[-1.8pt]{2.0pt}{8.8pt}}\hspace{2.2pt}%
-    \makebox[0.85em][r]{\scriptsize\fighelv\color{codeln}#1}\hspace{2.8pt}{\ttfamily\fontsize{7.3}{8.5}\selectfont\color{codetxt}#4}%
+    \makebox[0.85em][r]{\scriptsize\figsans\color{codeln}#1}\hspace{2.8pt}{\ttfamily\fontsize{7.3}{8.5}\selectfont\color{codetxt}#4}%
   }}\par\nointerlineskip\vspace{0.25pt}%
 }
 \newcommand{\cplain}[2]{\crule{#1}{white}{white}{#2}}
-% Full-width light-tinted step row for logical mathematical data operations (Helvetica + math).
+% Full-width light-tinted step row for logical mathematical data operations (Inter + math).
 \newcommand{\cmrule}[5]{%
   \noindent\colorbox{#2}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][l]{%
     \textcolor{#3}{\rule[-1.8pt]{2.0pt}{9.2pt}}\hspace{2.5pt}%
-    \makebox[0.85em][r]{\scriptsize\fighelv\bfseries\color{#3}#1}\hspace{3.5pt}%
-    {\fighelv\fontsize{7.8}{9.0}\selectfont\color{codetxt}#4}\hfill%
-    {\fighelv\fontsize{7.0}{8.2}\selectfont\color{codeln}#5}\hspace{2pt}%
+    \makebox[0.85em][r]{\scriptsize\figsans\bfseries\color{#3}#1}\hspace{3.5pt}%
+    {\figsans\fontsize{7.7}{8.9}\selectfont\color{codetxt}#4}\hfill%
+    {\figsans\fontsize{6.9}{8.1}\selectfont\color{codeln}#5}\hspace{2pt}%
   }}\par\nointerlineskip\vspace{0.3pt}%
 }
-\newcommand{\ctag}[1]{{\fighelv\fontsize{6.6}{7.5}\selectfont\colorbox{tagbg}{\textcolor{tagtxt}{\strut\,#1\,}}}}
-\newcommand{\cpanelhdr}[2]{\noindent{\fighelv\fontsize{7.8}{8.8}\selectfont\bfseries\color{codetxt}#1}\hfill\ctag{#2}\par\vspace{1.0pt}}
+\newcommand{\ctag}[1]{{\figsans\fontsize{6.4}{7.4}\selectfont\colorbox{tagbg}{\textcolor{tagtxt}{\strut\,#1\,}}}}
+\newcommand{\cpanelhdr}[2]{\noindent{\figsans\fontsize{7.6}{8.6}\selectfont\bfseries\color{codetxt}#1}\hfill\ctag{#2}\par\vspace{1.0pt}}
 
 \lstset{
     language=, alsoletter={@_},
