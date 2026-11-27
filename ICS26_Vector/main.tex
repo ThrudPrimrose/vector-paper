@@ -90,7 +90,7 @@
 
 \begin{abstract}
 % M1 (territory) -> M2 (niche) -> M3 (occupy niche + findings + implication), <=250 words.
-Coding agents write fast compute kernels when public code is abundant, yet fail on emerging processors with sparse training corpora. Static manuals do not close this gap because prose cannot check coupled hardware invariants (shape divisibility, swizzled layouts, asynchronous waits, and silent numerical drift) or supply realistic realizations when hardware omits or degrades core operations. We present \textbf{Alloy}, a \emph{transfer-tuning} system built on one execution-checked core-operation lookup (\texttt{alloy\_isa}). Across six hardware families (CPU vector units, Arm Scalable Matrix Extension, NVIDIA Hopper, AMD CDNA2/3, Tenstorrent Tensix, and SoftHier in GVSoC), one semantic table unifies the six core operations of compute kernels: loads and stores, copies, reductions, scans, matrix multiply-accumulate, and elementary math (\texttt{sin}, \texttt{cos}, \texttt{log}, \texttt{exp}). Each query returns the target's host-verified realization: native instructions with variant-tagged verdicts and waits, checked software lowerings (including 180 precision-bounded minimax polynomial rungs where hardware lacks or degrades vector math), or actionable refusals. On degree-9 \texttt{exp}, minimax fitting cuts peak error by $500\times$ over Taylor polynomials at equal instruction count. On x86 vector units, Alloy's math realizations beat scalar \texttt{libm} by 4.74--15.67$\times$ at \texttt{strict} accuracy, matched \texttt{libmvec} at \texttt{strict} (0.84--1.04$\times$), reached 1.36--1.69$\times$ at \texttt{fast}, and lowered Blackhole \texttt{log}/\texttt{exp} error to 3.79 and 2.0~ulp. In single-sample pilots, checked facts lifted MI300A throughput from 52--61\% to 81--97\% of hipBLAS and raised Haiku~5.5 on Blackhole from 0 to 2 of 4 tasks, beating unassisted Sonnet~5.5 (1 of 4).
+Coding agents write fast compute kernels when public code is abundant, yet fail on emerging processors with sparse training corpora. Static manuals do not close this gap because prose cannot check coupled hardware invariants (shape divisibility, swizzled layouts, asynchronous waits, and silent numerical drift) or supply realistic realizations when hardware omits or degrades core operations. We present \textbf{Alloy}, a \emph{transfer-tuning} system built on one execution-checked core-operation lookup (\texttt{alloy\_isa}). Across six hardware families (CPU vector units, Arm Scalable Matrix Extension, NVIDIA Hopper, AMD CDNA2/3, Tenstorrent Tensix, and SoftHier in GVSoC), one semantic table unifies the six core operations of compute kernels: loads and stores, copies, reductions, scans, matrix multiply-accumulate, and elementary math (\texttt{sin}, \texttt{cos}, \texttt{log}, \texttt{exp}). Each query returns the target's host-verified realization: native instructions with variant-tagged verdicts and waits, checked software lowerings (including 180 precision-bounded minimax polynomial kernels where hardware lacks or degrades vector math), or actionable refusals. On degree-9 \texttt{exp}, minimax fitting cuts peak error by $500\times$ over Taylor polynomials at equal fused multiply-add count. On x86 vector units, Alloy's math realizations beat scalar \texttt{libm} by 4.74--15.67$\times$ at \texttt{strict} accuracy, matched \texttt{libmvec} at \texttt{strict} (0.84--1.04$\times$), reached 1.36--1.69$\times$ at \texttt{fast}, and lowered Blackhole \texttt{log}/\texttt{exp} error to 3.79 and 2.0~ulp. In single-sample pilots, checked facts lifted MI300A throughput from 52--61\% to 81--97\% of hipBLAS, and lifted Blackhole pass counts from 1 to 4 of 4 on Sonnet~5.5 and 0 to 2 of 4 on Haiku~5.5.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
@@ -195,19 +195,19 @@ Coding agents write fast compute kernels when public code is abundant, yet fail 
   % Row 2: NVIDIA Hopper (PTX)
   \noindent\textbf{(b) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}\hfill\ctag{TMA + 128B swizzle + wgmma}\par\vspace{1.2pt}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA], [tmA,\{k,m\}], [bar];}
+    \crule{1}{hlone}{steponecol}{mbar.expect\_tx; \textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA],[tmA];}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
-    \cplain{3}{mbarrier.try\_wait.parity [bar], ph; wgmma.fence;}
-    \crule{4}{hlthree}{stepthreecol}{\textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}}.f32.f16.f16 d, da, db;}
-    \crule{5}{hlfour}{stepfourcol}{\textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.global.v2.f32 [C], d;}
+    \cplain{3}{L: mbarrier.try\_wait.parity p,[bar],ph; @!p bra L;}
+    \crule{4}{hlthree}{stepthreecol}{wgmma.fence; \textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}} d,da,db;}
+    \crule{5}{hlfour}{stepfourcol}{wgmma.commit\_group; \textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.v2 [C],d;}
   \end{minipage}}\par\vspace{3pt}
 
   % Row 3: AMD CDNA3 (HIP)
   \noindent\textbf{(c) AMD CDNA3 (\texttt{gfx942}, HIP)}\hfill\ctag{XOR LDS + wave64 MFMA}\par\vspace{1.2pt}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{steponecol}{sA[r*8+(c\^{}(r\&7))] = \textcolor{codeann}{\textbf{global\_load\_dwordx4}}(a + offA);}
-    \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\^{}(r\&7))] = \textcolor{codeann}{\textbf{global\_load\_dwordx4}}(b + offB);}
-    \cplain{3}{\_\_syncthreads();}
+    \crule{1}{hlone}{steponecol}{sA[r*8+(c\^{}(r\&7))] = *(long2*)(a + offA); // 16B load}
+    \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\^{}(r\&7))] = *(long2*)(b + offB); // XOR LDS}
+    \cplain{3}{\_\_syncthreads(); ca = sA[iA]; cb = sB[iB]; // ds\_read}
     \crule{4}{hlthree}{stepthreecol}{acc = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca,cb,acc);}
     \crule{5}{hlfour}{stepfourcol}{C[row*64 + col] = acc[g];}
   \end{minipage}}\par\vspace{3pt}
@@ -217,11 +217,12 @@ Coding agents write fast compute kernels when public code is abundant, yet fail 
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}
-    \crule{3}{hlthree}{stepthreecol}{\textcolor{codeann}{\textbf{matmul\_tiles}}(c0, c1, 0, 0, 0, false);}
-    \crule{4}{hlfour}{stepfourcol}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0, c16);}
+    \crule{3}{hlthree}{stepthreecol}{tile\_regs\_acquire(); \textcolor{codeann}{\textbf{matmul\_tiles}}(c0,c1,0,0,0,false);}
+    \crule{4}{hlfour}{stepfourcol}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0,c16);}
+    \cplain{5}{tile\_regs\_release();}
   \end{minipage}}
 
-  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ across four native hardware interfaces, color-coded by step: \stepone~load active tile from $A$'s row, \steptwo~load active tile from $B$'s column, \stepthree~accumulate in \texttt{acc}, and \stepfour~store to $C$. Although all four targets share the same four-step tile algorithm, their native instructions, layouts, and wait barriers are incompatible.}
+  \caption{Representative hardware micro-step within one $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ across four native interfaces (Table~\ref{tab:lookup-coverage} lists full $64^3$ repetition counts), color-coded by step: \stepone~load active tile from $A$'s row, \steptwo~load active tile from $B$'s column, \stepthree~accumulate in \texttt{acc}, and \stepfour~store to $C$. All four targets share the same four-step tile algorithm, yet their native instructions, layouts, and wait barriers are incompatible.}
   \Description{Single-column figure with a four-column TikZ diagram at top (matrix A light orange row strip with darker orange active tile step 1, matrix B light blue column strip with darker blue active tile step 2, smaller red acc tile step 3, matrix C green output square step 4) above four color-highlighted, line-numbered code blocks for x86 AVX-512, NVIDIA Hopper PTX, AMD CDNA3 HIP, and Tenstorrent Blackhole Tensix.}
   \label{fig:gemm64-teaser}
 \end{figure}
