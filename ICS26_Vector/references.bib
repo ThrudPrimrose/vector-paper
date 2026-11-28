@@ -9,7 +9,7 @@
    publisher={Institute of Electrical and Electronics Engineers (IEEE)},
    author={Stephens, Nigel and Biles, Stuart and Boettcher, Matthias and Eapen, Jacob and Eyole, Mbou and Gabrielli, Giacomo and Horsnell, Matt and Magklis, Grigorios and Martinez, Alejandro and Premillieu, Nathanael and Reid, Alastair and Rico, Alejandro and Walker, Paul},
    year={2017},
-   month=mar, pages={26–39}
+   month=mar, pages={26--39}
 }
 
 @manual{riscv-vector,
@@ -160,14 +160,13 @@ series = {SC '19}
 
   
 
-@inproceedings{softhier,
-  author    = {Zhang, Chi and Colagrande, Luca and Andri, Renzo and Benz, Thomas and Islamoglu, Gamze and Nadalini, Alessandro and Conti, Francesco and Li, Yawei and Benini, Luca},
-  title     = {{FlatAttention}: Dataflow and Fabric Collectives Co-Optimization for Efficient Multi-Head Attention on Tile-Based Many-{PE} Accelerators},
-  booktitle = {2025 IEEE Computer Society Annual Symposium on VLSI (ISVLSI)},
-  pages     = {1--6},
-  year      = {2025},
-  publisher = {IEEE},
-  doi       = {10.1109/ISVLSI65124.2025.11130221}
+@misc{softhier,
+  author       = {{PULP Platform (ETH Zurich and University of Bologna)}},
+  title        = {{SoftHier SDK}: Software Runtime and Tooling for a Tile-Based Many-{PE} Accelerator Simulation Framework},
+  year         = {2026},
+  howpublished = {GitHub repository},
+  url          = {https://github.com/pulp-platform/softhier-sdk},
+  note         = {Simulation model in the GVSoC \texttt{soft\_hier\_release} branch. Accessed: 2026-11-28}
 }
 
 @ARTICLE{sleef,
@@ -181,21 +180,7 @@ series = {SC '19}
   keywords={Libraries;Registers;Standards;Program processors;Optimization;Open source software;Computer architecture;Parallel and vector implementations;SIMD processors;elementary functions;floating-point arithmetic},
   doi={10.1109/TPDS.2019.2960333}}
 
-@article{cern-vdt,
-doi = {10.1088/1742-6596/513/5/052027},
-url = {https://doi.org/10.1088/1742-6596/513/5/052027},
-year = {2014},
-month = {jun},
-publisher = {},
-volume = {513},
-number = {5},
-pages = {052027},
-author = {Piparo, Danilo and Innocente, Vincenzo and Hauth, Thomas},
-title = {{Speeding up HEP experiment software with a library of fast and auto-vectorisable mathematical functions}},
-journal = {Journal of Physics: Conference Series},
-}
-
-@INPROCEEDINGs{callahan1988tsvc,
+@INPROCEEDINGS{callahan1988tsvc,
   author={Callahan, D. and Dongarra, J. and Levine, D.},
   booktitle={Supercomputing '88: Proceedings of the 1988 ACM/IEEE Conference on Supercomputing, Vol. I}, 
   title={{Vectorizing compilers: a test suite and results}}, 
@@ -325,14 +310,6 @@ author = {Angela Pohl and Biagio Cosenza and Ben Juurlink},
   doi={10.1109/ARITH58626.2023.00032}
 }
 
-@online{libmv,
-  title    = {{libmv: multi-view reconstruction library}},
-  author   = {Blender Foundation},
-  year     = {2015},
-  url      = {https://developer.blender.org/tag/libmv/},
-  note     = {Accessed: 2025-12-07},
-}
-
 @online{glibc-libmvec,
   title    = {{libmvec: Vector Math Library in the GNU C Library}},
   author   = {{GNU Project}},
@@ -342,11 +319,11 @@ author = {Angela Pohl and Biagio Cosenza and Ben Juurlink},
 }
 
 @online{armpl,
-  title    = {{Arm Performance Libraries (ArmPL)}},
+  title    = {{Arm Performance Libraries}},
   author   = {{Arm Ltd.}},
-  year     = {2025},
-  url      = {https://developer.arm.com/tools-and-software/server-and-hpc/downloads/arm-performance-libraries},
-  note     = {Accessed: 2025-12-07},
+  year     = {2026},
+  url      = {https://developer.arm.com/tools-and-software/arm-performance-libraries},
+  note     = {Accessed: 2026-11-28},
 }
 
 @online{amd-libm,
@@ -366,11 +343,11 @@ author = {Angela Pohl and Biagio Cosenza and Ben Juurlink},
 }
 
 @online{svml,
-  title    = {{Intel Short Vector Math Library (SVML)}},
+  title    = {{/Qimf-use-svml}: Use the {Intel} Short Vector Math Library},
   author   = {{Intel Corporation}},
-  year     = {2019},
-  url      = {https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html},
-  note     = {Intel oneAPI Compiler Developer Guide and Intrinsics Reference, Accessed: 2025-12-07},
+  year     = {2026},
+  url      = {https://www.intel.com/content/www/us/en/docs/dpcpp-cpp-compiler/developer-guide-reference/2026-2/fimf-use-svml-qimf-use-svml.html},
+  note     = {Intel oneAPI DPC++/C++ Compiler Developer Guide. Accessed: 2026-11-28},
 }
 
 @article{parvec,
@@ -387,7 +364,7 @@ url = {https://doi.org/10.1007/s00607-015-0444-y},
 doi = {10.1007/s00607-015-0444-y},
 journal = {Computing},
 month = nov,
-pages = {1077–1100},
+pages = {1077--1100},
 numpages = {24},
 keywords = {Vectorization, SIMD, Research exposition, Benchmarking, 68-02 Computer science}
 }
@@ -414,7 +391,7 @@ keywords = {vectorization, source-to-source transformation, compiler stability}
 @techreport{bauerTM2020,
   title = {The {{ECMWF}} Scalability Programme: {{Progress}} and Plans},
   author = {Bauer, Peter and Quintino, Tiago and Wedi, Nils and Bonanni, Antonino and Chrust, Marcin and Deconinck, Willem and Diamantakis, Michail and D{\"u}ben, Peter and English, Stephen and Flemming, Johannes and Gillies, Paddy and Hadade, Ioan and Hawkes, James and Hawkins, Mike and Iffrig, Olivier and K{\"u}hnlein, Christian and Lange, Michael and Lean, Peter and Marsden, Olivier and M{\"u}ller, Andreas and Saarinen, Sami and Sarmany, Domokos and Sleigh, Michael and Smart, Simon and Smolarkiewicz, Piotr and Thiemert, Daniel and Tumolo, Giovanni and Weihrauch, Christian and Zanna, Cristiano and Maciel, Pedro},
-  year = {02/2020 2020},
+  year = {2020},
   number = {857},
   institution = {ECMWF},
   doi = {10.21957/gdit22ulm},
@@ -433,25 +410,6 @@ keywords = {vectorization, source-to-source transformation, compiler stability}
 }
 
 
-@article{10.1145/358438.349320,
-author = {Larsen, Samuel and Amarasinghe, Saman},
-title = {Exploiting superword level parallelism with multimedia instruction sets},
-year = {2000},
-issue_date = {May 2000},
-publisher = {Association for Computing Machinery},
-address = {New York, NY, USA},
-volume = {35},
-number = {5},
-issn = {0362-1340},
-url = {https://doi.org/10.1145/358438.349320},
-doi = {10.1145/358438.349320},
-abstract = {Increasing focus on multimedia applications has prompted the addition of multimedia extensions to most existing general purpose microprocessors.  This added functionality comes primarily with the addition of short SIMD instructions.  Unfortunately, access to these instructions is limited to in-line assembly and library calls. Generally, it has been assumed that vector compilers provide the most promising means of exploiting multimedia instructions. Although vectorization technology is well understood, it is inherently complex and fragile. In addition, it is incapable of locating SIMD-style parallelism within a basic block.In this paper we introduce the concept of Superword Level Parallelism (SLP) ,a novel way of viewing parallelism in multimedia and scientific applications. We believe SLPP is  fundamentally different from the loop level parallelism exploited by traditional vector processing, and therefore demands a new method of extracting it.  We have developed a simple and robust compiler for detecting SLPP that targets basic blocks rather than loop nests.  As with techniques designed to extract ILP, ours is able to exploit parallelism both across loop iterations and within basic blocks. The result is an algorithm that provides excellent performance in several application domains. In our experiments, dynamic instruction counts were reduced by 46\%. Speedups ranged from 1.24 to 6.70.},
-journal = {SIGPLAN Not.},
-month = may,
-pages = {145–156},
-numpages = {12}
-}
-
 @inproceedings{slp,
 author = {Larsen, Samuel and Amarasinghe, Saman},
 title = {Exploiting superword level parallelism with multimedia instruction sets},
@@ -463,7 +421,7 @@ url = {https://doi.org/10.1145/349299.349320},
 doi = {10.1145/349299.349320},
 abstract = {Increasing focus on multimedia applications has prompted the addition of multimedia extensions to most existing general purpose microprocessors.  This added functionality comes primarily with the addition of short SIMD instructions.  Unfortunately, access to these instructions is limited to in-line assembly and library calls. Generally, it has been assumed that vector compilers provide the most promising means of exploiting multimedia instructions. Although vectorization technology is well understood, it is inherently complex and fragile. In addition, it is incapable of locating SIMD-style parallelism within a basic block.In this paper we introduce the concept of Superword Level Parallelism (SLP) ,a novel way of viewing parallelism in multimedia and scientific applications. We believe SLPP is  fundamentally different from the loop level parallelism exploited by traditional vector processing, and therefore demands a new method of extracting it.  We have developed a simple and robust compiler for detecting SLPP that targets basic blocks rather than loop nests.  As with techniques designed to extract ILP, ours is able to exploit parallelism both across loop iterations and within basic blocks. The result is an algorithm that provides excellent performance in several application domains. In our experiments, dynamic instruction counts were reduced by 46\%. Speedups ranged from 1.24 to 6.70.},
 booktitle = {Proceedings of the ACM SIGPLAN 2000 Conference on Programming Language Design and Implementation},
-pages = {145–156},
+pages = {145--156},
 numpages = {12},
 location = {Vancouver, British Columbia, Canada},
 series = {PLDI '00}
@@ -671,22 +629,26 @@ series = {PLDI '00}
   doi       = {10.1145/2807591.2807644}
 }
 
-@misc{gao2026zomboss,
-  title         = {Rethinking Agentic Kernel Generation for Emerging Accelerators},
-  author        = {Gao, Ruijie and Yang, Jirong and Lyu, Barry and Jin, Haoran and Bleier, Nathan},
+@misc{gao2026contour,
+  title         = {{Contour}: Extensible Mapping Surfaces for Agentic Accelerator Kernel Generation},
+  author        = {Gao, Ruijie and Yang, Jirong and Hong, Mengtian and Lu, Youyou and Lyu, Barry and Jin, Haoran and Bleier, Nathan},
   year          = {2026},
   eprint        = {2608.00894},
   archivePrefix = {arXiv},
-  doi = {10.48550/arXiv.2608.00894}
+  primaryClass  = {cs.AR},
+  doi           = {10.48550/arXiv.2608.00894}
 }
 
-@misc{nie2026kernelcraft,
+@inproceedings{nie2026kernelcraft,
   title         = {{KernelCraft}: Benchmarking for Agentic Close-to-Metal Kernel Generation on Emerging Hardware},
-  author        = {Nie, Jiayi and Wu, Haoran and Lai, Yao and Cao, Zeyu and Zhang, Cheng and Lou, Binglei and Wang, Erwei and Cheng, Jianyi and Jones, Timothy M. and Mullins, Robert and Antonova, Rika and Zhao, Yiren},
+  author        = {Nie, Jiayi and Wu, Haoran and Lai, Yao and Cao, Zeyu and Zhang, Cheng and Lou, Binglei and Wang, Erwei and Cheng, Jianyi and Jones, Timothy M. and Mullins, Robert D. and Antonova, Rika and Zhao, Yiren},
+  booktitle     = {Proceedings of the 43rd International Conference on Machine Learning},
+  series        = {Proceedings of Machine Learning Research},
+  volume        = {306},
+  pages         = {93070--93121},
   year          = {2026},
-  eprint        = {2603.08721},
-  archivePrefix = {arXiv},
-  doi = {10.48550/arXiv.2603.08721}
+  publisher     = {PMLR},
+  url           = {https://proceedings.mlr.press/v306/nie26c.html}
 }
 
 @misc{he2025simdbench,
@@ -710,12 +672,13 @@ series = {PLDI '00}
 @inproceedings{ouyang2025kernelbench,
   title         = {{KernelBench}: Can {LLMs} Write Efficient {GPU} Kernels?},
   author        = {Ouyang, Anne and Guo, Simon and Arora, Simran and Zhang, Alex L. and Hu, William and R{\'e}, Christopher and Mirhoseini, Azalia},
-  booktitle     = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  booktitle     = {Proceedings of the 42nd International Conference on Machine Learning},
+  series        = {Proceedings of Machine Learning Research},
+  volume        = {267},
+  pages         = {47356--47415},
   year          = {2025},
-  eprint        = {2502.10517},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.LG},
-  doi           = {10.48550/arXiv.2502.10517}
+  publisher     = {PMLR},
+  url           = {https://proceedings.mlr.press/v267/ouyang25a.html}
 }
 
 @inproceedings{kothari2024hydride,
@@ -760,6 +723,7 @@ series = {PLDI '00}
   publisher = {ACM},
   address   = {New York, NY, USA},
   year      = {2009},
+  pages     = {265--276},
   doi       = {10.1145/1508244.1508275}
 }
 
@@ -807,7 +771,7 @@ series = {PLDI '00}
 }
 
 @misc{su2025cudal2,
-  author        = {Su, Songqiao and Sun, Xiaofei and Li, Xiaoya and Wang, Albert and Li, Jiwei and Shum, Chris},
+  author        = {Su, Songqiao and Li, Xiaoya and Wang, Albert and Wang, Guoyin and Li, Jiwei and Shum, Chris},
   title         = {{CUDA-L2}: Surpassing {cuBLAS} Performance for Matrix Multiplication through Reinforcement Learning},
   year          = {2025},
   eprint        = {2512.02551},
@@ -829,11 +793,13 @@ series = {PLDI '00}
 @inproceedings{liu2026drkernel,
   author        = {Liu, Wei and Xu, Jiawei and Li, Yingru and Zheng, Longtao and Li, Tianjian and Liu, Qian and He, Junxian},
   title         = {{Dr. Kernel}: Reinforcement Learning Done Right for {Triton} Kernel Generations},
-  booktitle     = {Proceedings of the 43rd International Conference on Machine Learning (ICML)},
+  booktitle     = {Proceedings of the 43rd International Conference on Machine Learning},
+  series        = {Proceedings of Machine Learning Research},
+  volume        = {306},
+  pages         = {79275--79291},
   year          = {2026},
-  eprint        = {2602.05885},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.LG},
+  publisher     = {PMLR},
+  url           = {https://proceedings.mlr.press/v306/liu26fd.html}
 }
 
 @misc{tehrani2026makora,
@@ -847,8 +813,8 @@ series = {PLDI '00}
 }
 
 @inproceedings{cao2026ascendkernelgen,
-  author    = {Cao, Xinzi and Zhai, Jianyang and Li, Pengfei and Hu, Zhiheng and Yan, Cen and Mu, Bingxu and Fang, Guanghuan and She, Bin and Li, Jiayu and Su, Yihan and Tao, Dongyang and Yang, Feidiao and Wang, Chang-Dong and Lu, Yutong and Xue, Weicheng and Zhou, Bin and Tian, Yonghong},
-  title     = {{AscendKernelGen}: A Systematic Study of {LLM}-Based Kernel Generation for Neural Processing Units},
+  author    = {Cao, Xinzi and Zhai, Jianyang and Li, Pengfei and Hu, Zhiheng and Yan, Cen and {Mubingxu} and Fang, Guanghuan and She, Bin and Li, Jiayu and Su, Yihan and Tao, Dongyang and Yang, Feidiao and Wang, Chang-Dong and Lu, Yutong and Xue, Weicheng and Zhou, Bin and Tian, Yonghong},
+  title     = {{AscendKernelGen}: {LLM}-Driven Kernel Generation for {NPUs}},
   booktitle = {Findings of the Association for Computational Linguistics: ACL 2026},
   month     = jul,
   year      = {2026},
@@ -974,12 +940,12 @@ series = {PLDI '00}
 
 @misc{zang2026kernelgenbench,
   author        = {Zang, Peiyu and Tao, Jian and Zhang, Jialing and Yuan, Yichen and Zhang, Wentao and Liu, Guang and Lin, Yonghua},
-  title         = {{KernelGenBench}: A Multi-Source and Multi-Chip Benchmark for {LLM}-Based Kernel Generation},
+  title         = {{KernelGenBench}: Can {LLMs} and Agents Write Efficient Kernels Across Operator Sources and Hardware Platforms?},
   year          = {2026},
   eprint        = {2607.27231},
   archivePrefix = {arXiv},
-  primaryClass  = {cs.SE},
-  doi           = {10.48550/arXiv.2607.27231},
+  primaryClass  = {cs.AI},
+  doi           = {10.48550/arXiv.2607.27231}
 }
 
 @misc{gloaguen2026agentsmd,
@@ -1149,12 +1115,14 @@ series = {PLDI '00}
 }
 
 @inproceedings{wang2026tilelang,
-  author    = {Wang, Lei and Cheng, Yu and Shi, Yining and Tang, Zhengju and Mo, Zhiwen and Xie, Wenhao and Ma, Lingxiao and Xia, Yuqing and Xue, Jilong and Yang, Fan and Yang, Zhi},
+  author    = {Wang, Lei and Cheng, Yu and Shi, Yining and Tang, Zhengju and Mo, Zhiwen and Xie, Wenhao and Ma, Lingxiao and Xia, Yuqing and Xue, Jilong and Yang, Fan and Zhai, Jidong},
   title     = {{TileLang}: A Composable Tiled Programming Model for {AI} Systems},
-  booktitle = {Proceedings of the Fourteenth International Conference on Learning Representations (ICLR)},
+  booktitle = {The Fourteenth International Conference on Learning Representations},
   year      = {2026},
+  url       = {https://openreview.net/forum?id=4bJ7ax4Qr3},
   eprint    = {2504.17577},
   archivePrefix = {arXiv},
+  doi       = {10.48550/arXiv.2504.17577}
 }
 
 @article{jain2026act,
@@ -1248,14 +1216,11 @@ series = {PLDI '00}
 }
 
 @inproceedings{spector2024thunderkittens,
-  author        = {Benjamin F. Spector and Simran Arora and Aaryan Singhal and Daniel Y. Fu and Christopher R{\'e}},
-  title         = {ThunderKittens: Simple, Fast, and Adorable Kernels},
-  booktitle     = {The Thirteenth International Conference on Learning Representations (ICLR)},
+  author        = {Spector, Benjamin Frederick and Arora, Simran and Singhal, Aaryan and Parthasarathy, Arjun and Fu, Daniel Y. and Re, Christopher},
+  title         = {{ThunderKittens}: Simple, Fast, and Adorable Kernels},
+  booktitle     = {The Thirteenth International Conference on Learning Representations},
   year          = {2025},
-  eprint        = {2410.20399},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.LG},
-  doi           = {10.48550/arXiv.2410.20399}
+  url           = {https://openreview.net/forum?id=0fJfVOSUra}
 }
 
 @misc{google-highway,
@@ -1263,5 +1228,104 @@ series = {PLDI '00}
   title        = {Highway: Performance-Portable, Length-Agnostic {SIMD} with Runtime Dispatch},
   year         = {2025},
   howpublished = {GitHub repository},
-  url          = {https://github.com/google/highway}
+  url          = {https://github.com/google/highway},
+  note         = {Accessed: 2026-11-28}
+}
+
+@book{trefethen2019approximation,
+  author    = {Trefethen, Lloyd N.},
+  title     = {Approximation Theory and Approximation Practice, Extended Edition},
+  publisher = {Society for Industrial and Applied Mathematics},
+  address   = {Philadelphia, PA, USA},
+  year      = {2019},
+  doi       = {10.1137/1.9781611975949}
+}
+
+@article{goldberg1991ulp,
+  author  = {Goldberg, David},
+  title   = {What Every Computer Scientist Should Know About Floating-Point Arithmetic},
+  journal = {ACM Computing Surveys},
+  volume  = {23},
+  number  = {1},
+  pages   = {5--48},
+  year    = {1991},
+  doi     = {10.1145/103162.103163}
+}
+
+@book{codywaite1980,
+  author    = {Cody, William J. and Waite, William},
+  title     = {Software Manual for the Elementary Functions},
+  publisher = {Prentice-Hall},
+  address   = {Englewood Cliffs, NJ, USA},
+  year      = {1980},
+  isbn      = {0138220646}
+}
+
+@inproceedings{bruschi2021gvsoc,
+  author    = {Bruschi, Nazareno and Haugou, Germain and Tagliavini, Giuseppe and Conti, Francesco and Benini, Luca and Rossi, Davide},
+  title     = {{GVSoC}: A Highly Configurable, Fast and Accurate Full-Platform Simulator for {RISC-V} Based {IoT} Processors},
+  booktitle = {2021 IEEE 39th International Conference on Computer Design (ICCD)},
+  pages     = {409--416},
+  year      = {2021},
+  publisher = {IEEE},
+  doi       = {10.1109/ICCD53106.2021.00071}
+}
+
+@inproceedings{tortorella2022redmule,
+  author    = {Tortorella, Yvan and Bertaccini, Luca and Rossi, Davide and Benini, Luca and Conti, Francesco},
+  title     = {{RedMulE}: A Compact {FP16} Matrix-Multiplication Accelerator for Adaptive Deep Learning on {RISC-V}-Based Ultra-Low-Power {SoCs}},
+  booktitle = {2022 Design, Automation \& Test in Europe Conference \& Exhibition (DATE)},
+  pages     = {1099--1102},
+  year      = {2022},
+  publisher = {IEEE},
+  doi       = {10.23919/DATE54114.2022.9774759}
+}
+
+@inproceedings{spatz,
+  author    = {Cavalcante, Matheus and W{\"u}thrich, Domenic and Perotti, Matteo and Riedel, Samuel and Benini, Luca},
+  title     = {Spatz: A Compact Vector Processing Unit for High-Performance and Energy-Efficient Shared-{L1} Clusters},
+  booktitle = {Proceedings of the 41st IEEE/ACM International Conference on Computer-Aided Design},
+  pages     = {1--9},
+  year      = {2022},
+  publisher = {ACM},
+  doi       = {10.1145/3508352.3549367}
+}
+
+@article{vasiljevic2021computesubstrate,
+  author  = {Vasiljevic, Jasmina and Bajic, Ljubisa and Capalija, Davor and Sokorac, Stanislav and Ignjatovic, Dragoljub and Bajic, Lejla and Trajkovic, Milos and Hamer, Ivan and Matosevic, Ivan and Cejkov, Aleksandar and others},
+  title   = {Compute Substrate for Software 2.0},
+  journal = {IEEE Micro},
+  volume  = {41},
+  number  = {2},
+  pages   = {50--55},
+  year    = {2021},
+  doi     = {10.1109/MM.2021.3061912}
+}
+
+@misc{ttmetalium,
+  author = {{Tenstorrent Inc.}},
+  title  = {{TT-Metalium} Documentation},
+  year   = {2026},
+  url    = {https://github.com/tenstorrent/tt-metal/releases/tag/v0.63.0},
+  note   = {Release v0.63.0 used for the card probes; accessed: 2026-11-28}
+}
+
+@misc{chen2021codex,
+  author        = {Chen, Mark and Tworek, Jerry and Jun, Heewoo and Yuan, Qiming and Ponde de Oliveira Pinto, Henrique and Kaplan, Jared and Edwards, Harri and Burda, Yuri and Joseph, Nicholas and Brockman, Greg and others},
+  title         = {Evaluating Large Language Models Trained on Code},
+  year          = {2021},
+  eprint        = {2107.03374},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.48550/arXiv.2107.03374}
+}
+
+@misc{cummins2023llmcompileropt,
+  author        = {Cummins, Chris and Seeker, Volker and Grubisic, Dejan and Elhoushi, Mostafa and Liang, Youwei and Roziere, Baptiste and Gehring, Jonas and Gloeckle, Fabian and Hazelwood, Kim and Synnaeve, Gabriel and Leather, Hugh},
+  title         = {Large Language Models for Compiler Optimization},
+  year          = {2023},
+  eprint        = {2309.07062},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.PL},
+  doi           = {10.48550/arXiv.2309.07062}
 }
