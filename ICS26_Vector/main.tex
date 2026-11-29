@@ -57,12 +57,12 @@
 \usepackage[noabbrev]{cleveref}
 
 \newcommand{\warn}[1]{\textcolor{red}{#1}}
-\providecommand{\pending}[1]{\textcolor{red}{[#1]}}
+\providecommand{\pending}[1]{\textcolor{orange!85!black}{\textbf{[pending: #1]}}}
 
 \begin{document}
 \setlength{\emergencystretch}{1.5em}
 
-\title{Transfer-Tuning for Coding Agents: Execution-Checked Hardware Realizations Across Heterogeneous ISAs}
+\title{Tools Instead of Training Data: Transfer Tuning Through Reusable Cross-ISA Kernel Primitives}
 
 \author{Yakup Budanaz}
 \affiliation{%
@@ -90,7 +90,7 @@
 
 \begin{abstract}
 % M1 (territory) -> M2 (niche) -> M3 (occupy niche + findings + implication), <=250 words.
-Language-model coding agents generate compute kernels on familiar processors, but transferring a portable schedule to new hardware requires target-specific realizations with different instructions, layouts, synchronization, and numerical behavior. Sparse public code and static manuals leave these properties difficult for an agent to check. We present \textbf{Alloy}, an execution-checked core-operation lookup (\texttt{alloy\_isa}) with an explicit division of labor: the agent retains algorithmic scheduling, while Alloy supplies reusable hardware realizations without per-target retraining. Across six hardware families, one interface covers data movement, reductions, scans, matrix multiply-accumulate, and elementary math. It returns native instructions and waits, software lowerings, or actionable refusals with platform-specific verdicts. The artifact includes 180 inline polynomial kernels across 19 functions and two data types. On x86, the \texttt{strict} rungs attained 0.84--1.04$\times$ \texttt{libmvec} throughput and 4.74--15.67$\times$ scalar \texttt{libm} throughput in geometric mean; \texttt{fast} attained 1.36--1.69$\times$ \texttt{libmvec} throughput. Timings are descriptive minima from nine repetitions. A scoped Blackhole \texttt{log} probe reduced maximum absolute error from 0.0164566 to $3.04996\times10^{-7}$ at 2.615$\times$ stock latency. We specify three falsifiable hypotheses for controlled intervention efficacy and autonomous cross-hardware transfer; their outcomes remain pending.
+Coding agents can compose kernel primitives into target-appropriate schedules, but each hardware target realizes those primitives through different instructions, layouts, synchronization, and numerical behavior. We present \textbf{Alloy}, a reusable cross-ISA kernel-primitive library that extends transfer tuning to coding agents without per-target training data. The agent chooses the computation and schedule; Alloy supplies execution-checked realizations of data movement, reductions, scans, matrix multiply-accumulate, and elementary math across six hardware families. Each query returns native instructions and waits with a platform-specific verdict, a checked software lowering, or an actionable refusal with a repair. The catalog includes 504 validated CPU SIMD rows and 180 inline polynomial kernels across 19 functions and two data types. On x86, the \texttt{strict} accuracy level attained 0.84--1.04$\times$ \texttt{libmvec} throughput and 4.74--15.67$\times$ scalar \texttt{libm} throughput in geometric mean; \texttt{fast} attained 1.36--1.69$\times$ \texttt{libmvec} throughput. These timings are descriptive minima from nine repetitions under distinct compilation and accuracy regimes. A scoped Blackhole \texttt{log} realization reduced maximum absolute error from 0.0164566 to $3.04996\times10^{-7}$ at 2.615$\times$ stock latency. Verification records cover 31/31 CUDA programs, 31/31 HIP programs, 73/73 Tensix simulator cases, and 35/35 SoftHier simulator programs. Controlled cross-hardware ablations and a four-model blind Cypress-kernel study will test agent-level transfer; their outcomes remain pending.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
