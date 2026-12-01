@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+
 TEX_DEPS = main.tex draft_ics27.tex references.bib codepalette.tex codestyle.tex $(wildcard figures/*.pdf)
 
 # pdflatex needs -interaction=nonstopmode so a bad run reports and exits instead
@@ -48,4 +50,4 @@ review: $(TEX_DEPS)
 
 # Verify double-blind anonymity (outside References) and ICS '27 11-page body limit.
 check-review: review
-	@python3 -c 'import re, subprocess, sys; txt = subprocess.check_output(["pdftotext", "alloy-ics27-review.pdf", "-"], text=True); body = re.split(r"(?im)^\s*(?:(?:\d+\s+)?references\s*$$|\[\d+\]\s+[A-Z])", txt, maxsplit=1)[0]; leaks = [t for t in ("ETH Zurich", "Budanaz", "Hoefler", "ThrudPrimrose") if t.lower() in body.lower()]; pages = len(body.rstrip("\x0c").split("\x0c")); msg = ", ".join(leaks) if leaks else "NONE"; print(f"Body pages before References: {pages} (limit: 11); Anonymity leaks: {msg}"); sys.exit(1 if (leaks or pages > 11) else 0)'
+	@python3 -c 'import re, subprocess, sys; terms = ("ETH Zurich", "Budanaz", "Hoefler", "ThrudPrimrose", "Ault", "beverin", "Daint"); find_leaks = lambda text: [t for t in terms if re.search(rf"(?<![A-Za-z]){re.escape(t)}(?![A-Za-z])", text, re.IGNORECASE)]; assert find_leaks("The default path remains.") == []; assert find_leaks("Generation ran on Ault.") == ["Ault"]; txt = subprocess.check_output(["pdftotext", "alloy-ics27-review.pdf", "-"], text=True); body = re.split(r"(?im)^\s*(?:(?:\d+\s+)?references\s*$$|\[\d+\]\s+[A-Z])", txt, maxsplit=1)[0]; leaks = find_leaks(body); pages = len(body.rstrip("\x0c").split("\x0c")); msg = ", ".join(leaks) if leaks else "NONE"; print(f"Body pages before References: {pages} (limit: 11); Anonymity leaks: {msg}"); sys.exit(1 if (leaks or pages > 11) else 0)'
