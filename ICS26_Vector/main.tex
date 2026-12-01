@@ -205,7 +205,7 @@ Coding agents can compose reusable operations into target-appropriate schedules,
   % Panel (c): NVIDIA Hopper (PTX)
   \cpanelhdr{(c) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}{1 of 4 $k{=}16$ Steps (TMA+WGMMA)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{steponecol}{mbarrier.arrive.expect\_tx; \textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA],[tmA];}
+    \crule{1}{hlone}{steponecol}{mbarrier.arrive.expect\_tx; \textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA];}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
     \cplain{3}{L: mbarrier.try\_wait.parity p,[bar],ph; @!p bra L;}
     \crule{4}{hlthree}{stepthreecol}{wgmma.fence; \textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}} d,da,db;}
