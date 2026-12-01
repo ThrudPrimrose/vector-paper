@@ -236,7 +236,7 @@ title={{TSVC 2 Benchmark Suite}},
 author={McIntosh-Smith, Simon},
 year={2023},
 howpublished={\url{https://github.com/UoB-HPC/TSVC_2}},
-note={Accessed: 2025-12-07},
+note={Accessed: 2026-11-28},
 }
 
 @article{pohl2020costmodel,
@@ -321,7 +321,7 @@ author = {Angela Pohl and Biagio Cosenza and Ben Juurlink},
   author   = {{GNU Project}},
   year     = {2015},
   url      = {https://sourceware.org/glibc/wiki/libmvec},
-  note     = {Accessed: 2025-12-07},
+  note     = {Accessed: 2026-11-28},
 }
 
 @online{armpl,
@@ -337,7 +337,7 @@ author = {Angela Pohl and Biagio Cosenza and Ben Juurlink},
   author   = {{Advanced Micro Devices}},
   year     = {2025},
   url      = {https://www.amd.com/en/developer/aocl/libm.html},
-  note     = {Accessed: 2025-12-07},
+  note     = {Accessed: 2026-11-28},
 }
 
 @online{cephes,
@@ -345,7 +345,7 @@ author = {Angela Pohl and Biagio Cosenza and Ben Juurlink},
   author   = {Stephen L. Moshier},
   year     = {1995},
   url      = {https://www.netlib.org/cephes/},
-  note     = {Accessed: 2025-12-07},
+  note     = {Accessed: 2026-11-28},
 }
 
 @online{svml,
@@ -478,7 +478,7 @@ series = {PLDI '00}
 % Fetched from doi.org (publisher metadata), 2026-11-16.
 @inproceedings{opentuner,
   series={PACT '14},
-  title={OpenTuner: an extensible framework for program autotuning},
+  title={OpenTuner: An extensible framework for program autotuning},
   url={http://dx.doi.org/10.1145/2628071.2628092},
   DOI={10.1145/2628071.2628092},
   booktitle={Proceedings of the 23rd International Conference on Parallel Architectures and Compilation},
@@ -674,6 +674,7 @@ series = {PLDI '00}
   year          = {2025},
   eprint        = {2507.15224},
   archivePrefix = {arXiv},
+  primaryClass  = {cs.SE},
   doi = {10.48550/arXiv.2507.15224}
 }
 
@@ -683,6 +684,7 @@ series = {PLDI '00}
   year          = {2026},
   eprint        = {2608.04450},
   archivePrefix = {arXiv},
+  primaryClass  = {cs.DC},
   doi = {10.48550/arXiv.2608.04450}
 }
 
@@ -772,6 +774,7 @@ series = {PLDI '00}
   year          = {2025},
   eprint        = {2507.23194},
   archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
   doi = {10.48550/arXiv.2507.23194}
 }
 
@@ -779,11 +782,10 @@ series = {PLDI '00}
 %% Web-verified related-work additions merged from related_work/all_verified.bib
 %% ============================================================================
 
-@inproceedings{baronio2026kevin,
+@misc{baronio2026kevin,
   author        = {Baronio, Carlo and Marsella, Pietro and Pan, Ben and Guo, Simon and Alberti, Silas},
   title         = {{Kevin}: Multi-Turn {RL} for Generating {CUDA} Kernels},
-  booktitle     = {Proceedings of the Fourteenth International Conference on Learning Representations (ICLR)},
-  pages         = {83418--83452},
+  howpublished  = {Proceedings of the Fourteenth International Conference on Learning Representations (ICLR), OpenReview.net},
   year          = {2026},
   eprint        = {2507.11948},
   archivePrefix = {arXiv},
@@ -793,11 +795,10 @@ series = {PLDI '00}
   address       = {Rio de Janeiro, Brazil}
 }
 
-@inproceedings{li2026cudal1,
+@misc{li2026cudal1,
   author        = {Li, Xiaoya and Sun, Xiaofei and Wang, Albert and Li, Jiwei and Shum, Chris},
   title         = {{CUDA-L1}: Improving {CUDA} Optimization via Contrastive Reinforcement Learning},
-  booktitle     = {Proceedings of the Fourteenth International Conference on Learning Representations (ICLR)},
-  pages         = {123922--123957},
+  howpublished  = {Proceedings of the Fourteenth International Conference on Learning Representations (ICLR), OpenReview.net},
   year          = {2026},
   eprint        = {2507.14111},
   archivePrefix = {arXiv},
@@ -1161,12 +1162,11 @@ series = {PLDI '00}
   doi       = {10.1145/3669940.3707218}
 }
 
-@inproceedings{wang2026tilelang,
-  author    = {Wang, Lei and Cheng, Yu and Shi, Yining and Mo, Zhiwen and Tang, Zhengju and Xie, Wenhao and Wu, Tong and Ma, Lingxiao and Xia, Yuqing and Xue, Jilong and Yang, Fan and Yang, Zhi},
-  title     = {{TileLang}: Bridge Programmability and Performance in Modern Neural Kernels},
-  booktitle = {The Fourteenth International Conference on Learning Representations},
-  pages     = {73099--73134},
-  year      = {2026},
+@misc{wang2026tilelang,
+  author       = {Wang, Lei and Cheng, Yu and Shi, Yining and Mo, Zhiwen and Tang, Zhengju and Xie, Wenhao and Wu, Tong and Ma, Lingxiao and Xia, Yuqing and Xue, Jilong and Yang, Fan and Yang, Zhi},
+  title        = {{TileLang}: Bridge Programmability and Performance in Modern Neural Kernels},
+  howpublished = {Proceedings of the Fourteenth International Conference on Learning Representations (ICLR), OpenReview.net},
+  year         = {2026},
   url       = {https://proceedings.iclr.cc/paper_files/paper/2026/hash/76fb92288bf90360c527efb0d1c2aba6-Abstract-Conference.html},
   publisher = {OpenReview.net},
   address   = {Rio de Janeiro, Brazil}
@@ -1383,4 +1383,44 @@ series = {PLDI '00}
   archivePrefix = {arXiv},
   primaryClass  = {cs.PL},
   doi           = {10.48550/arXiv.2309.07062}
+}
+
+@misc{zhang2026ptxbench,
+  title         = {{PTXBench}: Benchmarking and Adapting {LLMs} for {GPU} Kernel Optimization with Architecture-specific {PTX}},
+  author        = {Zhang, Genghan and Dong, Yixin and Fan, Chengze and Zeng, Zhichen and Yuan, Yueming and Zhu, Shaowei and Olukotun, Kunle},
+  year          = {2026},
+  eprint        = {2608.17379},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AR},
+  doi           = {10.48550/arXiv.2608.17379}
+}
+
+@misc{cao2026ksearch,
+  title         = {{K-Search}: {LLM} Kernel Generation via Co-Evolving Intrinsic World Model},
+  author        = {Cao, Shiyi and Mao, Ziming and Gonzalez, Joseph E. and Stoica, Ion},
+  year          = {2026},
+  eprint        = {2602.19128},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.48550/arXiv.2602.19128}
+}
+
+@misc{saba2026cutegen,
+  title         = {{CuTeGen}: An {LLM}-Based Agentic Framework for Generation and Optimization of High-Performance {GPU} Kernels using {CuTe}},
+  author        = {Saba, Tara and Chen, Zhiyang and Li, Jikai Jason and Ouyang, Anne and Si, Xujie and Long, Fan},
+  year          = {2026},
+  eprint        = {2604.01489},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.PL},
+  doi           = {10.48550/arXiv.2604.01489}
+}
+
+@misc{wen2025multikernelbench,
+  title         = {{MultiKernelBench}: A Multi-Platform Benchmark for Kernel Generation},
+  author        = {Wen, Zhongzhen and Zhang, Yinghui and Li, Zhong and Liu, Zhongxin and Xie, Linna and Zhang, Tian},
+  year          = {2025},
+  eprint        = {2507.17773},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE},
+  doi           = {10.48550/arXiv.2507.17773}
 }
