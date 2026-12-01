@@ -401,29 +401,6 @@ On Blackhole, the 64-tile \texttt{log} realization reduced error by five orders 
 
 Execution-checked validation suites verify every cataloged entry that agents can query across six hardware families (Table~\ref{tab:gates-pilots}). Across CPU SIMD, 504 rows (102 AVX2, 105 AVX-512, 102 Neon, 105 SVE, and 90 RVV) plus 24 supporting instructions pass native x86 or QEMU validation, paired with 474 static cost estimates from LLVM's machine-code analyzer (\texttt{llvm-mca}). GPU suites record 31/31 passing CUDA checks and 31/31 passing HIP checks alongside TMA/\texttt{wgmma} and LDS/MFMA tiles. On Tenstorrent Tensix, 73/73 operation--data-type pairs pass on \texttt{ttsim} with \texttt{tt-metal}~0.8x, while physical-card evidence is scoped to the Blackhole \texttt{log} probe above. On SoftHier, 35/35 programs covering catalog rows and data types pass on GVSoC (including three cloud microphysics scheme (CloudSC) weather-physics nests from the European Centre for Medium-Range Weather Forecasts scalability programme~\cite{bauerTM2020} and Spatz vector-processor rows~\cite{spatz}), and GVSoC catches all 14 planted single-call faults (six wrong opcodes, six dropped RVV reduction epilogues, one swapped two-dimensional \texttt{iDMA} stride, and one removed global cluster barrier).
 
-\begin{table*}[t]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.18}
-  \setlength{\tabcolsep}{4.5pt}
-  \begin{tabularx}{\textwidth}{@{}%
-    >{\raggedright\arraybackslash}p{0.23\textwidth}V%
-    cVcVcVcVcVcV%
-    >{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{System / Approach} & \textbf{Multi-ISA} & \textbf{Caller sched.} & \textbf{Exec. records} & \textbf{Layout / wait} & \textbf{Math levels} & \textbf{No train} & \textbf{Primary scope and delta to Alloy} \\
-    \midrule
-    KernelCraft~\cite{nie2026kernelcraft} & \featfull & \featfull & \featpart & \featpart & \featabsent & \featfull & Benchmark harness with ISA documentation retrieval and simulator feedback; no reusable verification records \\ \trow
-    Contour~\cite{gao2026contour} & \featpart & \featpart & \featfull & \featpart & \featabsent & \featfull & Agent sets mapping knobs, compiler resolver completes the plan; numerical gate \\ \trow
-    Kevin / CUDA-L1~\cite{baronio2026kevin,li2026cudal1} & \featabsent & \featfull & \featpart & \featabsent & \featabsent & \featabsent & Per-target post-training on CUDA; requires training corpora \\ \trow
-    ThunderKittens / Highway~\cite{spector2024thunderkittens,google-highway} & \featpart & \featfull & \featpart & \featpart & \featabsent & \featfull & C++ warp-tile or CPU SIMD libraries; no cross-op refusal solver \\ \trow
-    Exo~2 / AccelSync~\cite{ikarashi2025exo2,an2026accelsync} & \featfull & \featfull & \featpart & \featfull & \featabsent & \featfull & Scheduling language / async verifier; no SDK numerical records \\ \trow
-    SLEEF / \texttt{libmvec}~\cite{sleef,glibc-libmvec} & \featpart & \featfull & \featpart & \featabsent & \featfull & \featfull & CPU vector math libraries; omits tiles, waits, and accelerators \\ \trow
-    \textbf{Alloy (\texttt{alloy\_isa})} & \featfull & \featfull & \featfull & \featfull & \featfull & \featfull & Six hardware families; checked primitives, waits, refusals, math \\
-    \bottomrule
-  \end{tabularx}
-  \caption{Comparison of Alloy against representative prior approaches (\featfull~supported, \featpart~partial or single-class support, \featabsent~not provided). Primary-source scopes distinguish partial support from full cross-ISA execution-checked realizations.}
-  \label{tab:related-compare}
-\end{table*}
 
 Descriptive single-episode \texttt{none}/\texttt{lookup} pilots show target-dependent outcomes that motivate H1--H3 (Table~\ref{tab:gates-pilots}). Each offline-graded pilot evaluates submitted source once per configuration (mediating Blackhole access through Daisytuner without interactive execution feedback). On NVIDIA GH200 FP16 GEMM ($N\in\{4096,8192\}$), Claude Sonnet~5.5 moved from 96.06--98.38\% of cuBLAS throughput with \texttt{none} to 82.32--83.87\% with \texttt{lookup}. On AMD MI300A, it rose from 52--61\% of hipBLAS to 81--97\%. Across four Blackhole tasks (\texttt{fuse\_diamond}, \texttt{matmul}, \texttt{tsvc\_2\_s451}, and \texttt{transc\_log\_wide}), Sonnet improved from 1/4 (\texttt{none}) to 3/4 (\texttt{lookup}), and Claude Haiku~5.5 moved from 0/4 to 1/4. Because each pilot is a single sample, it motivates the controlled ablation without establishing population-level agent gains.
 
@@ -431,6 +408,27 @@ Descriptive single-episode \texttt{none}/\texttt{lookup} pilots show target-depe
 \label{sec:related}
 
 Alloy complements schedule search, coding-agent post-training, checked hardware tools, cross-ISA synthesis, and vector math libraries by unifying operation-specific code, layout and wait checks, and empirical verification records under the caller's chosen schedule (Table~\ref{tab:related-compare}).
+
+\begin{table}[t]
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\columnwidth}VcVcVcVcVcVc@{}}
+    \toprule
+    \textbf{System} & \shortstack{\textbf{Multi-}\\\textbf{ISA}} & \shortstack{\textbf{Caller}\\\textbf{sched.}} & \shortstack{\textbf{Exec.}\\\textbf{records}} & \shortstack{\textbf{Layout}\\\textbf{/ wait}} & \shortstack{\textbf{Math}\\\textbf{levels}} & \shortstack{\textbf{No}\\\textbf{train}} \\
+    \midrule
+    KernelCraft~\cite{nie2026kernelcraft} & \featfull & \featfull & \featpart & \featpart & \featabsent & \featfull \\ \trow
+    Contour~\cite{gao2026contour} & \featpart & \featpart & \featfull & \featpart & \featabsent & \featfull \\ \trow
+    Kevin, CUDA-L1~\cite{baronio2026kevin,li2026cudal1} & \featabsent & \featfull & \featpart & \featabsent & \featabsent & \featabsent \\ \trow
+    ThunderKittens, Highway~\cite{spector2024thunderkittens,google-highway} & \featpart & \featfull & \featpart & \featpart & \featabsent & \featfull \\ \trow
+    Exo~2, AccelSync~\cite{ikarashi2025exo2,an2026accelsync} & \featfull & \featfull & \featpart & \featfull & \featabsent & \featfull \\ \trow
+    SLEEF, \texttt{libmvec}~\cite{sleef,glibc-libmvec} & \featpart & \featfull & \featpart & \featabsent & \featfull & \featfull \\ \trow
+    \textbf{Alloy} & \featfull & \featfull & \featfull & \featfull & \featfull & \featfull \\
+    \bottomrule
+  \end{tabular}
+  \caption{Alloy against representative prior approaches (\featfull~supported, \featpart~partial or single-class support, \featabsent~not provided). Section~\ref{sec:related} states each system's scope.}
+  \label{tab:related-compare}
+\end{table}
 
 \paragraph{Autotuning and transfer.}
 Classical autotuning searches implementation and compiler configurations through general search frameworks, empirical tuning, and learned cost models~\cite{opentuner,funcytuner,orio,milepost}. Tensor scheduling systems extend this approach to learned and transferable schedules~\cite{chen2018tvm,zheng2020ansor,shao2022metaschedule,abram2026crossarch}. Trümper et al.'s transfer tuning reuses autotuning schedules across programs through performance embeddings~\cite{trumper2023performance}. Alloy complements these schedule-search methods by transferring execution-checked target realizations across ISAs while leaving algorithmic scheduling to the caller.
