@@ -320,8 +320,8 @@ Figure~\ref{fig:e3-core} and Table~\ref{tab:e3-summary} summarize the graded Sof
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/e3_model_gain.pdf}
-  \caption{On SoftHier GEMM, the strongest model gains the most speed from \texttt{tool}. Floored geomean over 8-core scalar C (failed and slower episodes count as $1.0\times$) with \texttt{docs-md} and \texttt{tool} for three models, with Pass@1 above each bar; 20 episodes per bar. Kimi~K3.1 has 7 of 20 \texttt{docs-md} episodes graded and GLM-5.3 19 of 20 per configuration; the missing ones count as failures.}
-  \Description{Grouped bar chart on a log y axis from 1 to 10. For each model, an orange Docs-MD bar and a blue Tool bar give the floored geomean, with Pass@1 printed above. GPT-OSS 120b: Docs-MD 1.00x (25 percent), Tool 1.40x (25 percent). GLM 5.3: Docs-MD 1.00x (5 percent), Tool 1.41x (10 percent). Kimi K3.1: Docs-MD 1.00x (0 percent), Tool 5.73x (30 percent).}
+  \caption{On SoftHier GEMM, the strongest model gains the most speed from \texttt{tool}. Floored geomean over 8-core scalar C (failed and slower episodes count as $1.0\times$) with \texttt{docs-md} and \texttt{tool} for three models; each label gives the floored geomean and Pass@1. Bars start at $1.0\times$, so a configuration without a pass faster than scalar C has no bar. Each bar counts 20 episodes. Kimi~K3.1 has 7 of 20 \texttt{docs-md} episodes graded and GLM-5.3 19 of 20 per configuration; the missing ones count as failures.}
+  \Description{Grouped bar chart on a log y axis from 1 to 10, bars starting at 1. For each model, an orange Docs-MD bar and a blue Tool bar give the floored geomean, labeled with the geomean and Pass@1; every Docs-MD bar is at 1.00x and so has no height. GPT-OSS 120b: Docs-MD 1.00x (25 percent), Tool 1.40x (25 percent). GLM 5.3: Docs-MD 1.00x (5 percent), Tool 1.41x (10 percent). Kimi K3.1: Docs-MD 1.00x (0 percent), Tool 5.73x (30 percent).}
   \label{fig:e3-models}
 \end{figure}
 
