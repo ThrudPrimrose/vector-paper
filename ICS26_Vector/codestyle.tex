@@ -18,8 +18,6 @@
 \definecolor{tiletwo}{HTML}{8DC2E8}
 \definecolor{tagbg}{HTML}{F0F1F4}
 \definecolor{tagtxt}{HTML}{2C2C30}
-\definecolor{codeoutbg}{HTML}{FDFAF7}
-\definecolor{codeoutrule}{HTML}{D0D7DE}
 \newsavebox{\steponebox}\newsavebox{\steptwobox}\newsavebox{\stepthreebox}\newsavebox{\stepfourbox}
 \AtBeginDocument{%
   \sbox{\steponebox}{\tikz[baseline=(c.base)]\node[circle,draw=steponecol,fill=hlone,text=steponecol!85!black,inner sep=0.6pt,font=\sffamily\bfseries\tiny](c){1};}%
@@ -100,20 +98,17 @@
     aboveskip=0pt, belowskip=0pt,
 }
 
-% Tool output, CLI transcripts, and refusals (numbered, warm-white framed card).
+% Tool output and CLI transcripts, as the CPF paper sets them: no frame, background, or line numbers; the tool command
+% in annotation blue, field labels as keywords, flagged outcomes in keyword red, shell comments in comment purple.
 \lstdefinestyle{codeout}{
-    language=, alsoletter={@_>-},
+    language=, alsoletter={@_>-.},
     mathescape=false,
     basicstyle=\ttfamily\scriptsize\color{codetxt},
-    backgroundcolor=\color{codeoutbg},
-    frame=single, framerule=0.55pt, rulecolor=\color{codeoutrule},
-    framesep=3pt, framexleftmargin=1.35em,
-    morekeywords={feasible,check,code,nearest,block,fix},
-    keywordstyle=\color{codenum}\bfseries,
-    morekeywords=[2]{alloy_isa,ask,sm90,mma,warpgroup,async,gen_mask,_mm512_add_ps,_mm512_maskz_loadu_ps,_mm512_mask_add_ps},
-    keywordstyle=[2]\color{codeann}\bfseries,
+    morecomment=[l]{\#},
+    morekeywords={nearest,block,async,warpgroup},
+    morekeywords=[2]{ask,alloy.isa},
     morekeywords=[3]{infeasible,invalid,unverified},
     keywordstyle=[3]\color{codekw}\bfseries,
-    numbers=left, stepnumber=1, numbersep=4pt, xleftmargin=1.65em,
+    numbers=none, xleftmargin=0pt, frame=none,
     aboveskip=3pt, belowskip=3pt,
 }

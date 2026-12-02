@@ -11,7 +11,7 @@ Coding agents backed by large language models (LLMs) now generate compute kernel
 % Beat 2: Barrier -- scarce target examples and observed implementation failures.
 The availability of public code varies by over three orders of magnitude across processor architectures. Figure~\ref{fig:public-code} shows a census of copy-folded GitHub code containing selected anchor operations used in matrix-tile computations across 11 targets (24 November--2 December 2026). The census records 29,617--52,499 files and 10,728--21,870 projects across Intel Advanced Vector Extensions (AVX-512, AVX2) and Arm Neon, but only 719 files in 241 projects for the Arm Scalable Matrix Extension (SME) and 23 files in three projects for SoftHier, a research Reduced Instruction Set Computer (RISC)-V cluster accelerator evaluated in simulation~\cite{softhier}. Even restricted purely to dedicated 2D matrix engines, counts drop by over two orders of magnitude from Hopper (6,921 files) and CDNA (3,317) to Tensix (1,320), SME (719), and SoftHier (23) (Section~\ref{sec:motivation}).
 
-Unassisted agents struggle when target examples are scarce. In our pilot tests, Claude Sonnet~5.5 attained 52--61\% of hipBLAS throughput on an AMD MI300A, while Sonnet and Claude Haiku~5.5 solved only 1/4 and 0/4 tasks on Tenstorrent Blackhole (Section~\ref{sec:e3-pilots}). In SimdBench, 40.7\% of failing vector programs (88.9\% for the RISC-V Vector (RVV) extension) invoke nonexistent intrinsics~\cite{he2025simdbench}; all seven frontier models in CommBench failed a Hopper asynchronous memory barrier (\texttt{mbarrier}) task~\cite{ma2026commbench}; and PTXBench shows uneven mastery of architecture-specific Hopper and Blackwell PTX even after repair-conditioned fine-tuning~\cite{zhang2026ptxbench}. Target-specific post-training can mitigate such failures~\cite{baronio2026kevin,li2026cudal1,cao2026ascendkernelgen}, but requires per-target corpora, execution-reward pipelines, and repeated retraining across new hardware, software development kit (SDK) revisions, and base models. Can execution-checked tools instead supply this architectural knowledge at inference time?
+Unassisted agents struggle when target examples are scarce. In SimdBench, 40.7\% of failing vector programs (88.9\% for the RISC-V Vector (RVV) extension) invoke nonexistent intrinsics~\cite{he2025simdbench}; all seven frontier models in CommBench failed a Hopper asynchronous memory barrier (\texttt{mbarrier}) task~\cite{ma2026commbench}; and PTXBench shows uneven mastery of architecture-specific Hopper and Blackwell PTX even after repair-conditioned fine-tuning~\cite{zhang2026ptxbench}. Target-specific post-training can mitigate such failures~\cite{baronio2026kevin,li2026cudal1,cao2026ascendkernelgen}, but requires per-target corpora, execution-reward pipelines, and repeated retraining across new hardware, software development kit (SDK) revisions, and base models. Can execution-checked tools instead supply this architectural knowledge at inference time?
 
 \begin{figure}[t!]
   \centering
@@ -37,11 +37,19 @@ We present \textbf{Alloy}, a system for \emph{transfer tuning} kernels across he
 This paper makes three contributions:
 \begin{enumerate}
   \item \textbf{Characterization of architecture-specific implementation knowledge.} We quantify direct close-to-metal public-code availability across 11 targets (Figure~\ref{fig:public-code}) and characterize divergent layouts, operand constraints, completion waits, and missing operations (Section~\ref{sec:motivation}).
-  \item \textbf{Execution-checked cross-ISA kernel primitives.} Across six hardware families, Alloy supplies platform-pinned implementations, verified software lowerings, bijective layout and FIFO wait checks, and structured refusals through one interface. As reference-platform calibration on x86 AVX2, Alloy's minimax math modes run 1.81--3.14$\times$ faster than the SIMD Library for Evaluating Elementary Functions (SLEEF)~3.8 (1.0-ulp tier) and 1.02--1.46$\times$ faster than its 3.5-ulp tier, while a physical Blackhole probe cuts \texttt{log} maximum absolute error from 0.0165 to $3.05\times10^{-7}$ at 2.62$\times$ stock latency (Sections~\ref{sec:lookup} and~\ref{sec:e4-math}).
-  \item \textbf{Controlled evaluation of architectural assistance.} We design a blind ablation comparing \texttt{none}, section-indexed \texttt{docs-md}, and Alloy's \texttt{tool} with matched \texttt{build\_check} across four core targets and open-weight models. Initial SoftHier cells show \texttt{tool} is the only GPT-OSS~120b configuration beating scalar C (1.12$\times$ vs.\ 1.00$\times$ fallback geomean; 7.11$\times$ paired over \texttt{docs-md}) and lifts Kimi~K3.1 to 37\% Pass@1 and 8.97$\times$ fallback geomean (vs.\ 1.14$\times$ \texttt{docs-md}, collapsing deadlocks 70\% $\to$ 8\%), alongside MI300A (1.59$\times$) and Blackhole (3$\times$) pilots (Sections~\ref{sec:agents}, \ref{sec:e3-pilots}, and~\ref{sec:e3-results}).
+  \item \textbf{A minimal set of execution-checked cross-ISA kernel primitives.} Alloy is one lookup with no code generator or search loop: a per-kernel compiler and flag search averaged 0.995$\times$ over 184 kernel--spelling pairs (Section~\ref{sec:minimal}). Across six hardware families, Alloy supplies platform-pinned implementations, verified software lowerings, bijective layout and FIFO wait checks, and structured refusals through one interface. As reference-platform calibration on x86 AVX2, Alloy's minimax math modes run 1.81--3.14$\times$ faster than the SIMD Library for Evaluating Elementary Functions (SLEEF)~3.8 (1.0-ulp tier) and 1.02--1.46$\times$ faster than its 3.5-ulp tier, while a physical Blackhole probe cuts \texttt{log} maximum absolute error from 0.0165 to $3.05\times10^{-7}$ at 2.62$\times$ stock latency (Sections~\ref{sec:lookup} and~\ref{sec:e4-math}).
+  \item \textbf{Controlled evaluation of architectural assistance.} We design a blind ablation comparing \texttt{none}, section-indexed \texttt{docs-md}, and Alloy's \texttt{tool} with matched \texttt{build\_check} across four core targets and open-weight models. Initial SoftHier cells show \texttt{tool} is the only GPT-OSS~120b configuration beating scalar C (1.12$\times$ vs.\ 1.00$\times$ fallback geomean; 7.11$\times$ paired over \texttt{docs-md}) and lifts Kimi~K3.1 to 37\% Pass@1 and 8.97$\times$ fallback geomean (vs.\ 1.14$\times$ \texttt{docs-md}, collapsing deadlocks 70\% $\to$ 8\%) (Sections~\ref{sec:agents} and~\ref{sec:e3-results}).
 \end{enumerate}
 
-The anonymized supplementary artifact contains Alloy, the dated census table and crawl records, verification verdicts, pilot sources and logs, analysis scripts, and the reproduction map for every reported claim.
+The anonymized supplementary artifact contains Alloy, the dated census table and crawl records, verification verdicts, analysis scripts, and the reproduction map for every reported claim.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/alloy_overview.pdf}
+  \caption{Alloy separates schedule construction from target realization. The agent chooses tensor computations and schedules, while \texttt{alloy\_isa} returns native instruction sequences and waits, verified software lowerings, or infeasible diagnostics with legal alternatives, and an external judge evaluates the full kernel.}
+  \Description{Single-column diagram, top to bottom, with four stages: agent, kernel-primitive lookup, target realization, and external judge. The agent chooses the computation and schedule. The lookup covers CPU SIMD, Arm SME, Hopper, CDNA2/3, Tensix, and SoftHier. The realization contains native code and waits, a software lowering, or a refusal and repair. The external judge evaluates the full kernel.}
+  \label{fig:alloy-overview}
+\end{figure}
 
 \section{Motivation: Why Kernel Realizations Diverge Across ISAs}
 \label{sec:motivation}
@@ -57,6 +65,14 @@ Memory layouts and synchronization rules form the second divergence. A \emph{swi
 
 Numerical formats and SDK versions create the third divergence. CDNA3 implements the finite, no unsigned zero (FNUZ) encoding of FP8 (omitting infinities and negative zero), whereas Hopper implements the Open Compute Project (OCP) encoding. The Tensix matrix path truncates FP32 inputs to TensorFloat-32 (TF32), and Tenstorrent's \texttt{tt-metal} SDK 0.6x-to-0.8x transition renamed headers and core APIs~\cite{ttmetalium}. Realizations must therefore bind data formats and SDK versions alongside instructions and layouts.
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/isa_nodes.pdf}
+  \caption{Reusable kernel primitives receive divergent target realizations. For the running GEMM tile, \texttt{alloy\_isa} maps its global-to-shared copy and tiled multiply--accumulate nodes to target-specific instructions, layouts, and waits.}
+  \Description{Two side-by-side panels. Panel a shows tiles A and B copied through one copy node to shared tiles sA and sB; a level dashed purple link leads to one line per target: sm90 cp.async.bulk.tensor.2d and mbarrier, gfx942 global_load_dwordx4 and ds_write_b128, tensix noc_async_read_tile and read_barrier, softhier flex_dma_async_2d and its wait. Panel b shows sA, sB, and acc feeding acc += sA @ sB and the updated acc tile; its lines are sm90 wgmma.mma_async.m64n64k16, gfx942 v_mfma_f32_32x32x8_f16, tensix matmul_tiles, and softhier flex_redmule_trigger and its wait.}
+  \label{fig:isa-nodes}
+\end{figure*}
+
 \subsection{Missing and Target-Dependent Kernel Primitives}
 \label{sec:missing-ops}
 
@@ -69,15 +85,11 @@ Hardware omissions and operand preconditions require explicit lowerings or paddi
 \section{Alloy: Execution-Checked Cross-ISA Kernel Primitives}
 \label{sec:lookup}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/alloy_overview.pdf}
-  \caption{Alloy separates schedule construction from target realization. The agent chooses tensor computations and schedules, while \texttt{alloy\_isa} returns native instruction sequences and waits, verified software lowerings, or infeasible diagnostics with legal alternatives, and an external judge evaluates the full kernel.}
-  \Description{Architecture diagram with four stages: agent, kernel-primitive lookup, target realization, and external judge. The agent chooses the computation and schedule. The lookup covers CPU SIMD, Arm SME, Hopper, CDNA2/3, Tensix, and SoftHier. The realization contains native code and waits, a software lowering, or a refusal and repair. The external judge evaluates the full kernel.}
-  \label{fig:alloy-overview}
-\end{figure*}
-
 Alloy turns primitive requests into target-specific instruction sequences under the schedule chosen by an agent or external compiler (Figure~\ref{fig:alloy-overview}). Its deterministic lookup preserves target layouts and synchronization constraints, attaches a verification record or an infeasible diagnostic to each result, and checks modeled operation sequences. The agent or compiler retains loop transformation, fusion, and whole-program generation, while an external judge evaluates the surrounding generated program.
+
+\paragraph{A minimal lookup.}
+\label{sec:minimal}
+Alloy exposes one lookup and no code generator or search loop. An earlier version also generated whole kernels through DaCe and swept compiler, flag, and library spellings per kernel. Over 184 kernel--spelling pairs on 84 CPU kernels (GCC~16.2.0, AMD EPYC~7742), the selected spelling stayed within 5\% of DaCe's default on 177 pairs, gained on one (1.78$\times$), regressed on six (0.57--0.91$\times$), and averaged 0.995$\times$ (geometric mean). On a mature CPU target, the search spent tuning time without gaining speed. Alloy therefore keeps only what a new target withholds from agents: each primitive's realization and its check.
 
 \subsection{Target Capability Discovery}
 \label{sec:discovery}
@@ -87,18 +99,11 @@ Target discovery binds lookup responses to concrete hardware features, verificat
 \subsection{One Semantic Interface Across Six Target Families}
 \label{sec:lookup-interface}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/isa_nodes.pdf}
-  \caption{Reusable kernel primitives receive divergent target realizations. For the running GEMM tile, \texttt{alloy\_isa} maps its global-to-shared copy and tiled multiply--accumulate nodes to target-specific instructions, layouts, and waits.}
-  \Description{Two side-by-side panels with editable matrix tiles and numbered operation badges. Panel a shows A and B tiles copied from global memory through one copy node to shared sA and sB tiles. Dashed purple links lead to four rows. These rows contain sm90 cp.async.bulk.tensor.2d and mbarrier, gfx942 global_load_dwordx4 and ds_write_b128, tensix noc_async_read_tile and read_barrier, and softhier alloy_copy_1d over iDMA. Panel b shows sA, sB, and acc feeding acc += sA @ sB, then the updated acc tile. Its rows contain sm90 wgmma.mma_async m64n64k16, gfx942 v_mfma_f32_32x32x8_f16, tensix matmul_tiles, and softhier flex_redmule_trigger.}
-  \label{fig:isa-nodes}
-\end{figure*}
-
 A uniform query syntax normalizes primitive requests while preserving each target's realization constraints. Whereas Figure~\ref{fig:gemm64-teaser} illustrates whole-tile code differences, Figure~\ref{fig:isa-nodes} decomposes the schedule into reusable graph-level \texttt{copy} and \texttt{mma} primitives and shows their target realizations across four accelerators including SoftHier's \texttt{iDMA} and RedMulE units. Listing~\ref{lst:ask-example} gives the complete Hopper invocation. Every query takes the form
-\[
+\begin{equation}
   \texttt{ask}\;\langle\text{target}\rangle\;\langle\text{op}\rangle\;\langle\text{role-flagged operands}\rangle,
-\]
+  \label{eq:ask}
+\end{equation}
 passing operands via role flags (\texttt{{-}{-}a}, \texttt{{-}{-}b}, \texttt{{-}{-}c}, \texttt{{-}{-}src}, \texttt{{-}{-}dst}) in \texttt{space:dtype:shape[:layout[:swizzle]]} syntax over query types \texttt{f64}, \texttt{f32}, \texttt{f16}, \texttt{bf16}, \texttt{i64}, \texttt{i32}, and \texttt{bytes} (for untyped 1D \texttt{iDMA} transfers). Multi-request sequences use \texttt{ask\_all} (\texttt{alloy.isa ask-all --requests <json>}). Along with the constraint verdict shown in Listing~\ref{lst:ask-example}, \texttt{alloy\_isa} returns complete parameterized C/CUDA/HIP/TT-Metal source templates and helper headers. Table~\ref{tab:lookup-coverage} summarizes the checked catalog across six hardware families.
 
 \begin{table*}[t]
@@ -147,29 +152,47 @@ Tensix probes show why verification records name both the arithmetic path and th
 Every query follows a deterministic dispatch order: Alloy first seeks a native entry matching target, type, space, layout, and shape; if absent, it returns a verified software lowering (predicated or scalar epilogue, $-\max(-x)$ for Tensix \texttt{reduce\_min} verified over finite normals under Tensix's flush-to-zero contract, SME transpose, SoftHier \texttt{iDMA} staging, or inline minimax math); otherwise it returns an \texttt{Infeasible} refusal naming the violated constraint and legal alternatives. Shape checking distinguishes native instruction shape, memory alignment, and composed tile blocks, mapping illegal shapes to smaller blocks with a predicated/scalar epilogue or larger blocks padded with operator-neutral elements ($0$ for \texttt{mma}/\texttt{reduce\_sum}, $\pm\infty$ for extremal reductions) via predicated loads or local staging to preserve out-of-bounds memory safety. Listing~\ref{lst:ask-example} shows the Hopper tile and a refusal at $K=100$, where $K$ violates the 16-byte TMA row-stride alignment ($K \times 2 = 200$~bytes, also not a multiple of the 16-element \texttt{wgmma} step or 64-element \texttt{b128} swizzle width), suggesting the legal \texttt{64x64x64} base block.
 
 % check: transcript
+\paragraph{\textnormal{\texttt{ask\_all}} layout and asynchronous-completion checks.}
+For coupled producer--consumer sequences (e.g., global-to-shared copies feeding \texttt{mma}), \texttt{ask\_all} models each 2D operand layout as a bijective coordinate-to-offset map $\mathcal{L}:\mathbb{Z}_M\times\mathbb{Z}_N\to\mathbb{Z}$ composed of hierarchical tiling (\texttt{block} into 16-byte chunks), axis transposition (\texttt{permute}), and bitwise-XOR chunk renumbering (\texttt{shuffle}). For example, on 128-byte FP16 rows ($8$ chunks/row), Hopper's \texttt{b128} and CDNA3's \texttt{xor:8} both induce the chunk map
+\begin{equation}
+  \mathcal{L}(r,c) = 8r + \bigl(c\oplus(r\bmod 8)\bigr).
+  \label{eq:swizzle}
+\end{equation}
+Across every edge, \texttt{ask\_all} enforces both per-primitive catalog layout legality ($\mathcal{L}\in\mathcal{L}_{\mathrm{valid}}$, guaranteeing bank-conflict freedom and matching CDNA3 \texttt{ds\_read} lane unswizzling) and point-wise bijection equality ($\mathcal{L}_{\mathrm{prod}}=\mathcal{L}_{\mathrm{cons}}$) verified by finite-domain evaluation over $[0,M)\times[0,N)$.
+
+Asynchronous-completion checks track how each write becomes visible to its consumers. Each producer $i$ writing logical buffer $b$ tracks a synchronization handle $\tau \in \mathcal{T}$ (a barrier or hardware wait-counter kind) and a memory proxy $\pi \in \Pi$ (following PTX memory-proxy terminology for the hardware path through which writes become visible). The synchronization handles are \texttt{mbarrier}, \texttt{bulk\_group}, \texttt{cp\_async\_group}, \texttt{wgmma\_group}, \texttt{vmcnt}, \texttt{lgkmcnt}, \texttt{noc}, \texttt{noc\_write}, \texttt{cb}, \texttt{idma}, and \texttt{redmule}, and the memory proxies are \texttt{generic}, \texttt{async\_shared}, \texttt{tensor}, \texttt{register}, and \texttt{cb}. The lifecycle has three states (Figure~\ref{fig:lifecycle}).
+
 \begin{lstlisting}[style=codeout,float=t,caption={Condensed \texttt{alloy\_isa} CLI output (boilerplate elided with \texttt{...}; full parameterized code templates also returned) for the Hopper $64^3$ tile and a shape refusal at $K = 100$ suggesting whole multiples of the legal \texttt{64x64x64} base block.},label={lst:ask-example}]
+# the 64x64x64 tile of Figure 1: feasible, with its instructions and wait
 $ python -m alloy.isa ask sm90 mma \
     --a shared:f16:64x64:row_major:b128 \
     --b shared:f16:64x64:col_major:b128 \
     --c register:f32:64x64
 sm90 mma: feasible on warpgroup; ...
   warpgroup: every thread: mbarrier.try_wait.parity ...
-  warpgroup: wgmma.fence; 4 x wgmma.mma_async.m64n64k16 ... wgmma.commit_group; wgmma.wait_group 0; ...
+  warpgroup: wgmma.fence; 4 x wgmma.mma_async.m64n64k16 ...
+  warpgroup: wgmma.commit_group; wgmma.wait_group 0; ...
   async: completes on wgmma_group: ... fence kind=operand
+# K = 100: refused, with the nearest legal shape
 $ python -m alloy.isa ask sm90 mma \
     --a shared:f16:64x100:row_major:b128 \
     --b shared:f16:100x64:col_major:b128 \
     --c register:f32:64x64
-sm90 mma: infeasible (shape): sm90: K x 2 bytes a multiple of 16 ... got 64x64x100
+sm90 mma: infeasible (shape): ... K x 2 bytes a multiple of 16 ...
+  ... got 64x64x100
   nearest: a shared:f16:64x64:row_major:b128, ...
   block: 64x64x64 (a shape the target takes is a whole multiple)
 \end{lstlisting}
 
-\paragraph{\textnormal{\texttt{ask\_all}} layout and asynchronous-completion checks.}
-For coupled producer--consumer sequences (e.g., global-to-shared copies feeding \texttt{mma}), \texttt{ask\_all} models each 2D operand layout as a bijective coordinate-to-offset map $\mathcal{L}:\mathbb{Z}_M\times\mathbb{Z}_N\to\mathbb{Z}$ composed of hierarchical tiling (\texttt{block} into 16-byte chunks), axis transposition (\texttt{permute}), and bitwise-XOR chunk renumbering (\texttt{shuffle}). For example, on 128-byte FP16 rows ($8$ chunks/row), Hopper's \texttt{b128} and CDNA3's \texttt{xor:8} both induce $(r,c)\mapsto 8r + (c\oplus(r\bmod 8))$. Across every edge, \texttt{ask\_all} enforces both per-primitive catalog layout legality ($\mathcal{L}\in\mathcal{L}_{\mathrm{valid}}$, guaranteeing bank-conflict freedom and matching CDNA3 \texttt{ds\_read} lane unswizzling) and point-wise bijection equality ($\mathcal{L}_{\mathrm{prod}}=\mathcal{L}_{\mathrm{cons}}$) verified by finite-domain evaluation over $[0,M)\times[0,N)$.
+Before issuing an asynchronous producer or warpgroup \texttt{mma} step $i$, every required ordering fence must precede it (\texttt{fence kind=proxy} before Hopper TMA; \texttt{fence kind=operand} before \texttt{wgmma}). Each producer $p$ carries a static hardware counter weight $c(p)$ ($c(p)=1$ per PTX committed group including its \texttt{commit\_group} delimiter, or hardware op count on homogeneous CDNA \texttt{vmcnt}/\texttt{lgkmcnt} tile sequences). For FIFO wait counters and async groups (\texttt{wgmma\_group}, \texttt{bulk\_group}, \texttt{cp\_async\_group}, \texttt{vmcnt}, \texttt{lgkmcnt}), a wait $\texttt{wait}(\tau, N)$ at step $j > i$ retires $i$ if and only if at least $N$ younger counter increments intervene:
+\begin{equation}
+  \sum_{\substack{p \in (i, j) \\ \mathrm{handle}(p) = \tau}} c(p) \;\ge\; N,
+  \label{eq:wait}
+\end{equation}
+whereas barrier and non-group handles require $N = 0$. The checker rejects any consumer $j$ reading $b$ before $i$'s earliest completing wait and rejects uncompleted producers at sequence end (validating finite prologue--body--epilogue traces when $N > 0$), naming the missing \texttt{wait}/\texttt{fence} and insertion index. Checked two-stage copies (\texttt{stage=0,1}) bind to double-buffered tile templates that include both read-after-write arrival waits and write-after-read release synchronization (including Hopper \texttt{mbarrier} phase toggling and Tensix \texttt{cb\_pop\_front}/\texttt{tile\_regs\_release} balance), whereas arbitrary $S \ge 3$ loop-carried pipelines remain validated dynamically by the judge so agents are not confined to a rigid static-analysis DSL (Section~\ref{sec:limitations}).
 
-Asynchronous-completion checks track how each write becomes visible to its consumers. Each producer $i$ writing logical buffer $b$ tracks a synchronization handle $\tau \in \mathcal{T}$ (a barrier or hardware wait-counter kind) and a memory proxy $\pi \in \Pi$ (following PTX memory-proxy terminology for the hardware path through which writes become visible). The synchronization handles are \texttt{mbarrier}, \texttt{bulk\_group}, \texttt{cp\_async\_group}, \texttt{wgmma\_group}, \texttt{vmcnt}, \texttt{lgkmcnt}, \texttt{noc}, \texttt{noc\_write}, \texttt{cb}, \texttt{idma}, and \texttt{redmule}, and the memory proxies are \texttt{generic}, \texttt{async\_shared}, \texttt{tensor}, \texttt{register}, and \texttt{cb}. The lifecycle has three states:
-\begin{center}
+\begin{figure}[t]
+  \centering
 \begin{tikzpicture}[
   >=Latex,
   state/.style={draw=black!45, fill=black!3, rounded corners=0pt, line width=0.7pt, inner xsep=5.5pt, inner ysep=3pt, font=\figsans\scriptsize\bfseries, text=codetxt},
@@ -184,12 +207,10 @@ Asynchronous-completion checks track how each write becomes visible to its consu
   \node[draw=black!55, fill=white, rounded corners=0pt, line width=0.7pt, dashed, inner xsep=5pt, inner ysep=2.5pt, font=\figsans\fontsize{6.6}{7.6}\selectfont\bfseries, text=codetxt] (ref) at (3.25,-0.98) {\textsf{Infeasible}: missing \texttt{wait}/\texttt{fence} + insertion index};
   \draw[->, dashed, line width=0.75pt, draw=black!65] (inf) -- node[right=2pt, font=\figsans\fontsize{6.2}{7.2}\selectfont, text=black!75]{consumer reads $b$ early} (ref);
 \end{tikzpicture}
-\end{center}
-Before issuing an asynchronous producer or warpgroup \texttt{mma} step $i$, every required ordering fence must precede it (\texttt{fence kind=proxy} before Hopper TMA; \texttt{fence kind=operand} before \texttt{wgmma}). Each producer $p$ carries a static hardware counter weight $c(p)$ ($c(p)=1$ per PTX committed group including its \texttt{commit\_group} delimiter, or hardware op count on homogeneous CDNA \texttt{vmcnt}/\texttt{lgkmcnt} tile sequences). For FIFO wait counters and async groups (\texttt{wgmma\_group}, \texttt{bulk\_group}, \texttt{cp\_async\_group}, \texttt{vmcnt}, \texttt{lgkmcnt}), a wait $\texttt{wait}(\tau, N)$ at step $j > i$ retires $i$ if and only if at least $N$ younger counter increments intervene:
-\[
-  \sum_{\substack{p \in (i, j) \\ \mathrm{handle}(p) = \tau}} c(p) \;\ge\; N,
-\]
-whereas barrier and non-group handles require $N = 0$. The checker rejects any consumer $j$ reading $b$ before $i$'s earliest completing wait and rejects uncompleted producers at sequence end (validating finite prologue--body--epilogue traces when $N > 0$), naming the missing \texttt{wait}/\texttt{fence} and insertion index. Checked two-stage copies (\texttt{stage=0,1}) bind to double-buffered tile templates that include both read-after-write arrival waits and write-after-read release synchronization (including Hopper \texttt{mbarrier} phase toggling and Tensix \texttt{cb\_pop\_front}/\texttt{tile\_regs\_release} balance), whereas arbitrary $S \ge 3$ loop-carried pipelines remain validated dynamically by the judge so agents are not confined to a rigid static-analysis DSL (Section~\ref{sec:limitations}).
+  \caption{Each asynchronous write moves from Idle to InFlight($\tau,\pi$) when issued after its ordering fence, and to Visible at a completing \texttt{wait}($\tau,N$) (Equation~\ref{eq:wait}). A consumer that reads the buffer while the write is in flight gets an Infeasible verdict naming the missing \texttt{wait} or \texttt{fence} and where to insert it.}
+  \Description{Three boxes in a row: Idle, InFlight(tau, pi), and Visible. An arrow labeled ordering fence, issue(tau) leads from Idle to InFlight; an arrow labeled completing wait(tau, N) leads from InFlight to Visible. A dashed arrow labeled consumer reads b early leads down from InFlight to a dashed box: Infeasible, missing wait or fence plus insertion index.}
+  \label{fig:lifecycle}
+\end{figure}
 
 \subsection{Accuracy--Cost Realizations of Elementary Math}
 \label{sec:math-levels}
@@ -208,18 +229,10 @@ Onboarding a new target requires manually authoring primitive rows, operand and 
 \section{Evaluating Alloy with Coding Agents}
 \label{sec:agents}
 
-Our controlled agent evaluation isolates the contribution of execution-checked hardware tools from both unaided generation and structured vendor documentation (Figure~\ref{fig:exp-design}). In \texttt{tool}, Alloy remains optional with concise on-demand usage guides, and in every configuration prompts list the available commands without prescribing when or whether to invoke them.
-
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/experiment_design.pdf}
-  \caption{Core controlled ablation design across three progressive information-access conditions (\texttt{none}, section-indexed Markdown \texttt{docs-md} with \texttt{build\_check}, and Alloy's \texttt{tool} combining \texttt{alloy\_isa} with the same \texttt{build\_check}). Four kernels (three matrix and attention kernels plus the graupel process rates of the ICON weather model) are solved by 20 independent agent episodes per condition under matched budgets, with an external judge grading Pass@1, speedup, token cost, and failure modes.}
-  \Description{Three-stage horizontal experiment-design diagram. On the left, four kernels (GEMM, Dual-GEMM, FlashAttention, and ICON graupel) feed a 20-agent swarm under a matched 2.5M-token budget. In the center, three horizontal tracks compare none (prompt only), docs-md (Markdown plus section index and build_check), and tool (alloy_isa and build_check). On the right, an external judge grades submissions across native GPU, Blackhole, and GVSoC on Pass@1, speedup, token cost, and failure taxonomy.}
-  \label{fig:exp-design}
-\end{figure*}
+Our controlled agent evaluation isolates the contribution of execution-checked hardware tools from both unaided generation and structured vendor documentation. In \texttt{tool}, Alloy remains optional with concise on-demand usage guides, and in every configuration prompts list the available commands without prescribing when or whether to invoke them.
 
 \paragraph{Core 4-kernel, 20-agent controlled ablation.}
-The controlled study evaluates four kernels with 20 independent coding-agent episodes per kernel across three progressive conditions under matched prompts, sandboxes, and 2.5M-token budgets (Figure~\ref{fig:exp-design}):
+The controlled study evaluates four kernels with 20 independent coding-agent episodes per kernel across three progressive conditions under matched prompts, sandboxes, and 2.5M-token budgets:
 \begin{enumerate}[label=(\roman*)]
   \item \textbf{\texttt{none} (pretrained recall):} task prompt and interface only (e.g., relying on weight-memorized \texttt{wgmma} on Hopper).
   \item \textbf{\texttt{docs-md} (section-indexed Markdown + \texttt{build\_check}):} vendor ISA manuals or pinned SDK docs in Markdown with per-section summaries (for Hopper, 13 PTX ISA~9.4 chapters with \texttt{wgmma} in the 1.1-megabyte instruction-set chapter), inspected via \texttt{ls}, \texttt{grep}, and paginated \texttt{read} windows (400 lines per call, arbitrary line offsets, unlimited calls within budget to avoid accidental context overflow), plus \texttt{build\_check} on compiled targets.
@@ -254,7 +267,7 @@ Primary outcomes per cell are Pass@1~\cite{chen2021codex}, fallback-protected ge
 \section{Evaluation}
 \label{sec:evaluation}
 
-We evaluate Alloy's accuracy-controlled math realizations against \texttt{libmvec}, scalar \texttt{libm}, and Blackhole stock math (Section~\ref{sec:e4-math}), summarize cross-ISA validation suites and pre-ablation pilots (Section~\ref{sec:e3-pilots}), and report the controlled blind agent ablation (Section~\ref{sec:e3-results}).
+We evaluate Alloy's accuracy-controlled math realizations against \texttt{libmvec}, scalar \texttt{libm}, and Blackhole stock math (Section~\ref{sec:e4-math}), summarize the cross-ISA validation suites (Section~\ref{sec:e3-pilots}), and report the controlled blind agent ablation (Section~\ref{sec:e3-results}).
 
 \subsection{Accuracy-Controlled Math Against \texttt{libmvec} and Accelerator Math}
 \label{sec:e4-math}
@@ -285,48 +298,34 @@ We evaluate Alloy's accuracy-controlled math realizations against \texttt{libmve
   \label{fig:e4-ladder}
 \end{figure}
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/e3_core.pdf}
+  \caption{Controlled blind agent ablation on zero-corpus SoftHier across GEMM, Dual-GEMM, and Attention (graded episodes per task: GPT-OSS~120b 60/60/60, Kimi~K3.1 53/47/60). \textbf{(a)}~Pass@1 split into speed tiers over the 8-core scalar C reference ($<1.0\times$, Fast $1\text{--}10\times$, and $\ge 10\times$ Accelerated), with fallback-protected geometric-mean speedup ($\max(1,s)$ on pass, $1.0\times$ fallback) below each percentage. \textbf{(b)}~Passing simulated runtimes ($\mu$s, log scale, lower is better) against the 8-core scalar C reference band (493--647\,$\mu$s GEMM/Dual-GEMM; 3.0\,ms Attention), with median/best speedups annotated below accelerated clusters. \textbf{(c)}~Failure classes (build error, layout error, hang, wrong output) across None $\to$ Docs $\to$ Tool.}
+  \Description{Three-panel double-column figure comparing None, Docs, and Tool for GPT-OSS 120b and Kimi K3.1 on SoftHier. Panel (a) shows Pass@1 stacked by speed tier with fallback-protected geometric-mean speedup above each bar: GPT-OSS 120b None 0 percent (1.00x), Docs 17 percent (1.00x, all below 1.0x), Tool 13 percent (1.12x); Kimi K3.1 None 11 percent (1.56x), Docs 2 percent (1.14x), Tool 37 percent (8.97x, all at least 10x). Panel (b) plots log-scale simulated runtimes in microseconds against the 493 to 647 microsecond 8-core scalar C reference band and 3.0 millisecond attention line: GPT-OSS 120b Docs stays above the scalar reference, Tool reaches 36 to 68 microseconds (up to 14x), Kimi K3.1 None clusters at 11 to 14 microseconds (50x), Docs at 1.47 microseconds (441x), and Tool at 1.32 to 2.22 microseconds (446x median). Panel (c) shows 100 percent stacked failure shifts: build errors (red) drop sharply from None to Docs, exposing layout errors (orange) on GPT-OSS 120b and hangs (purple, 70 percent) on Kimi K3.1 Docs, which Tool cuts to 8 percent while raising at-least-1.0x passes; wrong output (blue) marks runs that finished but failed the numerical check.}
+  \label{fig:e3-core}
+\end{figure*}
+
 As reference-platform calibration on the fixed HPCAgent-Bench host CPU (EPYC~7742, Zen~2 AVX2), Alloy's automated polynomial generator matches or exceeds production vector math libraries before the same lowering pipeline is deployed to accelerators lacking \texttt{libmvec} or SLEEF (Table~\ref{tab:e4-math}, Figure~\ref{fig:e4-ladder}). At recorded maxima of 2.98/2.61~ulp (FP32/FP64), \texttt{strict} reaches 0.97$\times$/0.84$\times$ \texttt{libmvec} and 10.61$\times$/4.64$\times$ scalar \texttt{libm}; \texttt{relaxed} (2.76/3.78~ulp) reaches 1.20$\times$/0.98$\times$ \texttt{libmvec}; and \texttt{fast} reaches 1.47$\times$/1.59$\times$. Against SLEEF~3.8's 1.0-ulp double-float tier, every mode runs 1.81--3.14$\times$ faster and outperforms SLEEF on all 18 functions (1.26--3.86$\times$ FP32, 1.08--2.85$\times$ FP64). Directly comparing at a matched $\sim 3\text{--}3.5$-ulp bound against SLEEF~3.8's 3.5-ulp tier (across the 13 functions where SLEEF exports \texttt{u3.5}), Alloy still runs 1.16$\times$ (FP32) and 1.02$\times$ (FP64) faster in \texttt{strict} and 1.46$\times$/1.19$\times$ faster in \texttt{relaxed} (all 95\% CIs within $\pm0.01$). Per-function regressions against \texttt{libmvec} stem from instruction count on full-range fallbacks (e.g., FP32 \texttt{cos} drops from 62 to 30 intrinsics between \texttt{strict} 0.61$\times$ and \texttt{relaxed} 1.04$\times$), whereas \texttt{exp10} (1.79$\times$) and \texttt{tanh} (1.45$\times$) exceed \texttt{libmvec} under \texttt{strict}.
 
 We timed L1-resident loops ($y_i \mathrel{+}= f(x_i)$, with a second L1 array $x_{2,i}$ initialized over $[-8,8]$ for \texttt{pow} and $[0.5,8]$ for \texttt{fmod}) over 4096 elements via \texttt{alloy\_isa time} on each function's primary interval, reporting medians of 21 repetitions of 1024 passes (97.3\% distribution-free intervals; 2000-resample bootstraps). Primary-interval inputs keep \texttt{strict}'s scalar fallback branch untaken. GCC~16.2.0 compiled inlined Alloy kernels at \texttt{-O2} (preserving Cody--Waite FMA ordering without reassociation), scalar \texttt{libm} at \texttt{-O2 -fno-tree-vectorize}, SLEEF~3.8 vector ABI calls (\texttt{-lsleef}) at \texttt{-O2}, and \texttt{libmvec} at \texttt{-O3 -ffast-math} (required for GCC vector math emission; 4-ulp random-input goal~\cite{glibc-libmvec}). Zero call overhead and hoisted constants are intentional advantages of inline primitive generation, and Alloy's \texttt{relaxed}/\texttt{fast} wins over \texttt{-O3 -ffast-math} \texttt{libmvec} are conservative.
 
 On physical Blackhole silicon (\texttt{tt-metal}~0.63), deploying Alloy's \texttt{fast} \texttt{log} lowering onto the full-FP32 SFPI path cuts maximum absolute error across 64 seeded log-uniform tiles ($x\in[10^{-3},10^{3}]$) by five orders of magnitude, from 0.0164566 for stock \texttt{log\_tile} to $3.04996\times10^{-7}$ (maximum relative error $2.25684\times10^{-7}$), at 2.615$\times$ stock latency. The latency overhead reflects switching from coarse TF32/LUT hardware execution to full-FP32 DST unpacking (\texttt{UnpackToDestFp32} + \texttt{fp32\_dest\_acc\_en}) and SFPI polynomial evaluation, an explicit opt-in trade-off exposed by Alloy's verification records so stock \texttt{log\_tile} stays available when coarse precision suffices while SFPI is selected when Equation~\ref{eq:band}'s $10^{-5}$ gate rejects stock math.
 
-\subsection{Cross-ISA Validation Suites and Pre-Ablation Pilots}
+\subsection{Cross-ISA Validation Suites}
 \label{sec:e3-pilots}
 
-\begin{table}[t]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.16}
-  \setlength{\tabcolsep}{3.5pt}
-  \begin{tabularx}{\columnwidth}{@{}lVlV>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Target} & \textbf{Basis} & \textbf{Validation pass count \& pre-ablation pilot} \\
-    \midrule
-    CPU SIMD (5 ISAs) & x86 / QEMU & 504 rows + 24 supporting instrs., 474 \texttt{llvm-mca} costs \\ \trow
-    NVIDIA GH200 & Native & 31/31 CUDA; GEMM 96.1--98.4\% $\to$ 82.3--83.9\% cuBLAS (forced $64^3$ tile) \\ \trow
-    AMD MI300A & Native & 31/31 HIP; GEMM 52--61\% $\to$ 81--97\% hipBLAS (up to 1.59$\times$) \\ \trow
-    Tensix Blackhole & \texttt{ttsim} / card & 73/73 \texttt{ttsim}; \texttt{log} card probe; 1/4$\to$3/4 tasks (3$\times$, S), 0/4$\to$1/4 (H) \\ \trow
-    SoftHier & GVSoC & 35/35 programs (3 CloudSC) + 14/14 mutants caught \\
-    \bottomrule
-  \end{tabularx}
-  \caption{Cross-ISA validation suites and descriptive single-episode pre-ablation \texttt{none} $\to$ \texttt{lookup} pilots (S: Sonnet~5.5, H: Haiku~5.5). Native hardware and simulator bases remain separated.}
-  \label{tab:gates-pilots}
-\end{table}
-
-Execution-checked validation suites verify every cataloged entry across six hardware families (Table~\ref{tab:gates-pilots}). Across CPU SIMD, 504 rows (102 AVX2, 105 AVX-512, 102 Neon, 105 SVE, and 90 RVV) plus 24 supporting instructions pass native x86 or QEMU validation with 474 \texttt{llvm-mca} cost estimates. GPU suites record 31/31 CUDA and 31/31 HIP passing checks alongside TMA/\texttt{wgmma} and LDS/MFMA tiles. On Tenstorrent Tensix, 73/73 operation--data-type pairs (spanning the 37 tile rows and 2 SFPI modes in Table~\ref{tab:lookup-coverage} across supported \texttt{f32} and \texttt{bf16} types) pass on \texttt{ttsim} (\texttt{tt-metal}~0.8x), while physical-card evidence covers the Blackhole \texttt{log} probe and the four end-to-end physical-card pilot tasks under \texttt{tt-metal}~0.63. On SoftHier, 35/35 programs pass on GVSoC (including three CloudSC microphysics nests from the European Centre for Medium-Range Weather Forecasts Scalability Programme~\cite{bauerTM2020} and Spatz vector rows~\cite{spatz}), catching all 14 planted single-call faults (six wrong opcodes, six dropped RVV reduction epilogues, one swapped 2D \texttt{iDMA} stride, and one removed global cluster barrier). Execution-checking SoftHier's inline math suite also uncovered an \texttt{-ffast-math} sign-mask folding bug in \texttt{atan} and three Spatz GVSoC simulator defects, illustrating how catalog probes surface real toolchain and platform bugs before agents emit kernels.
-
-Descriptive single-episode pre-ablation \texttt{none}/\texttt{lookup} pilots tested mandatory lookup anchoring and motivate H1--H4 (Table~\ref{tab:gates-pilots}). On sparse-corpus targets, lookup assistance yields immediate gains: on AMD MI300A FP16 GEMM ($N\in\{4096,8192\}$), Claude Sonnet~5.5 rose by up to 1.59$\times$ (192.7 to 307.3~tera-floating-point operations per second (TFLOP/s) at $N=8192$, moving from 52--61\% to 81--97\% of hipBLAS); across four physical Blackhole tasks (\texttt{fuse\_diamond}, \texttt{matmul}, \texttt{tsvc\_2\_s451}, \texttt{transc\_log\_wide}), Sonnet increased correctness by 3$\times$ (1/4 to 3/4 tasks) while Claude Haiku~5.5 moved from 0/4 to 1/4. Conversely, on well-represented NVIDIA GH200 FP16 GEMM, forcing Alloy's single-warpgroup $64^3$ 1--2 stage tile dropped Sonnet from 96.1--98.4\% to 82.3--83.9\% of cuBLAS, because $>96\%$ cuBLAS at $N\in\{4096,8192\}$ requires persistent multi-stage warp-specialized schedules (e.g., \texttt{m64n256k16} with $\ge 3$ TMA stages). This finding directly shapes Alloy's design as an \emph{optional} tool (letting agents keep macro-schedules while querying \texttt{alloy\_isa}/\texttt{ask\_all} selectively) and anchors H1 on token-cost efficiency at non-inferior Pass@1.
+Execution-checked validation suites verify every cataloged entry across six hardware families. Across CPU SIMD, 504 rows (102 AVX2, 105 AVX-512, 102 Neon, 105 SVE, and 90 RVV) plus 24 supporting instructions pass native x86 or QEMU validation with 474 \texttt{llvm-mca} cost estimates. GPU suites record 31/31 CUDA and 31/31 HIP passing checks alongside TMA/\texttt{wgmma} and LDS/MFMA tiles. On Tenstorrent Tensix, 73/73 operation--data-type pairs (spanning the 37 tile rows and 2 SFPI modes in Table~\ref{tab:lookup-coverage} across supported \texttt{f32} and \texttt{bf16} types) pass on \texttt{ttsim} (\texttt{tt-metal}~0.8x), while physical-card evidence covers the Blackhole \texttt{log} probe under \texttt{tt-metal}~0.63. On SoftHier, 35/35 programs pass on GVSoC (including three CloudSC microphysics nests from the European Centre for Medium-Range Weather Forecasts Scalability Programme~\cite{bauerTM2020} and Spatz vector rows~\cite{spatz}), catching all 14 planted single-call faults (six wrong opcodes, six dropped RVV reduction epilogues, one swapped 2D \texttt{iDMA} stride, and one removed global cluster barrier). Execution-checking SoftHier's inline math suite also uncovered an \texttt{-ffast-math} sign-mask folding bug in \texttt{atan} and three Spatz GVSoC simulator defects, illustrating how catalog probes surface real toolchain and platform bugs before agents emit kernels.
 
 \subsection{Controlled Cross-Target Agent Ablation}
 \label{sec:e3-results}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/e3_core.pdf}
-  \caption{Controlled blind agent ablation on zero-corpus SoftHier across GEMM, Dual-GEMM, and Attention (graded episodes per task: GPT-OSS~120b 60/60/60, Kimi~K3.1 53/47/60). \textbf{(a)}~Pass@1 split into speed tiers over the 8-core scalar C reference ($<1.0\times$, Fast $1\text{--}10\times$, and $\ge 10\times$ Accelerated), with fallback-protected geometric-mean speedup ($\max(1,s)$ on pass, $1.0\times$ fallback) below each percentage. \textbf{(b)}~Passing simulated runtimes ($\mu$s, log scale, lower is better) against the 8-core scalar C reference band (493--647\,$\mu$s GEMM/Dual-GEMM; 3.0\,ms Attention), with median/best speedups annotated below accelerated clusters. \textbf{(c)}~Failure-taxonomy shift across None $\to$ Docs $\to$ Tool.}
-  \Description{Three-panel double-column figure comparing None, Docs, and Tool for GPT-OSS 120b and Kimi K3.1 on SoftHier. Panel (a) shows Pass@1 stacked by speed tier with fallback-protected geometric-mean speedup above each bar: GPT-OSS 120b None 0 percent (1.00x), Docs 17 percent (1.00x, all below 1.0x), Tool 13 percent (1.12x); Kimi K3.1 None 11 percent (1.56x), Docs 2 percent (1.14x), Tool 37 percent (8.97x, all at least 10x). Panel (b) plots log-scale simulated runtimes in microseconds against the 493 to 647 microsecond 8-core scalar C reference band and 3.0 millisecond attention line: GPT-OSS 120b Docs stays above the scalar reference, Tool reaches 36 to 68 microseconds (up to 14x), Kimi K3.1 None clusters at 11 to 14 microseconds (50x), Docs at 1.47 microseconds (441x), and Tool at 1.32 to 2.22 microseconds (446x median). Panel (c) shows 100 percent stacked failure shifts: Op/API red drops sharply from None to Docs, exposing Layout/NoC orange on GPT-OSS 120b and Wait/Hang purple (70 percent) on Kimi K3.1 Docs, which Tool collapses to 8 percent while raising at-least-1.0x passes; Wrong Output blue marks compiled runs that terminated cleanly but failed numerical verification.}
-  \label{fig:e3-core}
-\end{figure*}
+Figure~\ref{fig:e3-core} and Table~\ref{tab:e3-summary} summarize the graded blind cells on zero-corpus SoftHier for GEMM, Dual-GEMM, and Attention (\pending{\texttt{e3\_graupel} with \texttt{graupel\_ref.h} exposed, the remaining Kimi~K3.1 GEMM episodes, and GH200, MI300A, and Blackhole cells}). Three mechanistic findings emerge without a single interactive simulation run:
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Pass@1 alone hides scalar fallback.} On GPT-OSS~120b, \texttt{docs-md} edges \texttt{tool} in raw Pass@1 (17\% vs.\ 13\%, or 10/80 vs.\ 8/80 across all four kernels) only by emitting slow scalar C (0.04--0.81$\times$ of the 8-core scalar C reference; 0/10 reach $\ge 1.0\times$, yielding 1.00$\times$ fallback-protected geomean). By contrast, \texttt{tool} unlocks RedMulE (7.27$\times$ median, up to 13.53$\times$ on GEMM, 36.5\,$\mu$s vs.\ 493\,$\mu$s), solves \texttt{e3\_attention} (1/20 vs.\ 0/20), achieves 7.11$\times$ paired speedup over \texttt{docs-md} (95\% CI $[1.42\times, 35.66\times]$), and is the only configuration raising fallback-protected geomean above baseline (1.12$\times$ vs.\ 1.00$\times$; all 8 passing \texttt{tool} episodes called \texttt{alloy\_isa}).
+  \item \textbf{Checked primitives unlock multi-engine composition.} On Kimi~K3.1, \texttt{none} falls back to pretrained RVV~1.0 (6/20 Dual-GEMM at 49.8$\times$, 11--14\,$\mu$s; 0/13 GEMM; 1.56$\times$ FB-GM), and \texttt{docs-md} drops to 1/47 (2\%, 1.14$\times$ FB-GM). Under \texttt{tool}, Pass@1 jumps to 37\% (6/20 GEMM at 341$\times$ median, 1.32--1.71\,$\mu$s; 16/20 Dual-GEMM at 446$\times$ median, 1.44--2.22\,$\mu$s), lifting fallback-protected geomean speedup to 8.97$\times$ (7.9$\times$ over \texttt{docs-md} and 5.8$\times$ over \texttt{none}). Passing kernels such as \texttt{e3\_gemm-r11} (1.32\,$\mu$s vs.\ 493\,$\mu$s = 373.7$\times$) match our hand-tuned 4-cluster RedMulE/Spatz references (1.32\,$\mu$s GEMM, 1.46\,$\mu$s Dual-GEMM, 193.6\,$\mu$s 2-pass Attention) by overlapping \texttt{iDMA} loads with Spatz RVV~1.0 scaling (\texttt{1.5A}, \texttt{1.2C}) before launching RedMulE across all four clusters.
+  \item \textbf{Failure classes validate H2 and expose SDK and simulator traps (H3).} The judge sorts each failed episode by its first error: a \emph{build error} (an unknown or misused SDK call), a \emph{layout error} (a wrong shape, stride, alignment, or out-of-bounds TCDM access), a \emph{hang} (a timeout or a missing or misused wait), or \emph{wrong output}. Across both models, \texttt{none} $\to$ \texttt{docs-md} cuts build errors (87\% $\to$ 7\% on GPT-OSS~120b; 72\% $\to$ 15\% on Kimi~K3.1), supporting H2, but exposes layout errors (62\% on GPT-OSS~120b) and hangs (70\% on Kimi~K3.1, which calls \texttt{flex\_\allowbreak redmule\_\allowbreak wait()} in a \texttt{while} loop although it blocks and returns non-zero). \texttt{alloy\_isa} cuts hangs to 8\% and layout errors to 40\%. The remaining Kimi~K3.1 \texttt{tool} failures also exposed three SDK and simulator traps: GCC~14 hoists vector loads above \texttt{flex\_\allowbreak redmule\_\allowbreak wait()} (a missing \texttt{"memory"} clobber), decoupled Spatz stores race with RedMulE triggers, and GVSoC lacks the Spatz \texttt{vfwcvt} instruction and the \texttt{vlenb} CSR.
+\end{enumerate}
 
 \begin{table}[t]
   \centering\footnotesize
@@ -349,13 +348,6 @@ Descriptive single-episode pre-ablation \texttt{none}/\texttt{lookup} pilots tes
   \label{tab:e3-summary}
 \end{table}
 
-Figure~\ref{fig:e3-core} and Table~\ref{tab:e3-summary} summarize the graded blind cells on zero-corpus SoftHier for GEMM, Dual-GEMM, and Attention (\pending{\texttt{e3\_graupel} with \texttt{graupel\_ref.h} exposed, the remaining Kimi~K3.1 GEMM episodes, and GH200, MI300A, and Blackhole cells}). Three mechanistic findings emerge without a single interactive simulation run:
-\begin{enumerate}[label=(\roman*)]
-  \item \textbf{Pass@1 alone hides scalar fallback.} On GPT-OSS~120b, \texttt{docs-md} edges \texttt{tool} in raw Pass@1 (17\% vs.\ 13\%, or 10/80 vs.\ 8/80 across all four kernels) only by emitting slow scalar C (0.04--0.81$\times$ of the 8-core scalar C reference; 0/10 reach $\ge 1.0\times$, yielding 1.00$\times$ fallback-protected geomean). By contrast, \texttt{tool} unlocks RedMulE (7.27$\times$ median, up to 13.53$\times$ on GEMM, 36.5\,$\mu$s vs.\ 493\,$\mu$s), solves \texttt{e3\_attention} (1/20 vs.\ 0/20), achieves 7.11$\times$ paired speedup over \texttt{docs-md} (95\% CI $[1.42\times, 35.66\times]$), and is the only configuration raising fallback-protected geomean above baseline (1.12$\times$ vs.\ 1.00$\times$; all 8 passing \texttt{tool} episodes called \texttt{alloy\_isa}).
-  \item \textbf{Checked primitives unlock multi-engine composition.} On Kimi~K3.1, \texttt{none} falls back to pretrained RVV~1.0 (6/20 Dual-GEMM at 49.8$\times$, 11--14\,$\mu$s; 0/13 GEMM; 1.56$\times$ FB-GM), and \texttt{docs-md} drops to 1/47 (2\%, 1.14$\times$ FB-GM). Under \texttt{tool}, Pass@1 jumps to 37\% (6/20 GEMM at 341$\times$ median, 1.32--1.71\,$\mu$s; 16/20 Dual-GEMM at 446$\times$ median, 1.44--2.22\,$\mu$s), lifting fallback-protected geomean speedup to 8.97$\times$ (7.9$\times$ over \texttt{docs-md} and 5.8$\times$ over \texttt{none}). Passing kernels such as \texttt{e3\_gemm-r11} (1.32\,$\mu$s vs.\ 493\,$\mu$s = 373.7$\times$) match our hand-tuned 4-cluster RedMulE/Spatz references (1.32\,$\mu$s GEMM, 1.46\,$\mu$s Dual-GEMM, 193.6\,$\mu$s 2-pass Attention) by overlapping \texttt{iDMA} loads with Spatz RVV~1.0 scaling (\texttt{1.5A}, \texttt{1.2C}) before launching RedMulE across all four clusters.
-  \item \textbf{Failure taxonomy validates H2 and exposes SDK/simulator traps (H3).} Across both models, \texttt{none} $\to$ \texttt{docs-md} collapses \texttt{Op/API} errors (87\% $\to$ 7\% on GPT-OSS~120b; 72\% $\to$ 15\% on Kimi~K3.1), supporting H2, but exposes TCDM/NoC crashes (\texttt{Layout}: 62\% on GPT-OSS~120b) and polling-loop hangs (\texttt{Wait/Hang}: 70\% on Kimi~K3.1, calling \texttt{flex\_\allowbreak redmule\_\allowbreak wait()} in a \texttt{while} loop when it blocks and returns non-zero). \texttt{alloy\_isa} collapses \texttt{Wait/Hang} to 8\% and \texttt{Layout} to 40\%. Auditing remaining Kimi~K3.1 \texttt{tool} failures also surfaced three real SDK/simulator traps rather than agent mistakes: GCC~14 hoisting vector loads above \texttt{flex\_\allowbreak redmule\_\allowbreak wait()} (missing \texttt{"memory"} clobber), decoupled Spatz stores racing with RedMulE triggers, and unimplemented GVSoC Spatz \texttt{vfwcvt} and \texttt{vlenb} CSRs.
-\end{enumerate}
-
 \section{Related Work}
 \label{sec:related}
 
@@ -364,22 +356,30 @@ Alloy unifies operation-specific code, bijective layout and FIFO wait checks, an
 \begin{table}[t]
   \centering\footnotesize
   \renewcommand{\arraystretch}{1.12}
-  \setlength{\tabcolsep}{2.4pt}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.35\columnwidth}VcVcVcVcVcVc@{}}
+  \setlength{\tabcolsep}{1.2pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.235\columnwidth}VcVcVcVcVcVc@{}}
     \toprule
-    \textbf{System} & \shortstack{\textbf{Multi-}\\\textbf{class}} & \shortstack{\textbf{Caller}\\\textbf{sched.}} & \shortstack{\textbf{Exec.}\\\textbf{records}} & \shortstack{\textbf{Layout}\\\textbf{/ wait}} & \shortstack{\textbf{Math}\\\textbf{levels}} & \shortstack{\textbf{No}\\\textbf{train}} \\
+    \textbf{System} & \shortstack{\textbf{CPU, GPU,}\\\textbf{accel.}} & \shortstack{\textbf{Caller's}\\\textbf{schedule}} & \shortstack{\textbf{Checked}\\\textbf{on HW}} & \shortstack{\textbf{Layout,}\\\textbf{wait}} & \shortstack{\textbf{Math}\\\textbf{accuracy}} & \shortstack{\textbf{No}\\\textbf{training}} \\
     \midrule
+    \multicolumn{7}{@{}l}{\emph{Agent kernel generation}} \\
     KernelCraft~\cite{nie2026kernelcraft} & \featfull & \featfull & \featpart & \featpart & \featabsent & \featfull \\ \trow
     Contour~\cite{gao2026contour} & \featpart & \featpart & \featfull & \featpart & \featabsent & \featfull \\ \trow
-    Kevin, CUDA-L1~\cite{baronio2026kevin,li2026cudal1} & \featabsent & \featfull & \featpart & \featabsent & \featabsent & \featabsent \\ \trow
+    Kevin, CUDA-L1~\cite{baronio2026kevin,li2026cudal1} & \featabsent & \featfull & \featpart & \featabsent & \featabsent & \featabsent \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Kernel languages and portability libraries}} \\
     ThunderKittens, Highway~\cite{spector2024thunderkittens,google-highway} & \featpart & \featfull & \featpart & \featpart & \featpart & \featfull \\ \trow
-    Exo~2~\cite{ikarashi2025exo2} & \featfull & \featfull & \featpart & \featabsent & \featabsent & \featfull \\ \trow
-    AccelSync~\cite{an2026accelsync} & \featpart & \featfull & \featabsent & \featfull & \featabsent & \featfull \\ \trow
-    SLEEF, \texttt{libmvec}~\cite{sleef,glibc-libmvec} & \featpart & \featfull & \featpart & \featabsent & \featfull & \featfull \\ \trow
+    Exo~2~\cite{ikarashi2025exo2} & \featfull & \featfull & \featpart & \featabsent & \featabsent & \featfull \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Synchronization checking}} \\
+    AccelSync~\cite{an2026accelsync} & \featpart & \featfull & \featabsent & \featfull & \featabsent & \featfull \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Vector math libraries}} \\
+    SLEEF, \texttt{libmvec}~\cite{sleef,glibc-libmvec} & \featpart & \featfull & \featpart & \featabsent & \featfull & \featfull \\
+    \midrule
     \textbf{Alloy} & \featfull & \featfull & \featfull & \featfull & \featfull & \featfull \\
     \bottomrule
   \end{tabular}
-  \caption{Alloy against representative prior approaches (\featfull~supported, \featpart~partial or single-class support, \featabsent~not provided). \textbf{Multi-class}: spanning CPU SIMD, GPU tensor cores, and spatial/cluster accelerators (\featpart~denotes single-class multi-ISA coverage such as CPU-only Highway or GPU-only Kittens); \textbf{Exec.\ records}: SDK-pinned per-primitive empirical verdicts returned at lookup time; \textbf{Layout/wait}: explicit diagnostics for caller-authored schedules.}
+  \caption{Alloy against four kinds of prior work, each strong on its own columns (\featfull~supported, \featpart~partial, \featabsent~not provided). \textbf{CPU, GPU, accel.}: covers CPU SIMD, GPU tensor cores, and spatial accelerators (\featpart: one of the three); \textbf{Checked on HW}: each primitive carries a verdict from a run on the pinned SDK; \textbf{Layout, wait}: diagnoses operand layouts and missing waits in a caller-written schedule; \textbf{Math accuracy}: offers math functions at stated error bounds.}
   \label{tab:related-compare}
 \end{table}
 
@@ -401,6 +401,6 @@ Compilers replace scalar math calls with \texttt{libmvec}~\cite{glibc-libmvec} o
 \section{Conclusion}
 \label{sec:conclusion}
 
-Alloy extends transfer tuning across ISAs by separating portable schedule structures from reusable, execution-checked kernel-primitive realizations across six hardware families. Serving native code, verified software lowerings, bijective layout and FIFO wait checks, and structured constraint refusals through \texttt{alloy\_isa} avoids per-target retraining for shared primitive building blocks. Recorded validation suites verify 504 CPU SIMD rows, 62 GPU rows, 73 Tensix simulator pairs, and 35 SoftHier programs alongside 14 caught mutants and four surfaced toolchain/simulator defects. Reference-platform calibration on x86 AVX2 surpasses SLEEF~3.8 by 1.81--3.14$\times$ (1.0-ulp tier) and 1.02--1.46$\times$ (3.5-ulp tier) and reaches 1.47--1.59$\times$ \texttt{libmvec} in \texttt{fast}, while on physical Blackhole silicon Alloy cuts \texttt{log} maximum absolute error by five orders of magnitude ($0.0165 \to 3.05\times10^{-7}$ at 2.62$\times$ stock latency) and pre-ablation pilots improve MI300A GEMM throughput by up to 1.59$\times$ and Blackhole correctness by 3$\times$.
+Alloy extends transfer tuning across ISAs by separating portable schedule structures from reusable, execution-checked kernel-primitive realizations across six hardware families. Serving native code, verified software lowerings, bijective layout and FIFO wait checks, and structured constraint refusals through \texttt{alloy\_isa} avoids per-target retraining for shared primitive building blocks. Recorded validation suites verify 504 CPU SIMD rows, 62 GPU rows, 73 Tensix simulator pairs, and 35 SoftHier programs alongside 14 caught mutants and four surfaced toolchain/simulator defects. Reference-platform calibration on x86 AVX2 surpasses SLEEF~3.8 by 1.81--3.14$\times$ (1.0-ulp tier) and 1.02--1.46$\times$ (3.5-ulp tier) and reaches 1.47--1.59$\times$ \texttt{libmvec} in \texttt{fast}, while on physical Blackhole silicon Alloy cuts \texttt{log} maximum absolute error by five orders of magnitude ($0.0165 \to 3.05\times10^{-7}$ at 2.62$\times$ stock latency).
 
 Onboarding a new processor requires 674--1,318 declarative lines authored once per ISA rather than retrained per model. First blind SoftHier cells show that while manuals remove API hallucinations, checked primitives are required to collapse deadlocks (70\% $\to$ 8\% on Kimi~K3.1) and unlock multi-engine composition (37\% Pass@1 and 8.97$\times$ fallback geomean vs.\ 1.14$\times$ \texttt{docs-md} / 1.56$\times$ \texttt{none}; 1.12$\times$ vs.\ 1.00$\times$ on GPT-OSS~120b; \pending{remaining cells in progress}).
