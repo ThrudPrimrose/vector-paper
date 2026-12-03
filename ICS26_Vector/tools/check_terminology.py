@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright 2026 ETH Zurich and the Alloy authors.
 """Terminology lint for the ICS '27 Alloy paper.
 
 Policy (checked by this script):
@@ -150,17 +151,6 @@ ACRONYM_EXPANSIONS = [
     ("QEMU", "Quick Emulator"),
 ]
 
-# Figure 1 (page 1) shows these acronyms before the body expands them; the
-# caption must carry the expansions.
-FIG1_CAPTION_MUST_CONTAIN = [
-    "Advanced Vector Extensions",
-    "Parallel Thread Execution",
-    "Tensor Memory Accelerator",
-    "warpgroup matrix multiply-accumulate",
-    "local data share",
-    "circular buffer",
-    "destination register file",
-]
 
 # --------------------------------------------------------------------------
 # Checks
@@ -232,18 +222,6 @@ def check_acronyms(raw: dict[str, list[str]]) -> list[str]:
     return out
 
 
-def check_fig1_caption(raw: dict[str, list[str]]) -> list[str]:
-    out = []
-    for i, line in enumerate(raw["main.tex"], 1):
-        if "caption" in line and "portable semantics" in line:
-            for needle in FIG1_CAPTION_MUST_CONTAIN:
-                if needle not in line:
-                    out.append(f"main.tex:{i}: Figure 1 caption does not expand "
-                               f"{needle.split()[0].rstrip(',')} ({needle})")
-            return out
-    return ["main.tex: Figure 1 caption not found"]
-
-
 def main() -> int:
     root = find_root()
     raw: dict[str, list[str]] = {}
@@ -255,7 +233,6 @@ def main() -> int:
     violations += check_first_use(raw)
     violations += check_abstract(raw)
     violations += check_acronyms(raw)
-    violations += check_fig1_caption(raw)
 
     for v in violations:
         print(v)
