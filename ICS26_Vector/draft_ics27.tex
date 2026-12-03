@@ -315,17 +315,20 @@ Prior work supplies parts of what an agent needs on a new target: schedules, tra
     \multicolumn{7}{@{}l}{\emph{Agent kernel generation}} \\
     KernelCraft~\cite{nie2026kernelcraft} & \featfull & \featfull & \featpart & \featpart & \featabsent & \featfull \\ \trow
     Contour~\cite{gao2026contour} & \featpart & \featpart & \featfull & \featpart & \featabsent & \featfull \\ \trow
-    Kevin, CUDA-L1~\cite{baronio2026kevin,li2026cudal1} & \featabsent & \featfull & \featpart & \featabsent & \featabsent & \featabsent \\
+    Kevin~\cite{baronio2026kevin} & \featabsent & \featfull & \featpart & \featabsent & \featabsent & \featabsent \\ \trow
+    CUDA-L1~\cite{li2026cudal1} & \featabsent & \featfull & \featpart & \featabsent & \featabsent & \featabsent \\
     \midrule
     \multicolumn{7}{@{}l}{\emph{Kernel languages and portability libraries}} \\
-    ThunderKittens, Highway~\cite{spector2024thunderkittens,google-highway} & \featpart & \featfull & \featpart & \featpart & \featpart & \featfull \\ \trow
+    ThunderKittens~\cite{spector2024thunderkittens} & \featpart & \featfull & \featpart & \featpart & \featpart & \featfull \\ \trow
+    Highway~\cite{google-highway} & \featpart & \featfull & \featpart & \featpart & \featpart & \featfull \\ \trow
     Exo~2~\cite{ikarashi2025exo2} & \featpart & \featfull & \featpart & \featabsent & \featabsent & \featfull \\
     \midrule
     \multicolumn{7}{@{}l}{\emph{Synchronization checking}} \\
     AccelSync~\cite{an2026accelsync} & \featpart & \featfull & \featabsent & \featfull & \featabsent & \featfull \\
     \midrule
     \multicolumn{7}{@{}l}{\emph{Vector math libraries}} \\
-    SLEEF, \texttt{libmvec}~\cite{sleef,glibc-libmvec} & \featpart & \featfull & \featpart & \featabsent & \featfull & \featfull \\
+    SLEEF~\cite{sleef} & \featpart & \featfull & \featpart & \featabsent & \featfull & \featfull \\ \trow
+    \texttt{libmvec}~\cite{glibc-libmvec} & \featpart & \featfull & \featpart & \featabsent & \featfull & \featfull \\
     \midrule
     \textbf{Alloy} & \featfull & \featfull & \featfull & \featfull & \featfull & \featfull \\
     \bottomrule
