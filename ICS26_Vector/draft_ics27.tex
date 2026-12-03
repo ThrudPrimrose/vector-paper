@@ -128,6 +128,16 @@ One query syntax serves every target and keeps each target's constraints. Figure
 \end{equation}
 where each operand is a flag (\texttt{{-}{-}a}, \texttt{{-}{-}b}, \texttt{{-}{-}c}, \texttt{{-}{-}src}, \texttt{{-}{-}dst}) with the value \texttt{space:dtype:shape[:layout[:swizzle]]}. The data types are \texttt{f64}, \texttt{f32}, \texttt{f16}, \texttt{bf16}, \texttt{i64}, \texttt{i32}, and \texttt{bytes} (for untyped 1D \texttt{iDMA} transfers). A sequence of requests uses \texttt{ask\_all}. Besides the verdict shown in Listing~\ref{lst:ask-example}, \texttt{alloy\_isa} returns complete parameterized C, CUDA, HIP, or TT-Metal source templates and helper headers. Table~\ref{tab:lookup-coverage} summarizes the tested catalog.
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/hardware_model.pdf}
+  \caption{The abstract machine behind every query. Data moves from global memory through a software-managed scratchpad into the registers of a vector unit and a matrix unit. Copies into the scratchpad complete through a \texttt{wait}, and \texttt{limits} gives each scratchpad's byte budget.}
+  \Description{Single-column diagram, top to bottom, with three levels. Global memory (HBM on GH200, MI300A, and SoftHier, GDDR6 on Tensix) connects through load and store arrows to the on-chip scratchpad. The copy between them is asynchronous and ends with a wait on a token, issued by TMA or cp.async, LDS DMA, the NoC, or iDMA. The scratchpad box lists shared memory, LDS, L1 circular buffers, and TCDM, and a side box names the limits query for static plus dynamic bytes. Load and store arrows connect the scratchpad to the core, which holds a vector unit (SIMT lanes, SFPU, Spatz, SIMD, synchronous) and a matrix unit (wgmma, MFMA, Tensix FPU, RedMulE, with wgmma and RedMulE asynchronous and completed by a wait).}
+  \label{fig:hardware-model}
+\end{figure}
+
+The memory space of an operand names a level of one abstract machine (Figure~\ref{fig:hardware-model}). Global memory holds the kernel's inputs and outputs. The on-chip scratchpad is the memory that a target manages in software: CUDA shared memory, the CDNA local data share (LDS), the Tensix L1 circular buffers, and the SoftHier cluster memory (TCDM). Registers and tile registers feed the core's vector and matrix units. CPU targets have no scratchpad and load from global memory into vector registers. A \texttt{copy} between global memory and the scratchpad is asynchronous on every accelerator target. It returns a completion handle, and \texttt{ask}~$\langle$target$\rangle$~\texttt{wait} gives the call that completes it. The Hopper and SoftHier matrix units complete the same way. Each scratchpad also has a byte budget, which \texttt{limits} returns with its source, split into statically and dynamically sized allocations: 48~KB static and 227~KB after an opt-in on Hopper, 64~KB on CDNA3, 1.5~MB of L1 per Tensix core, and 1~MB of TCDM per SoftHier cluster.
+
 \subsection{Properties of the Lookup's Answers}
 \label{sec:lookup-props}
 
