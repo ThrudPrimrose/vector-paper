@@ -1,13 +1,14 @@
 # vector-paper
 
-LaTeX sources of the ICS'27 Alloy paper; nothing else. `ICS26_Vector/` holds the paper (the folder keeps its ICS'26
-name). Its scripts (the running-example check, the draw.io generators and sources), their tests and CI, and the notes
-(ICS'26 reviews, resubmission plan) live in alloy-workspace: `paper-tools/` and `notes/paper/`. The rejected ICS'26
+LaTeX sources of the ICS'27 Alloy paper and its terminology lint; nothing else. `ICS26_Vector/` holds the paper (the
+folder keeps its ICS'26 name). Its scripts (the running-example check, the draw.io generators and sources), their tests
+and CI, and the notes (ICS'26 reviews, resubmission plan) live in alloy-workspace: `paper-tools/` and `notes/paper/`;
+the terminology lint lives here in `ICS26_Vector/tools/`. The rejected ICS'26
 submission ("The Data Must Flow", 1 reject, 3 weak accepts) is the tag `archive/ics26`.
 
 | Path | What |
 |---|---|
-| [ICS26_Vector/](ICS26_Vector/) | ICS'27 LaTeX: `make` builds `main.pdf`, `make review` the anonymous `alloy-ics27-review.pdf` |
+| [ICS26_Vector/](ICS26_Vector/) | ICS'27 LaTeX: `make` builds `main.pdf`, `make review` the anonymous `alloy-ics27-review.pdf`, `make check-terms` the terminology lint |
 
 ## Related repositories
 
