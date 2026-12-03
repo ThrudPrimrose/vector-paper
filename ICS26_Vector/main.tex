@@ -232,7 +232,7 @@ Coding agents learn from public code and can compose reusable operations into sc
     \cplain{5}{tile\_regs\_release();}
   \end{minipage}}
 
-  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$: (a)~portable semantics and (b)--(e)~one representative native micro-step per target, colored by step (\stepone--\stepfour). Abbreviations: AVX-512, Advanced Vector Extensions; PTX, Parallel Thread Execution; TMA, Tensor Memory Accelerator; WGMMA, warpgroup matrix multiply-accumulate; LDS, local data share; CB, circular buffer; DST, destination register file. Outer tile/unroll loops, full register stores, and output circular-buffer reserve/push boilerplate are elided for brevity (full $64^3$ multiplicities in Table~\ref{tab:lookup-coverage}).}
+  \caption{One $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$. Panel (a) gives the portable semantics. Panels (b)--(e) give one native micro-step per target, colored by step (\stepone--\stepfour). Outer loops and boilerplate are elided, and Table~\ref{tab:lookup-coverage} gives the full instruction counts.}
   \Description{Single-column figure with a four-column TikZ diagram at top (matrix A light orange row strip with darker orange active tile step 1 Load A, matrix B light blue column strip with darker blue active tile step 2 Load B, red Acc tile step 3 Accumulate, matrix C green output square step 4 Store C) above five color-highlighted panels: (a) Logical Data and Math showing the four slice and matrix-product equations, followed by line-numbered native code blocks for (b) x86 AVX-512, (c) NVIDIA Hopper PTX, (d) AMD CDNA3 HIP, and (e) Tenstorrent Blackhole Tensix.}
   \label{fig:gemm64-teaser}
 \end{figure}
