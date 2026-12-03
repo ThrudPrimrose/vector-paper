@@ -16,7 +16,7 @@ Agents without help fail when target examples are scarce. In SimdBench, 40.7\% o
 \begin{figure}[t!]
   \centering
   \includegraphics[width=\columnwidth]{figures/public_code.pdf}
-  \caption{Public code thins out from CPU vector units to matrix engines. GitHub files (circles) and projects (squares) that call one matrix-tile operation per target, with copied and forked repositories counted once. Ten targets share a log scale (left); SoftHier uses its own linear scale (right), with 23 files, 2,283$\times$ fewer than Neon.}
+  \caption{Public code thins out from CPU vector units to matrix engines. GitHub files (circles) and projects (squares) that call one matrix-tile operation per target, with copied and forked repositories counted once: of 201,594 files checked in 66,300 repositories (summed over targets), 162,447 files in 59,219 projects remain. Ten targets share a log scale (left); SoftHier uses its own linear scale (right), with 23 files, 2,283$\times$ fewer than Neon.}
   \Description{Two scatter plots show file and project counts, one color per target. The left plot orders ten ISAs by file count (copies counted once) on a logarithmic y axis; the right plot shows SoftHier on a linear y axis. File and project counts are 52,499 and 20,132 for Neon; 47,299 and 21,870 for AVX2; 29,617 and 10,728 for AVX-512; 16,005 and 1,432 for Blackwell; 6,921 and 1,139 for Hopper; 3,317 and 1,408 for CDNA; 2,449 and 860 for RVV; 2,278 and 1,242 for SVE; 1,320 and 164 for Tensix; 719 and 241 for SME; and 23 and 3 for SoftHier.}
   \label{fig:public-code}
 \end{figure}
