@@ -5,41 +5,59 @@
   \begin{axis}[figaxis, width=6.6cm, height=4.6cm, ymode=log, ymin=0.5, ymax=2e5, xmin=-0.9, xmax=10.6,
       ytick={1,10,100,1000,10000,100000}, yticklabels={1,10,100,1000,10000,100000}, minor ytick={0.5,2,5,20,50,200,500,2000,5000,2e+04,5e+04,2e+05},
       xtick={0,1,2,3,4,5,6,7,8,9,10}, xticklabels={Neon,AVX2,AVX-512,Blackwell,Hopper,CDNA,RVV,SVE,Tensix,SME,SoftHier}, x tick label style={rotate=90, anchor=east},
-      ylabel={Count on GitHub}, legend to name=publiclegend, legend columns=4]
-    \addplot[only marks, mark=*, mark size=1.6pt, figblue, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(0,52494) (1,47298) (2,29616) (6,2501) (7,2282)};
-    \addplot[only marks, mark=*, mark size=1.6pt, figorange, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(3,16002) (4,6921) (5,3314) (8,1321) (9,728) (10,23)};
-    \node[anchor=south, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:0,52494) {52.5k};
-    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:1,47298) {47.3k};
-    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:2,29616) {29.6k};
-    \node[anchor=south, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:3,16002) {16.0k};
-    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:4,6921) {6.9k};
-    \node[anchor=south, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:5,3314) {3.3k};
-    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:6,2501) {2.5k};
-    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:7,2282) {2.3k};
-    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:8,1321) {1.3k};
-    \node[anchor=south, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:9,728) {728};
-    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:10,23) {23};
-    \addplot[only marks, mark=square*, mark size=1.4pt, figblue, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(0,20129) (1,21869) (2,10727) (6,884) (7,1246)};
-    \addplot[only marks, mark=square*, mark size=1.4pt, figorange, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(3,1430) (4,1139) (5,1405) (8,165) (9,248) (10,3)};
-    \node[anchor=north, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:0,20129) {20.1k};
-    \node[anchor=north, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:1,21869) {21.9k};
-    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:2,10727) {10.7k};
-    \node[anchor=north, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:3,1430) {1.4k};
-    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:4,1139) {1.1k};
-    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:5,1405) {1.4k};
-    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:6,884) {884};
-    \node[anchor=north, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figblue!60!black] at (axis cs:7,1246) {1.2k};
-    \node[anchor=north, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:8,165) {165};
-    \node[anchor=north, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:9,248) {248};
-    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figorange!60!black] at (axis cs:10,3) {3};
-    \addlegendimage{only marks, mark=*, mark size=1.6pt, black}
-    \addlegendentry{Files}
-    \addlegendimage{only marks, mark=square*, mark size=1.4pt, black}
-    \addlegendentry{Projects}
-    \addlegendimage{legend image code/.code={\draw[fill=figblue, draw=figblue] (0cm,-0.04cm) rectangle (0.22cm,0.04cm);}}
-    \addlegendentry{CPU Vector Unit}
-    \addlegendimage{legend image code/.code={\draw[fill=figorange, draw=figorange] (0cm,-0.04cm) rectangle (0.22cm,0.04cm);}}
-    \addlegendentry{Matrix Engine}
+      ylabel={Count on GitHub}, legend to name=publiclegend, legend columns=2]
+    \addplot[only marks, mark=*, mark size=1.7pt, figpurplelight, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(0,52494)};
+    \addplot[only marks, mark=*, mark size=1.7pt, figbluelight, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(1,47298)};
+    \addplot[only marks, mark=*, mark size=1.7pt, figblue, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(2,29616)};
+    \addplot[only marks, mark=*, mark size=1.7pt, figbrown, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(6,2501)};
+    \addplot[only marks, mark=*, mark size=1.7pt, figpurple, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(7,2282)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figorangedark, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(3,16002)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figorange, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(4,6921)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figgreen, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(5,3314)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figred, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(8,1321)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figpurpledark, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(9,728)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figpink, mark options={draw=white, line width=0.25pt}, forget plot] coordinates {(10,23)};
+    \node[anchor=south, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:0,52494) {52.5k};
+    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:1,47298) {47.3k};
+    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:2,29616) {29.6k};
+    \node[anchor=south, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:3,16002) {16.0k};
+    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:4,6921) {6.9k};
+    \node[anchor=south, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:5,3314) {3.3k};
+    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:6,2501) {2.5k};
+    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:7,2282) {2.3k};
+    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:8,1321) {1.3k};
+    \node[anchor=south, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:9,728) {728};
+    \node[anchor=south, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:10,23) {23};
+    \addplot[only marks, mark=*, mark size=1.7pt, figpurplelight, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(0,20129)};
+    \addplot[only marks, mark=*, mark size=1.7pt, figbluelight, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(1,21869)};
+    \addplot[only marks, mark=*, mark size=1.7pt, figblue, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(2,10727)};
+    \addplot[only marks, mark=*, mark size=1.7pt, figbrown, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(6,884)};
+    \addplot[only marks, mark=*, mark size=1.7pt, figpurple, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(7,1246)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figorangedark, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(3,1430)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figorange, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(4,1139)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figgreen, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(5,1405)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figred, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(8,165)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figpurpledark, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(9,248)};
+    \addplot[only marks, mark=diamond*, mark size=2.1pt, figpink, mark options={fill=white, line width=0.8pt}, forget plot] coordinates {(10,3)};
+    \node[anchor=north, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:0,20129) {20.1k};
+    \node[anchor=north, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:1,21869) {21.9k};
+    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:2,10727) {10.7k};
+    \node[anchor=north, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:3,1430) {1.4k};
+    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:4,1139) {1.1k};
+    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:5,1405) {1.4k};
+    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:6,884) {884};
+    \node[anchor=north, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:7,1246) {1.2k};
+    \node[anchor=north, inner sep=1.5pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:8,165) {165};
+    \node[anchor=north, inner sep=1.5pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:9,248) {248};
+    \node[anchor=north, inner sep=1.5pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:10,3) {3};
+    \addlegendimage{only marks, mark=*, mark size=1.7pt, figink}
+    \addlegendentry{Vector Unit Files}
+    \addlegendimage{only marks, mark=*, mark size=1.7pt, figink, mark options={fill=white, line width=0.8pt}}
+    \addlegendentry{Vector Unit Projects}
+    \addlegendimage{only marks, mark=diamond*, mark size=2.1pt, figink}
+    \addlegendentry{Matrix Unit Files}
+    \addlegendimage{only marks, mark=diamond*, mark size=2.1pt, figink, mark options={fill=white, line width=0.8pt}}
+    \addlegendentry{Matrix Unit Projects}
   \end{axis}
 \end{tikzpicture}\\[2pt]
 \pgfplotslegendfromname{publiclegend}

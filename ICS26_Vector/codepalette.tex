@@ -1,9 +1,10 @@
+% Copyright 2026 ETH Zurich and the Alloy authors.
 % Global paper color palette aligned with hpcagent_bench.stats.palette (tab20 dark-first) + style neutrals.
-% Load after xcolor. One definition per color; shared across Figure 1 (TikZ + CPF listings),
-% Figure 2 (Draw.io architecture overview), and all Matplotlib experiment figures (E1-E4).
-\definecolor{codeann}{HTML}{1F77B4}   % Primary Blue (tab20[0]): annotations, intrinsics, Step 1 load/stage
-\definecolor{codekw}{HTML}{D62728}    % Accent Red (tab20[6]): keywords, types, Step 2 mma/compute
-\definecolor{codenum}{HTML}{2CA02C}   % Success Green (tab20[4]): numeric literals, Step 3 store/sync
+% Load after xcolor. Syntax colors of the listings; Figure 1's step colors (orange, blue, red, green for steps 1-4)
+% are steponecol..stepfourcol in codestyle.tex, and Figure 1's code text stays ink so only the steps carry color.
+\definecolor{codeann}{HTML}{1F77B4}   % Primary Blue (tab20[0]): annotations, intrinsics
+\definecolor{codekw}{HTML}{D62728}    % Accent Red (tab20[6]): keywords, types
+\definecolor{codenum}{HTML}{2CA02C}   % Success Green (tab20[4]): numeric literals
 \definecolor{codearr}{HTML}{C85A00}   % Darkened Orange (tab20[2] family): array/container names
 \definecolor{codestr}{HTML}{155280}   % Deep Blue (tab20[0] darkened): strings
 \definecolor{codecom}{HTML}{9467BD}   % Agent Purple (tab20[8]): comments

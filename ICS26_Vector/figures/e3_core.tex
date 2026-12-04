@@ -38,15 +38,15 @@
     \addlegendentry{Attention}
     \addlegendimage{area legend, fill=figgreen!35, draw=figgreen}
     \addlegendentry{Pass}
-    \addlegendimage{area legend, fill=figred!35, draw=figred}
+    \addlegendimage{area legend, fill=figred!35, postaction={pattern=north east lines, pattern color=figred}, draw=figred}
     \addlegendentry{Build Error}
     \addlegendimage{area legend, fill=figbrown!35, draw=figbrown}
     \addlegendentry{Layout Error}
-    \addlegendimage{area legend, fill=figpurple!35, draw=figpurple}
+    \addlegendimage{area legend, fill=figpurple!35, postaction={pattern=north west lines, pattern color=figpurple}, draw=figpurple}
     \addlegendentry{Hang}
     \addlegendimage{area legend, fill=figpink!35, draw=figpink}
     \addlegendentry{Wrong Output}
-    \addlegendimage{area legend, fill=figgray!35, draw=figgray}
+    \addlegendimage{area legend, fill=white, postaction={pattern=dots, pattern color=figgray}, draw=figgray}
     \addlegendentry{Other}
   \end{axis}
   \begin{axis}[figaxis, width=4.95cm, height=3.4cm, xmin=-0.75, xmax=7.625, xtick={0,1.25,2.5,4.375,5.625,6.875}, xticklabels={{No\\Help},{Manuals},{Alloy},{No\\Help},{Manuals},{Alloy}}, x tick label style={align=center}, xtick style={draw=none}, name=speed, at={(pass.east)}, anchor=west, xshift=1.35cm, ymode=log, ymin=4.676e-05, ymax=2.029,
@@ -82,11 +82,11 @@
       title={(c) Failure Classes}, title style={at={(0,1)}, anchor=south west},
       ylabel={Graded Episodes (\%)}]
     \addplot[ybar stacked, bar width=0.5cm, fill=figgreen!35, draw=figgreen, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,16.67) (2.5,13.33) (4.375,10) (5.625,1.961) (6.875,36.67)};
-    \addplot[ybar stacked, bar width=0.5cm, fill=figred!35, draw=figred, line width=0.6pt, forget plot] coordinates {(0,86.67) (1.25,6.667) (2.5,21.67) (4.375,68.33) (5.625,15.69) (6.875,31.67)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figred!35, postaction={pattern=north east lines, pattern color=figred}, draw=figred, line width=0.6pt, forget plot] coordinates {(0,86.67) (1.25,6.667) (2.5,21.67) (4.375,68.33) (5.625,15.69) (6.875,31.67)};
     \addplot[ybar stacked, bar width=0.5cm, fill=figbrown!35, draw=figbrown, line width=0.6pt, forget plot] coordinates {(0,11.67) (1.25,61.67) (2.5,40) (4.375,0) (5.625,1.961) (6.875,0)};
-    \addplot[ybar stacked, bar width=0.5cm, fill=figpurple!35, draw=figpurple, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,3.333) (2.5,3.333) (4.375,18.33) (5.625,70.59) (6.875,8.333)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figpurple!35, postaction={pattern=north west lines, pattern color=figpurple}, draw=figpurple, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,3.333) (2.5,3.333) (4.375,18.33) (5.625,70.59) (6.875,8.333)};
     \addplot[ybar stacked, bar width=0.5cm, fill=figpink!35, draw=figpink, line width=0.6pt, forget plot] coordinates {(0,1.667) (1.25,10) (2.5,20) (4.375,0) (5.625,7.843) (6.875,23.33)};
-    \addplot[ybar stacked, bar width=0.5cm, fill=figgray!35, draw=figgray, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,1.667) (2.5,1.667) (4.375,3.333) (5.625,1.961) (6.875,0)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=white, postaction={pattern=dots, pattern color=figgray}, draw=figgray, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,1.667) (2.5,1.667) (4.375,3.333) (5.625,1.961) (6.875,0)};
     \node[font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, text=figpurple!50!black, inner sep=0pt] at (axis cs:5.625,54.9) {71\%};
     \node[font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, text=figpurple!50!black, inner sep=0pt] at (axis cs:6.875,72.5) {8\%};
     \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.2388,0) {GPT-OSS 120b};

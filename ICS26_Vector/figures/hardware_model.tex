@@ -7,7 +7,7 @@
     title/.style={font=\sffamily\footnotesize\bfseries},
     sub/.style={text=figmuted},
     level/.style={figbox, minimum height=#1, anchor=north west},
-    unit/.style={figbox, draw=figpurple, fill=white, line width=0.6pt, minimum width=3.85cm, minimum height=1.05cm,
+    unit/.style={figbox, draw=figmuted, fill=white, line width=0.6pt, minimum width=3.85cm, minimum height=1.05cm,
                  anchor=north west},
   ]
   \def\W{8.4}  % column width, cm
@@ -46,8 +46,8 @@
   \node[anchor=west, sub] at (2.2, -3.60) {\figcode{ldmatrix} $\cdot$ \figcode{ds\_read} $\cdot$ \figcode{copy\_tile} to DST $\cdot$ \figcode{vle}};
 
   % Compute units: a vector unit and a matrix unit, both asynchronous on some targets
-  \node[level=1.75cm, minimum width=\W cm, draw=figpurple, fill=figpurplebg] (core) at (0, -3.8) {};
-  \node[title, text=figpurpledark, below=0.06cm of core.north] {Compute Units};
+  \node[level=1.75cm, minimum width=\W cm, draw=figmuted, fill=figsurface] (core) at (0, -3.8) {};
+  \node[title, text=figink, below=0.06cm of core.north] {Compute Units};
   \node[unit] (vector) at (0.2, -4.35) {};
   \node[unit] (matrix) at (4.35, -4.35) {};
   \node[font=\sffamily\scriptsize\bfseries, below=0.04cm of vector.north] {Vector Unit};
