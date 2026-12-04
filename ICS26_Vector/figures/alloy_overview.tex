@@ -1,0 +1,53 @@
+% Copyright 2026 ETH Zurich and the Alloy authors.
+% Alloy overview: agent, kernel-primitive lookup, target realization, external judge (top to bottom).
+% Sizes are in units u = column width / 600, offsets below an anchor are negative. Styles and colors: figstyle.tex.
+\begin{tikzpicture}
+  \pgfmathsetlengthmacro{\u}{\columnwidth/600}
+  \tikzset{
+    ttl/.style={font=\fontsize{8.5}{9}\selectfont\sffamily, anchor=north},
+    sub/.style={font=\fontsize{7}{8}\selectfont\sffamily, text=figmuted, anchor=north},
+    chip/.style={figbox, draw=figblue, fill=white, line width=0.6pt, minimum width=112*\u, minimum height=51*\u,
+      font=\fontsize{7}{8}\selectfont\sffamily\bfseries, text=figink, align=center},
+    outcome/.style={figbox, minimum width=181*\u, minimum height=48*\u, font=\fontsize{6.2}{7}\selectfont\sffamily\bfseries, align=center},
+    lbl/.style={font=\fontsize{7}{8}\selectfont\sffamily, text=figmuted, anchor=west},
+    arr/.style={figarrow, line width=1pt}}
+
+  % Agent band
+  \node[figbox, draw=figpurple, fill=figpurplebg, minimum width=600*\u, minimum height=58*\u, anchor=north west] (agent) at (0,-0*\u) {};
+  \node[ttl, text=figpurpledark] at ($(agent.north)+(0,-4*\u)$) {\textbf{Agent}: Computation and Schedule};
+  \node[sub] at ($(agent.north)+(0,-30*\u)$) {Tile $\cdot$ Fuse $\cdot$ Pipeline: Whole-Program Decisions};
+
+  % Alloy lookup band
+  \node[figbox, draw=figblue, fill=figbluebg, minimum width=600*\u, minimum height=170*\u, anchor=north west] (lookup) at (0,-96*\u) {};
+  \node[ttl, text=figblue] at ($(lookup.north)+(0,-5*\u)$) {\textbf{Alloy}: Kernel-Primitive Lookup};
+
+  % Query arrow
+  \draw[arr, draw=figpurple] (agent.south) -- node[lbl, pos=0.5, xshift=12*\u] {\figcode{ask} $\langle$\figcode{target, op, operands}$\rangle$} (lookup.north);
+
+  % Catalog card
+  \node[figbox, draw=figblue, fill=white, line width=0.6pt, minimum width=190*\u, minimum height=114*\u, anchor=north west] (catalog) at ($(lookup.north west)+(14*\u,-42*\u)$) {};
+  \node[font=\fontsize{7.5}{8}\selectfont\sffamily, text=figink, anchor=north] at ($(catalog.north)+(0,-8*\u)$) {\textbf{Primitive Catalog}};
+  \node[font=\fontsize{6.5}{8}\selectfont\sffamily, text=figmuted, anchor=north, align=center] at ($(catalog.north)+(0,-36*\u)$) {\figcode{copy $\cdot$ mma}\\\figcode{reduce $\cdot$ scan}\\\figcode{math}};
+
+  % Target chips, 3 columns by 2 rows
+  \node[chip, anchor=north west] (t0) at ($(catalog.north east)+(16*\u,0)$) {CPU SIMD};
+  \node[chip, right=12*\u of t0] (t1) {Arm SME};
+  \node[chip, right=12*\u of t1] (t2) {Hopper};
+  \node[chip, below=12*\u of t0] (t3) {CDNA2/3};
+  \node[chip, right=12*\u of t3] (t4) {Tensix};
+  \node[chip, right=12*\u of t4] (t5) {SoftHier};
+
+  % Realization band
+  \node[figbox, draw=figgreen, fill=figsurface, minimum width=600*\u, minimum height=106*\u, anchor=north west] (out) at (0,-304*\u) {};
+  \draw[arr, draw=figgreen] (lookup.south) -- (out.north);
+  \node[ttl, text=figgreendark] at ($(out.north)+(0,-5*\u)$) {\textbf{Target Realization}: Code, Layout, Waits, Verdict};
+  \node[outcome, draw=figgreen, fill=figgreenbg, text=figgreendark, anchor=north west] (native) at ($(out.north west)+(14*\u,-44*\u)$) {$\checkmark$ Native Code + Waits};
+  \node[outcome, draw=figorange, fill=figorangebg, text=figorangedark, right=12*\u of native] (lower) {$\circlearrowright$ Software Lowering};
+  \node[outcome, draw=figred, fill=figredbg, text=figreddark, right=12*\u of lower] (refuse) {$\times$ Refusal + Repair};
+
+  % External judge
+  \node[figbox, draw=figgray, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-454*\u) {};
+  \draw[arr, draw=figgray] (out.south) -- node[lbl, pos=0.5, xshift=12*\u] {The Agent's Full Kernel} (judge.north);
+  \node[ttl, text=figink] at ($(judge.north)+(0,-5*\u)$) {\textbf{External Judge}: Full Kernel};
+  \node[sub] at ($(judge.north)+(0,-30*\u)$) {Hidden-Input Correctness and Performance};
+\end{tikzpicture}

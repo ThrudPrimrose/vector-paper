@@ -1,0 +1,97 @@
+% Copyright 2026 ETH Zurich and the Alloy authors.
+% Agents that never run their kernels on SoftHier, none / docs-md / tool (fig:e3-core), three kernels per cell.
+% Written by alloy-artifacts/experiments/e3/tikz.py from episodes.csv and setups.csv of the three-kernel cells.
+% Panel (a) whiskers are 95% Wilson intervals over the planned episodes (missing ones count as failures).
+\begin{tikzpicture}
+  \begin{axis}[figaxis, width=4.95cm, height=3.4cm, xmin=-0.75, xmax=7.625, xtick={0,1.25,2.5,4.375,5.625,6.875}, xticklabels={{No\\Help},{Manuals},{Alloy},{No\\Help},{Manuals},{Alloy}}, x tick label style={align=center}, xtick style={draw=none}, name=pass, ymin=0, ymax=63.32,
+      title={(a) Pass@1 by Speed}, title style={at={(0,1)}, anchor=south west},
+      ylabel={SoftHier Pass@1 (\%, $\uparrow$)}, legend to name=corelegend, legend columns=6]
+    \addplot[ybar stacked, bar width=0.5cm, fill=figgray!35, draw=figgray, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,16.67) (2.5,13.33) (4.375,10) (5.625,0) (6.875,3.333)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figorange!35, draw=figorange, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,0) (2.5,0) (4.375,0) (5.625,1.667) (6.875,11.67)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figblue!35, draw=figblue, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,0) (2.5,0) (4.375,0) (5.625,0) (6.875,21.67)};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(0,0) += (0,6.017) -= (0,0)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:0,6.017) {0\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(1.25,16.67) += (0,11.37) -= (0,7.354)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:1.25,28.03) {17\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(2.5,13.33) += (0,10.83) -= (0,6.419)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:2.5,24.17) {13\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(4.375,10) += (0,10.15) -= (0,5.336)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:4.375,20.15) {10\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(5.625,1.667) += (0,7.189) -= (0,1.372)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:5.625,8.855) {2\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(6.875,36.67) += (0,12.65) -= (0,11.05)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:6.875,49.32) {37\%};
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.2388,0) {GPT-OSS 120b};
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.7612,0) {Kimi K3.1};
+    \draw[figgray, dashed, line width=0.4pt] (rel axis cs:0.5000,0) -- (rel axis cs:0.5000,1);
+    \addlegendimage{area legend, fill=figgray!35, draw=figgray}
+    \addlegendentry{Pass $<$0.8$\times$}
+    \addlegendimage{area legend, fill=figorange!35, draw=figorange}
+    \addlegendentry{Pass 0.8--1$\times$}
+    \addlegendimage{area legend, fill=figblue!35, draw=figblue}
+    \addlegendentry{Pass $\geq$1$\times$}
+    \addlegendimage{only marks, mark=square*, mark size=1.8pt, mark options={fill=figcyan!45, draw=figcyan}}
+    \addlegendentry{Dual-GEMM}
+    \addlegendimage{only marks, mark=*, mark size=1.8pt, mark options={fill=figolive!45, draw=figolive}}
+    \addlegendentry{GEMM}
+    \addlegendimage{only marks, mark=triangle*, mark size=1.8pt, mark options={fill=figink!45, draw=figink}}
+    \addlegendentry{Attention}
+    \addlegendimage{area legend, fill=figgreen!35, draw=figgreen}
+    \addlegendentry{Pass}
+    \addlegendimage{area legend, fill=figred!35, draw=figred}
+    \addlegendentry{Build Error}
+    \addlegendimage{area legend, fill=figbrown!35, draw=figbrown}
+    \addlegendentry{Layout Error}
+    \addlegendimage{area legend, fill=figpurple!35, draw=figpurple}
+    \addlegendentry{Hang}
+    \addlegendimage{area legend, fill=figpink!35, draw=figpink}
+    \addlegendentry{Wrong Output}
+    \addlegendimage{area legend, fill=figgray!35, draw=figgray}
+    \addlegendentry{Other}
+  \end{axis}
+  \begin{axis}[figaxis, width=4.95cm, height=3.4cm, xmin=-0.75, xmax=7.625, xtick={0,1.25,2.5,4.375,5.625,6.875}, xticklabels={{No\\Help},{Manuals},{Alloy},{No\\Help},{Manuals},{Alloy}}, x tick label style={align=center}, xtick style={draw=none}, name=speed, at={(pass.east)}, anchor=west, xshift=1.35cm, ymode=log, ymin=4.676e-05, ymax=2.029,
+      ytick={0.0001,0.001,0.01,0.1,1}, yticklabels={0.0001,0.001,0.01,0.1,1}, minor ytick={5e-05,0.0002,0.0005,0.002,0.005,0.02,0.05,0.2,0.5,2},
+      title={(b) Passing Speedups}, title style={at={(0,1)}, anchor=south west},
+      ylabel={Speed vs. Expert ($\times$, $\uparrow$)}]
+    \addplot[figmuted, dashed, line width=0.5pt, forget plot] coordinates {(-0.75,1) (7.625,1)};
+    \addplot[figorange, dashed, line width=0.4pt, forget plot] coordinates {(-0.75,0.8) (7.625,0.8)};
+    \addplot[figcyan, dotted, line width=0.7pt, forget plot] coordinates {(-0.75,0.002253) (7.625,0.002253)};
+    \addplot[figolive, dotted, line width=0.7pt, forget plot] coordinates {(-0.75,0.002253) (7.625,0.002253)};
+    \addplot[figolive, dotted, line width=0.7pt, forget plot] coordinates {(-0.75,0.002672) (7.625,0.002672)};
+    \addplot[figink, dotted, line width=0.7pt, forget plot] coordinates {(-0.75,0.003545) (7.625,0.003545)};
+    \node[font=\sffamily\fontsize{6.5}{7}\selectfont, text=figmuted] at (axis cs:0,0.0001169) {0};
+    \draw[figgray, fill=figgray!25, line width=0.5pt] (axis cs:1,0.0003207) rectangle (axis cs:1.5,0.001766);
+    \draw[figink, line width=0.5pt] (axis cs:1.25,9.352e-05) -- (axis cs:1.25,0.0003207) (axis cs:1.25,0.001766) -- (axis cs:1.25,0.001971);
+    \draw[figgray, fill=figgray!25, line width=0.5pt] (axis cs:2.25,0.000481) rectangle (axis cs:2.75,0.02013);
+    \draw[figink, line width=0.5pt] (axis cs:2.5,0.0004557) -- (axis cs:2.5,0.000481) (axis cs:2.5,0.02013) -- (axis cs:2.5,0.03615);
+    \draw[figgray, fill=figgray!25, line width=0.5pt] (axis cs:4.125,0.105) rectangle (axis cs:4.625,0.1198);
+    \draw[figink, line width=0.5pt] (axis cs:4.375,0.1021) -- (axis cs:4.375,0.105) (axis cs:4.375,0.1198) -- (axis cs:4.375,0.1308);
+    \draw[figgray, fill=figgray!25, line width=0.5pt] (axis cs:6.625,0.9573) rectangle (axis cs:7.125,1.007);
+    \draw[figink, line width=0.5pt] (axis cs:6.875,0.9565) -- (axis cs:6.875,0.9573) (axis cs:6.875,1.007) -- (axis cs:6.875,1.015);
+    \addplot[only marks, mark=square*, mark size=1.8pt, mark options={fill=figcyan!45, draw=figcyan}, forget plot] coordinates {(1.075,9.352e-05) (1.25,0.0003206) (1.337,0.0003212) (1.163,0.001604) (1.25,0.00182) (2.325,0.0004557) (2.413,0.0004557) (4.2,0.1021) (4.287,0.105) (4.375,0.105) (4.463,0.1196) (4.55,0.1199) (4.2,0.1308) (5.45,0.9945) (6.7,0.5012) (6.875,0.8496) (6.875,0.9726) (7.05,1.003) (6.7,1.003) (6.787,1.004) (6.875,1.004) (6.963,1.005) (7.05,1.006) (6.7,1.007) (6.787,1.008) (6.875,1.008) (6.963,1.008) (7.05,1.011) (6.7,1.012) (6.787,1.015)};
+    \addplot[only marks, mark=*, mark size=1.8pt, mark options={fill=figolive!45, draw=figolive}, forget plot] coordinates {(1.163,0.000161) (1.425,0.0004879) (1.075,0.0005449) (1.337,0.001968) (1.425,0.001971) (2.5,0.0004894) (2.675,0.000681) (2.325,0.01943) (2.413,0.02221) (2.5,0.03615) (6.787,0.7721) (6.963,0.8531) (7.05,0.8665) (6.7,0.9565) (6.787,0.9599) (6.963,0.9985)};
+    \addplot[only marks, mark=triangle*, mark size=1.8pt, mark options={fill=figink!45, draw=figink}, forget plot] coordinates {(2.587,0.0005987)};
+    \addplot[only marks, mark=diamond*, mark size=2.2pt, mark options={fill=white, draw=figink, line width=0.5pt}, forget plot] coordinates {(1.25,0.0005164) (2.5,0.0006399) (4.375,0.1123) (5.625,0.9945) (6.875,1.004)};
+    \node[anchor=south west, font=\sffamily\fontsize{6.5}{7}\selectfont, text=figmuted] at (rel axis cs:0.01,0.9337) {1.0$\times$ Expert};
+    \node[anchor=north east, font=\sffamily\fontsize{6.5}{7}\selectfont, text=figmuted] at (rel axis cs:0.995,0.3629) {8-Core Scalar C};
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.2388,0) {GPT-OSS 120b};
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.7612,0) {Kimi K3.1};
+    \draw[figgray, dashed, line width=0.4pt] (rel axis cs:0.5000,0) -- (rel axis cs:0.5000,1);
+  \end{axis}
+  \begin{axis}[figaxis, width=4.95cm, height=3.4cm, xmin=-0.75, xmax=7.625, xtick={0,1.25,2.5,4.375,5.625,6.875}, xticklabels={{No\\Help},{Manuals},{Alloy},{No\\Help},{Manuals},{Alloy}}, x tick label style={align=center}, xtick style={draw=none}, name=outcome, at={(speed.east)}, anchor=west, xshift=1.35cm, ymin=0, ymax=100,
+      title={(c) Failure Classes}, title style={at={(0,1)}, anchor=south west},
+      ylabel={Graded Episodes (\%)}]
+    \addplot[ybar stacked, bar width=0.5cm, fill=figgreen!35, draw=figgreen, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,16.67) (2.5,13.33) (4.375,10) (5.625,1.961) (6.875,36.67)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figred!35, draw=figred, line width=0.6pt, forget plot] coordinates {(0,86.67) (1.25,6.667) (2.5,21.67) (4.375,68.33) (5.625,15.69) (6.875,31.67)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figbrown!35, draw=figbrown, line width=0.6pt, forget plot] coordinates {(0,11.67) (1.25,61.67) (2.5,40) (4.375,0) (5.625,1.961) (6.875,0)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figpurple!35, draw=figpurple, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,3.333) (2.5,3.333) (4.375,18.33) (5.625,70.59) (6.875,8.333)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figpink!35, draw=figpink, line width=0.6pt, forget plot] coordinates {(0,1.667) (1.25,10) (2.5,20) (4.375,0) (5.625,7.843) (6.875,23.33)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figgray!35, draw=figgray, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,1.667) (2.5,1.667) (4.375,3.333) (5.625,1.961) (6.875,0)};
+    \node[font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, text=figpurple!50!black, inner sep=0pt] at (axis cs:5.625,54.9) {71\%};
+    \node[font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, text=figpurple!50!black, inner sep=0pt] at (axis cs:6.875,72.5) {8\%};
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.2388,0) {GPT-OSS 120b};
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.7612,0) {Kimi K3.1};
+    \draw[figgray, dashed, line width=0.4pt] (rel axis cs:0.5000,0) -- (rel axis cs:0.5000,1);
+  \end{axis}
+\end{tikzpicture}\\[2pt]
+\pgfplotslegendfromname{corelegend}

@@ -1,0 +1,36 @@
+% Copyright 2026 ETH Zurich and the Alloy authors.
+% Pass@1 on SoftHier GEMM per model, vendor manuals (docs-md) against Alloy (tool) (fig:e3-models).
+% Written by alloy-artifacts/experiments/e3/tikz.py from episodes.csv and setups.csv of the GEMM-only cells.
+% Whiskers are 95% Wilson intervals of Pass@1 over the planned episodes; missing episodes count as failures.
+\begin{tikzpicture}
+  \begin{axis}[figaxis, width=6.6cm, height=3.2cm, ymin=0, ymax=65.9, xmin=-0.75, xmax=8.25, xtick={0,1.25,3.125,4.375,6.25,7.5}, xticklabels={{Manuals},{Alloy},{Manuals},{Alloy},{Manuals},{Alloy}}, x tick label style={align=center}, xtick style={draw=none},
+      ylabel={SoftHier GEMM Pass@1 (\%, $\uparrow$)}, legend to name=gainlegend, legend columns=3]
+    \addplot[ybar stacked, bar width=0.5cm, fill=figgray!35, draw=figgray, line width=0.6pt, forget plot] coordinates {(0,25) (1.25,25) (3.125,5) (4.375,10) (6.25,0) (7.5,5)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figorange!35, draw=figorange, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,0) (3.125,0) (4.375,0) (6.25,0) (7.5,25)};
+    \addplot[ybar stacked, bar width=0.5cm, fill=figblue!35, draw=figblue, line width=0.6pt, forget plot] coordinates {(0,0) (1.25,0) (3.125,0) (4.375,0) (6.25,0) (7.5,0)};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(0,25) += (0,21.87) -= (0,13.81)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:0,46.87) {25\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(1.25,25) += (0,21.87) -= (0,13.81)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:1.25,46.87) {25\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(3.125,5) += (0,18.61) -= (0,4.112)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:3.125,23.61) {5\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(4.375,10) += (0,20.1) -= (0,7.213)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:4.375,30.1) {10\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(6.25,0) += (0,16.11) -= (0,0)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:6.25,16.11) {0\%};
+    \addplot[no markers, forget plot, error bars/.cd, y dir=both, y explicit, error bar style={figink, line width=0.5pt}] coordinates {(7.5,30) += (0,21.9) -= (0,15.45)};
+    \node[anchor=south, inner sep=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries] at (axis cs:7.5,51.9) {30\%};
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.1528,0) {GPT-OSS 120b};
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.5000,0) {GLM-5.3};
+    \draw[figgray, dashed, line width=0.4pt] (rel axis cs:0.3264,0) -- (rel axis cs:0.3264,1);
+    \node[anchor=north, font=\sffamily\fontsize{6.5}{7}\selectfont\bfseries, yshift=-18pt] at (rel axis cs:0.8472,0) {Kimi K3.1};
+    \draw[figgray, dashed, line width=0.4pt] (rel axis cs:0.6736,0) -- (rel axis cs:0.6736,1);
+    \addlegendimage{area legend, fill=figgray!35, draw=figgray}
+    \addlegendentry{Pass $<$0.8$\times$}
+    \addlegendimage{area legend, fill=figorange!35, draw=figorange}
+    \addlegendentry{Pass 0.8--1$\times$}
+    \addlegendimage{area legend, fill=figblue!35, draw=figblue}
+    \addlegendentry{Pass $\geq$1$\times$}
+  \end{axis}
+\end{tikzpicture}\\[2pt]
+\pgfplotslegendfromname{gainlegend}

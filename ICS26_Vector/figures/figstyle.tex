@@ -1,0 +1,45 @@
+% Copyright 2026 ETH Zurich and the Alloy authors.
+% Colors and TikZ styles of the paper's diagrams (figures/*.tex), the palette of paper-tools/figures/make_alloy_overview.py.
+% Text in diagrams is Title Case; code (instructions, calls, CLI operations, operand spaces) uses \figcode.
+\definecolor{figblue}{HTML}{1F77B4}
+\definecolor{figbluebg}{HTML}{EDF4FA}
+\definecolor{figorange}{HTML}{FF7F0E}
+\definecolor{figorangedark}{HTML}{B85600}
+\definecolor{figorangebg}{HTML}{FFF4E8}
+\definecolor{figgreen}{HTML}{2CA02C}
+\definecolor{figgreendark}{HTML}{1E701E}
+\definecolor{figgreenbg}{HTML}{ECF7EC}
+\definecolor{figred}{HTML}{D62728}
+\definecolor{figreddark}{HTML}{9E1B1C}
+\definecolor{figredbg}{HTML}{FDECEC}
+\definecolor{figpurple}{HTML}{9467BD}
+\definecolor{figpurpledark}{HTML}{663D8F}
+\definecolor{figpurplebg}{HTML}{F4EFF8}
+\definecolor{figink}{HTML}{1C1C1E}
+\definecolor{figmuted}{HTML}{55555B}
+\definecolor{figsurface}{HTML}{F6F6F8}
+\definecolor{figgray}{HTML}{9AA4B2}
+\definecolor{figbrown}{HTML}{8C564B}
+\definecolor{figpink}{HTML}{E377C2}
+\definecolor{figcyan}{HTML}{17BECF}
+\definecolor{figolive}{HTML}{BCBD22}
+\providecommand{\figcode}[1]{\texttt{#1}}
+\tikzset{
+  figbox/.style={draw, line width=0.9pt, rectangle, inner sep=0pt},
+  figarrow/.style={-{Stealth[length=5pt]}, line width=1.1pt},
+}
+% Data plots (figures/public_code.tex, e4_ladder.tex, e3_core.tex, e3_model_gain.tex, written by alloy-artifacts/experiments).
+% Text 7 pt, ticks and legends 6.5 pt, light grids behind the data, left and bottom axis lines only.
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\pgfplotsset{
+  figaxis/.style={
+    font=\sffamily\fontsize{7}{8}\selectfont, text=figink,
+    tick label style={font=\sffamily\fontsize{6.5}{7}\selectfont},
+    axis line style={figmuted, line width=0.5pt}, tick style={figmuted, line width=0.5pt}, major tick length=2pt,
+    scale only axis, axis lines*=left, ymajorgrids, yminorgrids, clip mode=individual,
+    major grid style={figgray!45, line width=0.4pt}, minor grid style={figgray!25, line width=0.3pt},
+    legend style={font=\sffamily\fontsize{6.5}{7}\selectfont, draw=figgray, fill=white, inner sep=2pt,
+      legend cell align=left, /tikz/every even column/.append style={column sep=3pt}},
+  },
+}
