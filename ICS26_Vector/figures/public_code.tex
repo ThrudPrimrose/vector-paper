@@ -2,11 +2,12 @@
 % Public code per target (fig:public-code): files and projects of one anchor term, copies and forks counted once.
 % Written by alloy-artifacts/experiments/paper_figures.py from anchor/public_code.csv, a census of crawl counts.
 \begin{tikzpicture}
-  \begin{axis}[figaxis, width=0.93\columnwidth, height=5.6cm, ymode=log, ymin=0.5, ymax=2e5, xmin=-0.6, xmax=10.6,
+  \begin{axis}[figaxis, width=0.9\columnwidth, height=4.2cm, ymode=log, ymin=0.5, ymax=2e5, xmin=-0.6, xmax=10.6,
       ytick={1,10,100,1000,10000,100000}, minor ytick={0.5,2,5,20,50,200,500,2000,5000,2e+04,5e+04,2e+05},
       xtick={0,1,2,3,4,5,6,7,8,9,10}, xticklabels={Neon,AVX2,AVX-512,Blackwell,Hopper,CDNA,RVV,SVE,Tensix,SME,SoftHier}, x tick label style={rotate=90, anchor=east},
+      tick label style={font=\sffamily\fontsize{7.5}{8}\selectfont}, label style={font=\sffamily\fontsize{8}{9}\selectfont},
       ylabel={Count on GitHub}, legend cell align=left,
-      legend style={at={(0.02,0.03)}, anchor=south west, draw=black!25, rounded corners=1pt, font=\sffamily\fontsize{6.5}{7}\selectfont}]
+      legend style={at={(0.02,0.03)}, anchor=south west, draw=black!25, rounded corners=1pt, font=\sffamily\fontsize{7.5}{8}\selectfont}]
     \addplot[only marks, mark=*, mark size=2pt, color={rgb,255:red,197;green,176;blue,213}, forget plot] coordinates {(0,52494)};
     \addplot[only marks, mark=*, mark size=2pt, color={rgb,255:red,174;green,199;blue,232}, forget plot] coordinates {(1,47298)};
     \addplot[only marks, mark=*, mark size=2pt, color={rgb,255:red,31;green,119;blue,180}, forget plot] coordinates {(2,29616)};
@@ -18,17 +19,17 @@
     \addplot[only marks, mark=diamond*, mark size=2.6pt, color={rgb,255:red,214;green,39;blue,40}, forget plot] coordinates {(8,1321)};
     \addplot[only marks, mark=diamond*, mark size=2.6pt, color={rgb,255:red,91;green,58;blue,140}, forget plot] coordinates {(9,728)};
     \addplot[only marks, mark=diamond*, mark size=2.6pt, color={rgb,255:red,227;green,119;blue,194}, forget plot] coordinates {(10,23)};
-    \node[anchor=south, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:0,52494) {52.5k};
-    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:1,47298) {47.3k};
-    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:2,29616) {29.6k};
-    \node[anchor=south, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:3,16002) {16.0k};
-    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:4,6921) {6.9k};
-    \node[anchor=south, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:5,3314) {3.3k};
-    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:6,2501) {2.5k};
-    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:7,2282) {2.3k};
-    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:8,1321) {1.3k};
-    \node[anchor=south, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:9,728) {728};
-    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:10,23) {23};
+    \node[anchor=south, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:0,52494) {52.5k};
+    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:1,47298) {47.3k};
+    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:2,29616) {29.6k};
+    \node[anchor=south, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:3,16002) {16.0k};
+    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:4,6921) {6.9k};
+    \node[anchor=south, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:5,3314) {3.3k};
+    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:6,2501) {2.5k};
+    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:7,2282) {2.3k};
+    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:8,1321) {1.3k};
+    \node[anchor=south, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:9,728) {728};
+    \node[anchor=south, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:10,23) {23};
     \addplot[only marks, mark=square*, mark size=1.8pt, color={rgb,255:red,197;green,176;blue,213}, forget plot] coordinates {(0,20129)};
     \addplot[only marks, mark=square*, mark size=1.8pt, color={rgb,255:red,174;green,199;blue,232}, forget plot] coordinates {(1,21869)};
     \addplot[only marks, mark=square*, mark size=1.8pt, color={rgb,255:red,31;green,119;blue,180}, forget plot] coordinates {(2,10727)};
@@ -40,17 +41,17 @@
     \addplot[only marks, mark=square*, mark size=1.8pt, color={rgb,255:red,214;green,39;blue,40}, forget plot] coordinates {(8,165)};
     \addplot[only marks, mark=square*, mark size=1.8pt, color={rgb,255:red,91;green,58;blue,140}, forget plot] coordinates {(9,248)};
     \addplot[only marks, mark=square*, mark size=1.8pt, color={rgb,255:red,227;green,119;blue,194}, forget plot] coordinates {(10,3)};
-    \node[anchor=north, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:0,20129) {20.1k};
-    \node[anchor=north, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:1,21869) {21.9k};
-    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:2,10727) {10.7k};
-    \node[anchor=north, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:3,1430) {1.4k};
-    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:4,1139) {1.1k};
-    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:5,1405) {1.4k};
-    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:6,884) {884};
-    \node[anchor=north, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:7,1246) {1.2k};
-    \node[anchor=north, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:8,165) {165};
-    \node[anchor=north, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:9,248) {248};
-    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{6}{6}\selectfont, text=figink] at (axis cs:10,3) {3};
+    \node[anchor=north, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:0,20129) {20.1k};
+    \node[anchor=north, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:1,21869) {21.9k};
+    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:2,10727) {10.7k};
+    \node[anchor=north, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:3,1430) {1.4k};
+    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:4,1139) {1.1k};
+    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:5,1405) {1.4k};
+    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:6,884) {884};
+    \node[anchor=north, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:7,1246) {1.2k};
+    \node[anchor=north, inner sep=2.8pt, xshift=-3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:8,165) {165};
+    \node[anchor=north, inner sep=2.8pt, xshift=3pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:9,248) {248};
+    \node[anchor=north, inner sep=2.8pt, xshift=0pt, font=\sffamily\fontsize{7}{7}\selectfont, text=figink] at (axis cs:10,3) {3};
     \addlegendimage{only marks, mark=*, mark size=2pt, figink}
     \addlegendentry{Vector Unit Files}
     \addlegendimage{only marks, mark=diamond*, mark size=2.6pt, figink}
