@@ -16,8 +16,8 @@ Agents without help fail on targets that their training data barely covers. In S
 \begin{figure}[t!]
   \centering
   \input{figures/public_code}
-  \caption{Public code thins out from CPU vector units to matrix engines. GitHub files (filled) and projects (open) that call one matrix-tile operation per target, with circles for vector units and diamonds for matrix units, and copied and forked repositories counted once: of 201,594 files checked in 66,300 repositories (summed over targets), 162,500 files in 59,245 projects remain. All 11 targets share one log scale. SoftHier has 23 files, 2,282$\times$ fewer than Neon.}
-  \Description{One scatter plot shows file (filled) and project (open) counts, one color per target, for the 11 targets ordered by file count (copies counted once) on one logarithmic y axis, with circles for vector units and diamonds for matrix units. File and project counts: Neon 52,494 files in 20,129 projects, AVX2 47,298 files in 21,869 projects, AVX-512 29,616 files in 10,727 projects, Blackwell 16,002 files in 1,430 projects, Hopper 6,921 files in 1,139 projects, CDNA 3,314 files in 1,405 projects, RVV 2,501 files in 884 projects, SVE 2,282 files in 1,246 projects, Tensix 1,321 files in 165 projects, SME 728 files in 248 projects, and SoftHier 23 files in 3 projects.}
+  \caption{Public code thins out from CPU vector units to matrix engines. GitHub files (circles for vector units, diamonds for matrix units) and projects (squares) that call one matrix-tile operation per target, with forks and copies counted once. SoftHier has 23 files, 2,282$\times$ fewer than Neon.}
+  \Description{One scatter plot shows file and project counts, one color per target, for the 11 targets ordered by file count (copies counted once) on one logarithmic y axis. File counts are circles for vector units and diamonds for matrix units, and project counts are squares. File and project counts: Neon 52,494 files in 20,129 projects, AVX2 47,298 files in 21,869 projects, AVX-512 29,616 files in 10,727 projects, Blackwell 16,002 files in 1,430 projects, Hopper 6,921 files in 1,139 projects, CDNA 3,314 files in 1,405 projects, RVV 2,501 files in 884 projects, SVE 2,282 files in 1,246 projects, Tensix 1,321 files in 165 projects, SME 728 files in 248 projects, and SoftHier 23 files in 3 projects.}
   \label{fig:public-code}
 \end{figure}
 
@@ -130,12 +130,20 @@ Alloy occupies a specific point in the design space defined by two orthogonal ch
 \subsection{One Semantic Interface Across Six Hardware Families}
 \label{sec:lookup-interface}
 
-One query syntax serves every target and keeps each target's constraints. Figure~\ref{fig:gemm64-teaser} shows how the \texttt{copy} and \texttt{mma} primitives of one tile differ across targets. Listing~\ref{lst:ask-example} gives the complete Hopper call. Every query takes the form
+One query syntax serves every target and keeps each target's constraints. Figure~\ref{fig:gemm64-teaser} shows how the \texttt{copy} and \texttt{mma} primitives of one tile differ across targets. Figure~\ref{fig:ask-mapping} follows one Hopper copy from the query to the returned PTX. Every query takes the form
 \begin{equation}
   \texttt{ask}\;\langle\text{target}\rangle\;\langle\text{op}\rangle\;\langle\text{operands}\rangle,
   \label{eq:ask}
 \end{equation}
-where each operand is a flag (\texttt{{-}{-}a}, \texttt{{-}{-}b}, \texttt{{-}{-}c}, \texttt{{-}{-}src}, \texttt{{-}{-}dst}) with the value \texttt{space:dtype:shape[:layout[:swizzle]]}. The data types are \texttt{f64}, \texttt{f32}, \texttt{f16}, \texttt{bf16}, \texttt{i64}, \texttt{i32}, and \texttt{bytes} (for untyped 1D \texttt{iDMA} transfers). A sequence of requests uses \texttt{ask\_all}. Besides the verdict shown in Listing~\ref{lst:ask-example}, \texttt{alloy\_isa} returns complete parameterized C, CUDA, HIP, or TT-Metal source templates and helper headers. Table~\ref{tab:lookup-coverage} summarizes the tested catalog.
+where each operand is a flag (\texttt{{-}{-}a}, \texttt{{-}{-}b}, \texttt{{-}{-}c}, \texttt{{-}{-}src}, \texttt{{-}{-}dst}) with the value \texttt{space:dtype:shape[:layout[:swizzle]]}. The data types are \texttt{f64}, \texttt{f32}, \texttt{f16}, \texttt{bf16}, \texttt{i64}, \texttt{i32}, and \texttt{bytes} (for untyped 1D \texttt{iDMA} transfers). A sequence of requests uses \texttt{ask\_all}. Besides the instructions shown in Figure~\ref{fig:ask-mapping}, \texttt{alloy\_isa} returns complete parameterized C, CUDA, HIP, or TT-Metal source templates and helper headers. Table~\ref{tab:lookup-coverage} summarizes the tested catalog.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/ask_mapping}
+  \caption{One Hopper copy from query to PTX. \textbf{(a)}~The copy and wait requests. \textbf{(b)}~\texttt{copy} binds typed operands and returns a handle that \texttt{wait} consumes. \textbf{(c)}~The returned PTX (suffixes cut), whose barrier expects $64{\times}64{\times}2 = 8192$ bytes. Colors follow each operand field.}
+  \Description{Single-column figure with three stacked code panels joined by downward arrows. Panel (a), Ask Query, shows two requests: ask sm90 copy --src global:f16:64x64 --dst shared:f16:64x64:row_major:b128, and ask sm90 wait --on mbarrier. A key colors the memory space in the operand's role color (blue for the source, orange for the destination), the type f16 red, the shape 64x64 brown, and the layout row_major:b128 teal. An arrow labeled Alloy Binds the Operands leads to panel (b), Abstract Instruction: sync gets copy X, Y, with X a global f16 64 by 64 tile and Y a shared f16 64 by 64 tile in row_major b128 layout, followed by wait sync. An arrow labeled Alloy Returns the Tested Hopper Code leads to panel (c), NVIDIA Hopper PTX: mbarrier.arrive.expect_tx on the barrier with 8192 bytes (64 times 64 times 2), cp.async.bulk.tensor.2d from the tensor map of X at coordinates j, i into Y completing on the barrier, and a loop on mbarrier.try_wait.parity. Purple rows issue the copy and green rows wait on its handle.}
+  \label{fig:ask-mapping}
+\end{figure}
 
 \begin{figure}[t]
   \centering
@@ -156,23 +164,13 @@ Every answer of the lookup carries three properties: (i)~a test record tied to o
 Vendor documentation offers declarative descriptions, and code templates offer executable implementations; neither establishes that a sequence behaves as intended under a specific toolchain and execution environment. Alloy attaches an execution-checked test record to every answer, amortizing empirical validation across every workload that reuses that primitive. Every answer has a \emph{test record} that names its status, its platform, and its measured numerical error. The status is \texttt{run} (executed), \texttt{compiled} (compiled, not executed), or \texttt{unverified}, and it holds only for the tested operation, data type, input domain, and software stack. A \texttt{run} record also names its platform: native hardware, a simulator, or the Quick Emulator (QEMU). Each record is keyed by \texttt{(target, sdk\_version, compiler\_hash, platform)}, so a sandbox without the accelerator (such as Blackhole) serves records measured on the physical card, and an SDK or compiler upgrade invalidates the record until its tests run again.
 
 \paragraph{Lowerings and rejections.}
-Every query follows one order. Alloy first looks for a native entry that matches the target, type, memory space, layout, and shape. If none exists, it returns a tested software lowering: a predicated or scalar epilogue, $-\max(-x)$ for Tensix \texttt{reduce\_min} (tested on finite normal numbers, since Tensix flushes subnormals to zero), an SME transpose, SoftHier \texttt{iDMA} staging, or inlined minimax polynomials. Otherwise it returns an \texttt{Infeasible} rejection that names the violated constraint and the legal alternatives. For an illegal shape, the rejection separates the native instruction shape, memory alignment, and required tiling, and it suggests either smaller blocks with a predicated or scalar epilogue or larger blocks padded with the operation's identity element ($0$ for \texttt{mma} and \texttt{reduce\_sum}, $\pm\infty$ for minimum and maximum) through predicated loads or local staging, so no access goes out of bounds. Listing~\ref{lst:ask-example} shows the Hopper tile and a rejection at $K=100$: a row of $K$ FP16 values is 200~bytes, which violates TMA's 16-byte row-stride alignment and is no multiple of the 16-element \texttt{wgmma} step or the 64-element \texttt{b128} swizzle. The rejection suggests the legal \texttt{64x64x64} block.
+Every query follows one order. Alloy first looks for a native entry that matches the target, type, memory space, layout, and shape. If none exists, it returns a tested software lowering: a predicated or scalar epilogue, $-\max(-x)$ for Tensix \texttt{reduce\_min} (tested on finite normal numbers, since Tensix flushes subnormals to zero), an SME transpose, SoftHier \texttt{iDMA} staging, or inlined minimax polynomials. Otherwise it returns an \texttt{Infeasible} rejection that names the violated constraint and the legal alternatives. For an illegal shape, the rejection separates the native instruction shape, memory alignment, and required tiling, and it suggests either smaller blocks with a predicated or scalar epilogue or larger blocks padded with the operation's identity element ($0$ for \texttt{mma} and \texttt{reduce\_sum}, $\pm\infty$ for minimum and maximum) through predicated loads or local staging, so no access goes out of bounds. Listing~\ref{lst:ask-example} shows a rejection of the Hopper tile at $K=100$: a row of $K$ FP16 values is 200~bytes, which violates TMA's 16-byte row-stride alignment and is no multiple of the 16-element \texttt{wgmma} step or the 64-element \texttt{b128} swizzle. The rejection suggests the legal \texttt{64x64x64} block.
 
 % check: transcript
 \paragraph{Layout and wait checks in \textnormal{\texttt{ask\_all}}.}
 For a sequence of requests, such as global-to-shared copies that feed an \texttt{mma}, \texttt{ask\_all} checks two properties. First, a producer and its consumer must use the same layout, compared as a map from coordinates to offsets at every element. Hopper's \texttt{b128} and CDNA3's \texttt{xor:8} swizzles, for example, are the same map on 128-byte rows. Second, every asynchronous write must be ordered by its required fence and completed by a \texttt{wait} on its handle (such as \texttt{mbarrier}, \texttt{wgmma\_group}, \texttt{vmcnt}, \texttt{cb}, or \texttt{idma}) before a consumer reads it. A sequence that misses a \texttt{wait} or \texttt{fence} is rejected with the missing call and where to insert it. Checked two-stage copies map to double-buffered tile templates, and the judge tests deeper pipelines at run time (Section~\ref{sec:limitations}).
 
-\begin{lstlisting}[style=codeout,float=t,caption={Shortened \texttt{alloy\_isa} output (\texttt{...} marks cuts, and the code templates are omitted) for the Hopper $64^3$ tile, and a rejection at $K = 100$ that suggests multiples of the legal \texttt{64x64x64} block.},label={lst:ask-example}]
-# the 64x64x64 tile of Figure 1: feasible, with its instructions and wait
-$ python -m alloy.isa ask sm90 mma \
-    --a shared:f16:64x64:row_major:b128 \
-    --b shared:f16:64x64:col_major:b128 \
-    --c register:f32:64x64
-sm90 mma: feasible on warpgroup; ...
-  warpgroup: every thread: mbarrier.try_wait.parity ...
-  warpgroup: wgmma.fence; 4 x wgmma.mma_async.m64n64k16 ...
-  warpgroup: wgmma.commit_group; wgmma.wait_group 0; ...
-  async: completes on wgmma_group: ... fence kind=operand
+\begin{lstlisting}[style=codeout,float=t,caption={Shortened \texttt{alloy\_isa} rejection (\texttt{...} marks cuts) of the Hopper tile at $K = 100$, which suggests multiples of the legal \texttt{64x64x64} block.},label={lst:ask-example}]
 # K = 100: rejected, with the nearest legal shape
 $ python -m alloy.isa ask sm90 mma \
     --a shared:f16:64x100:row_major:b128 \

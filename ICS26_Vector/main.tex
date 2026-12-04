@@ -196,21 +196,21 @@ Coding agents learn kernel optimization from public corpora, so they underperfor
   % Panel (b): x86 AVX-512
   \cpanelhdr{(b) x86 AVX-512 (C Intrinsics)}{1$\times$16$\times$64 Slice (256/Tile)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \cplain{1}{\textbf{for} (int p = 0; p < 64; ++p) \{}
-    \crule{2}{hlone}{steponecol}{\ \ \_\_m512 va = \textbf{\_mm512\_set1\_ps}(a[i*K + p]);}
-    \crule{3}{hltwo}{steptwocol}{\ \ \_\_m512 vb = \textbf{\_mm512\_loadu\_ps}(\&b[p*N + j]);}
-    \crule{4}{hlthree}{stepthreecol}{\ \ acc = \textbf{\_mm512\_fmadd\_ps}(va, vb, acc); \}}
-    \crule{5}{hlfour}{stepfourcol}{\textbf{\_mm512\_storeu\_ps}(\&c[i*N + j], acc);}
+    \cplain{1}{\textcolor{codekw}{\textbf{for}} (int p = 0; p < 64; ++p) \{}
+    \crule{2}{hlone}{steponecol}{\ \ \_\_m512 va = \textcolor{codeann}{\textbf{\_mm512\_set1\_ps}}(a[i*K + p]);}
+    \crule{3}{hltwo}{steptwocol}{\ \ \_\_m512 vb = \textcolor{codeann}{\textbf{\_mm512\_loadu\_ps}}(\&b[p*N + j]);}
+    \crule{4}{hlthree}{stepthreecol}{\ \ acc = \textcolor{codeann}{\textbf{\_mm512\_fmadd\_ps}}(va, vb, acc); \}}
+    \crule{5}{hlfour}{stepfourcol}{\textcolor{codeann}{\textbf{\_mm512\_storeu\_ps}}(\&c[i*N + j], acc);}
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (c): NVIDIA Hopper (PTX)
   \cpanelhdr{(c) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}{1 of 4 $k{=}16$ Steps (TMA+WGMMA)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{steponecol}{mbarrier.arrive.expect\_tx; \textbf{cp.async.bulk.tensor.2d} [sA];}
-    \crule{2}{hltwo}{steptwocol}{\textbf{cp.async.bulk.tensor.2d} [sB], [tmB,\{k,n\}], [bar];}
+    \crule{1}{hlone}{steponecol}{mbarrier.arrive.expect\_tx; \textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA];}
+    \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
     \cplain{3}{L: mbarrier.try\_wait.parity p,[bar],ph; @!p bra L;}
-    \crule{4}{hlthree}{stepthreecol}{wgmma.fence; \textbf{wgmma.mma\_async.m64n64k16} d,da,db;}
-    \crule{5}{hlfour}{stepfourcol}{wgmma.commit\_group; \textbf{wgmma.wait\_group} 0; st.v2 [C],d;}
+    \crule{4}{hlthree}{stepthreecol}{wgmma.fence; \textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}} d,da,db;}
+    \crule{5}{hlfour}{stepfourcol}{wgmma.commit\_group; \textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.v2 [C],d;}
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (d): AMD CDNA3 (HIP)
@@ -219,17 +219,17 @@ Coding agents learn kernel optimization from public corpora, so they underperfor
     \crule{1}{hlone}{steponecol}{sA[r*8+(c\^{}(r\&7))] = *(long2*)(a + offA); // 16B load}
     \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\^{}(r\&7))] = *(long2*)(b + offB); // XOR LDS}
     \cplain{3}{\_\_syncthreads(); half4 ca=ld\_b64(sA,iA), cb=ld\_b64(sB,iB);}
-    \crule{4}{hlthree}{stepthreecol}{acc = \textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}(ca,cb,acc);}
+    \crule{4}{hlthree}{stepthreecol}{acc = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca,cb,acc);}
     \crule{5}{hlfour}{stepfourcol}{C[row*N + col] = acc[g];}
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (e): Tenstorrent Blackhole (Tensix)
   \cpanelhdr{(e) Tenstorrent Blackhole (Tensix)}{1 of 8 $32^3$ Tiles (L1 CB + DST)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{steponecol}{\textbf{cb\_wait\_front}(c0, 1);}
-    \crule{2}{hltwo}{steptwocol}{\textbf{cb\_wait\_front}(c1, 1);}
-    \crule{3}{hlthree}{stepthreecol}{tile\_regs\_acquire(); \textbf{matmul\_tiles}(c0,c1,0,0,0,false);}
-    \crule{4}{hlfour}{stepfourcol}{tile\_regs\_commit(); tile\_regs\_wait(); \textbf{pack\_tile}(0,c16);}
+    \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
+    \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}
+    \crule{3}{hlthree}{stepthreecol}{tile\_regs\_acquire(); \textcolor{codeann}{\textbf{matmul\_tiles}}(c0,c1,0,0,0,false);}
+    \crule{4}{hlfour}{stepfourcol}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0,c16);}
     \cplain{5}{tile\_regs\_release();}
   \end{minipage}}
 
