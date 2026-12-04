@@ -1,5 +1,5 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
-% Alloy overview: agent, kernel-primitive lookup, target realization, external judge (top to bottom).
+% Alloy overview: agent, kernel-primitive lookup, target implementation, external judge (top to bottom).
 % Sizes are in units u = column width / 600, offsets below an anchor are negative. Styles and colors: figstyle.tex.
 \begin{tikzpicture}
   \pgfmathsetlengthmacro{\u}{\columnwidth/600}
@@ -40,10 +40,10 @@
   % Realization band
   \node[figbox, draw=figgreen, fill=figsurface, minimum width=600*\u, minimum height=106*\u, anchor=north west] (out) at (0,-304*\u) {};
   \draw[arr, draw=figgreen] (lookup.south) -- (out.north);
-  \node[ttl, text=figgreendark] at ($(out.north)+(0,-5*\u)$) {\textbf{Target Realization}: Code, Layout, Waits, Verdict};
+  \node[ttl, text=figgreendark] at ($(out.north)+(0,-5*\u)$) {\textbf{Target Implementation}: Code, Layout, Waits, Record};
   \node[outcome, draw=figgreen, fill=figgreenbg, text=figgreendark, anchor=north west] (native) at ($(out.north west)+(14*\u,-44*\u)$) {$\checkmark$ Native Code + Waits};
   \node[outcome, draw=figorange, fill=figorangebg, text=figorangedark, right=12*\u of native] (lower) {$\circlearrowright$ Software Lowering};
-  \node[outcome, draw=figred, fill=figredbg, text=figreddark, right=12*\u of lower] (refuse) {$\times$ Refusal + Repair};
+  \node[outcome, draw=figred, fill=figredbg, text=figreddark, right=12*\u of lower] (refuse) {$\times$ Rejection + Alternative};
 
   % External judge
   \node[figbox, draw=figgray, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-454*\u) {};
