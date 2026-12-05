@@ -16,7 +16,8 @@ Agents without help fail on targets that their training data barely covers. In S
 \begin{figure}[t!]
   \centering
   \input{figures/public_code}
-  \caption{Public code thins out from CPU vector units to matrix engines. GitHub files (circles for vector units, diamonds for matrix units) and projects (squares) that call one matrix-tile operation per target, with forks and copies counted once. SoftHier has 23 files, 2,282$\times$ fewer than Neon.}
+  \vspace{-4.5ex}
+  \caption{Public code thins out from CPU vector units to matrix engines. GitHub files (circles for vector units, diamonds for matrix units) and projects (squares) that call each target's anchor, the one instruction or intrinsic that issues its matrix tile or vector fused multiply-add (\texttt{wgmma.mma\_async} on Hopper, \texttt{vfmaq\_f32} on Neon). Code that reaches the unit only through a library such as CUTLASS falls outside these counts, which are therefore lower bounds. GitHub code search returned 201,594 files in 66,300 repositories for the 11 anchors, and 162,500 files in 59,245 projects remain once forks and copies are counted once. SoftHier has 23 files, 2,282$\times$ fewer than Neon.}
   \Description{One scatter plot shows file and project counts, one color per target, for the 11 targets ordered by file count (copies counted once) on one logarithmic y axis. File counts are circles for vector units and diamonds for matrix units, and project counts are squares. File and project counts: Neon 52,494 files in 20,129 projects, AVX2 47,298 files in 21,869 projects, AVX-512 29,616 files in 10,727 projects, Blackwell 16,002 files in 1,430 projects, Hopper 6,921 files in 1,139 projects, CDNA 3,314 files in 1,405 projects, RVV 2,501 files in 884 projects, SVE 2,282 files in 1,246 projects, Tensix 1,321 files in 165 projects, SME 728 files in 248 projects, and SoftHier 23 files in 3 projects.}
   \label{fig:public-code}
 \end{figure}
