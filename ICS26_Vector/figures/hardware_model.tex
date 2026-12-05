@@ -1,14 +1,15 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
 % The abstract machine behind every query (fig:hardware-model), at column width. Levels top to bottom: global memory,
 % the on-chip scratchpad with the remote scratchpads beside it (dashed: reached over the NoC), and the compute units.
-% Colors: memory levels teal, load/store purple, synchronization green, limits orange, compute gray (as Fig. ask-mapping).
+% Colors: memory levels teal, load/store purple, synchronization green, limits orange, compute uncolored (as Fig. ask-mapping).
 % Target-neutral: Table tab:model-map maps each target onto these roles. Text is Title Case, code is \figcode. Colors and styles: figures/figstyle.tex.
 \begin{tikzpicture}[
     font=\sffamily\figtext, text=figink,
     title/.style={font=\sffamily\fighead\bfseries},
     sub/.style={font=\sffamily\fignote, text=figmuted},
     level/.style={figbox, minimum height=#1, anchor=north west},
-    unit/.style={figbox, draw=figmuted, fill=white, line width=0.6pt, minimum width=3.85cm, minimum height=1.7cm,
+    move/.style={-{Stealth[length=7pt, width=7pt]}, line width=1.5pt, figpurple},
+    unit/.style={figbox, draw=figink, fill=white, line width=0.6pt, minimum width=3.85cm, minimum height=1.7cm,
                  anchor=north west},
   ]
   \def\W{8.4}  % column width, cm
@@ -19,9 +20,10 @@
   \node[sub, above=0.08cm of global.south] {Off-Chip DRAM, Kernel Inputs and Outputs};
 
   % Global memory <-> scratchpad: load down, store up, the copy's spelling to the right
-  \draw[figarrow, figpurple] (0.75, -0.85) -- ++(0, -0.75) node[midway, left, sub] {Load};
-  \draw[figarrow, figpurple] (1.25, -1.6) -- ++(0, 0.75) node[midway, right, sub] {Store};
-  \node[anchor=west, text=figgreendark] at (2.2, -1.22) {Asynchronous \figcode{copy}, Then \figcode{wait} on a Token};
+  \draw[move] (0.75, -0.85) -- ++(0, -0.75) node[midway, left, text=figpurpledark] {Load};
+  \draw[move] (1.25, -1.6) -- ++(0, 0.75) node[midway, right, text=figpurpledark] {Store};
+  \node[anchor=west] at (2.2, -1.22)
+    {\textcolor{figpurpledark}{\figcode{copy}} $\cdot$ \textcolor{figgreendark}{\figcode{wait} on a Token if Async}};
 
   % On-chip scratchpad, its budget, and the remote scratchpads over the NoC
   \node[level=1.9cm, minimum width=4.7cm, draw=figteal, fill=figtealbg] (scratch) at (0, -1.6) {};
@@ -36,23 +38,23 @@
   \node[title, text=figteal, anchor=north] at ([yshift=-0.06cm]remote.north) {Remote \figcode{\mdseries remote}};
   \node[sub, anchor=north, align=center] at ([yshift=-0.46cm]remote.north) {Other PEs};
   \node[anchor=south, align=center] at ([yshift=0.1cm]remote.south) {Put $\cdot$ Get\\Collectives};
-  \draw[figteal, line width=1.1pt, {Stealth[length=5pt]}-{Stealth[length=5pt]}]
+  \draw[figteal, line width=1.5pt, {Stealth[length=7pt, width=7pt]}-{Stealth[length=7pt, width=7pt]}]
     ([yshift=-0.3cm]scratch.east) -- ([yshift=-0.3cm]remote.west) node[midway, above=1pt, text=figteal, font=\sffamily\figtext\bfseries] {NoC};
 
   % Scratchpad <-> registers
-  \draw[figarrow, figpurple] (0.75, -3.5) -- ++(0, -0.75) node[midway, left, sub] {Load};
-  \draw[figarrow, figpurple] (1.25, -4.25) -- ++(0, 0.75) node[midway, right, sub] {Store};
-  \node[anchor=west] at (2.2, -3.88) {\figcode{copy} to Registers $\cdot$ Tile Registers};
+  \draw[move] (0.75, -3.5) -- ++(0, -0.75) node[midway, left, text=figpurpledark] {Load};
+  \draw[move] (1.25, -4.25) -- ++(0, 0.75) node[midway, right, text=figpurpledark] {Store};
+  \node[anchor=west, text=figpurpledark] at (2.2, -3.88) {\figcode{copy} to Registers $\cdot$ Tile Registers};
 
-  % Compute units (gray): a vector unit and a matrix unit, both asynchronous on some targets (green, synchronization)
-  \node[level=2.4cm, minimum width=\W cm, draw=figmuted, fill=figsurface] (core) at (0, -4.25) {};
+  % Compute units (uncolored): a vector unit and a matrix unit, both asynchronous on some targets (green, synchronization)
+  \node[level=2.4cm, minimum width=\W cm, draw=figink, fill=white] (core) at (0, -4.25) {};
   \node[title, text=figink, below=0.06cm of core.north] {Compute Units};
   \node[unit] (vector) at (0.2, -4.75) {};
   \node[unit] (matrix) at (4.35, -4.75) {};
   \node[font=\sffamily\figtext\bfseries, below=0.05cm of vector.north] (vname) {Vector Unit};
   \node[sub, align=center, below=0.02cm of vname] {Element-Wise Operations\\and Math Functions};
-  \node[text=figgreendark, align=center, above=0.04cm of vector.south] {Asynchronous on Some Targets};
+  \node[text=figgreendark, align=center, above=0.04cm of vector.south] {\figcode{wait} on a Token if Async};
   \node[font=\sffamily\figtext\bfseries, below=0.05cm of matrix.north] (mname) {Matrix Unit};
   \node[sub, align=center, below=0.02cm of mname] {Tile\\Multiply-Accumulate};
-  \node[text=figgreendark, align=center, above=0.04cm of matrix.south] {Asynchronous on Some Targets};
+  \node[text=figgreendark, align=center, above=0.04cm of matrix.south] {\figcode{wait} on a Token if Async};
 \end{tikzpicture}
