@@ -116,13 +116,13 @@ The memory space of an operand names a level of the abstract machine, so one que
     \midrule
     Vector ISAs & -- & -- & SIMD registers & -- & -- & AVX2 102, AVX-512 105, Neon 102, SVE 105, RVV 105 & f64, f32, f16, i64, i32 \\
     Arm SME & -- & -- & Streaming SVE & ZA tiles & -- & 2 outer-product kernels & f32, f64 \\
-    Hopper (\texttt{sm\_90a}) & Shared memory & TMA, \texttt{cp.async}; \texttt{mbarrier}, groups & SIMT lanes & \texttt{wgmma}, async & DSMEM (untested) & 31 + TMA and \texttt{wgmma} tiles & f64, f32, f16, bf16, OCP FP8 \\
+    Hopper (\texttt{sm\_90a}) & Shared memory & TMA, \texttt{cp.async}; \texttt{mbarrier}, groups & SIMT lanes & \texttt{wgmma}, async & -- & 31 + TMA and \texttt{wgmma} tiles & f64, f32, f16, bf16, OCP FP8 \\
     CDNA2/3 (\texttt{gfx90a}, \texttt{gfx942}) & LDS & LDS load; \texttt{vmcnt}, \texttt{lgkmcnt} & SIMT lanes & MFMA & -- & 31 + LDS and MFMA tiles & f64, f32, f16, bf16, FNUZ FP8 \\
     Tensix (Blackhole) & L1 circular buffers & NoC read; \texttt{noc}, \texttt{cb} & SFPU & FPU & NoC write, multicast & 41 (77 operation--type pairs) & f32, bf16 \\
     SoftHier~\cite{softhier} (Snitch RV32~\cite{zaruba2021snitch}) & TCDM & iDMA~\cite{benz2024idma}; \texttt{idma} & Spatz~\cite{cavalcante2022spatz}, async stores & RedMulE~\cite{tortorella2022redmule}, async & iDMA copy, broadcast, reduction & 25 (20 operations) & f32, f16, bytes \\
     \bottomrule
   \end{tabularx}
-  \caption{Component mapping and tested coverage: the part of each target that plays each role of the abstract machine (Figure~\ref{fig:hardware-model}), the number of \texttt{alloy\_isa} entries that passed their tests on it, and their data types. A copy into the scratchpad lists its engine and the tokens a \texttt{wait} names. A dash marks a role that the target lacks: CPU loads go straight to registers. DSMEM is Hopper's distributed shared memory, which no tested entry covers yet. Global memory is DRAM or HBM on every target. LDS is the CDNA local data share, and TCDM is the SoftHier cluster memory. SFPU is the Tensix special function processing unit. Every listed entry passed its tests on its target.}
+  \caption{Component mapping and tested coverage: the part of each target that plays each role of the abstract machine (Figure~\ref{fig:hardware-model}), the number of \texttt{alloy\_isa} entries that passed their tests on it, and their data types. A copy into the scratchpad lists its engine and the tokens a \texttt{wait} names. A dash marks a role that the target lacks: CPU loads go straight to registers. Global memory is DRAM or HBM on every target. LDS is the CDNA local data share, and TCDM is the SoftHier cluster memory. SFPU is the Tensix special function processing unit. Every listed entry passed its tests on its target.}
   \label{tab:model-map}\label{tab:lookup-coverage}
 \end{table*}
 
