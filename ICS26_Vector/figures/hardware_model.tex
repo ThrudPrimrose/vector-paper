@@ -1,7 +1,7 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
 % The abstract machine behind every query (fig:hardware-model), at column width. Levels top to bottom: global memory,
 % the on-chip scratchpad with the remote scratchpads beside it (dashed: reached over the NoC), and the compute units.
-% Text is Title Case, code is \figcode. Colors and styles: figures/figstyle.tex.
+% Target-neutral: Table tab:model-map maps each target onto these roles. Text is Title Case, code is \figcode. Colors and styles: figures/figstyle.tex.
 \begin{tikzpicture}[
     font=\sffamily\figtext, text=figink,
     title/.style={font=\sffamily\fighead\bfseries},
@@ -15,20 +15,19 @@
   % Global memory
   \node[level=0.85cm, minimum width=\W cm, draw=figgray, fill=figsurface] (global) at (0, 0) {};
   \node[title, below=0.08cm of global.north] {Global Memory \figcode{\mdseries global}};
-  \node[sub, above=0.08cm of global.south] {HBM (GH200, MI300A, SoftHier) $\cdot$ GDDR6 (Tensix)};
+  \node[sub, above=0.08cm of global.south] {Off-Chip DRAM, Kernel Inputs and Outputs};
 
   % Global memory <-> scratchpad: load down, store up, the copy's spelling to the right
   \draw[figarrow, figblue] (0.75, -0.85) -- ++(0, -0.75) node[midway, left, sub] {Load};
   \draw[figarrow, figblue] (1.25, -1.6) -- ++(0, 0.75) node[midway, right, sub] {Store};
-  \node[anchor=west] at (2.2, -1.06) {Asynchronous \figcode{copy}, Then \figcode{wait} on a Token};
-  \node[anchor=west, sub] at (2.2, -1.40) {TMA $\cdot$ \figcode{cp.async} $\cdot$ LDS DMA $\cdot$ NoC $\cdot$ iDMA};
+  \node[anchor=west] at (2.2, -1.22) {Asynchronous \figcode{copy}, Then \figcode{wait} on a Token};
 
   % On-chip scratchpad, its budget, and the remote scratchpads over the NoC
   \node[level=1.9cm, minimum width=4.7cm, draw=figblue, fill=figbluebg] (scratch) at (0, -1.6) {};
   \node[title, text=figblue, anchor=north west] at ([shift={(0.12, -0.06)}]scratch.north west)
     {On-Chip Scratchpad \figcode{\mdseries shared}};
   \node[sub, anchor=north west, align=left] at ([shift={(0.12, -0.46)}]scratch.north west)
-    {Shared Memory $\cdot$ LDS $\cdot$\\L1 Circular Buffers $\cdot$ TCDM};
+    {Managed in Software,\\One per Core or Cluster};
   \node[figbox, draw=figorange, fill=figorangebg, line width=0.6pt, minimum width=4.46cm, minimum height=0.48cm,
         text=figorangedark, anchor=south] at ([yshift=0.12cm]scratch.south)
     {\figcode{\bfseries limits}: Byte Budget};
@@ -42,8 +41,7 @@
   % Scratchpad <-> registers
   \draw[figarrow, figgreen] (0.75, -3.5) -- ++(0, -0.75) node[midway, left, sub] {Load};
   \draw[figarrow, figgreen] (1.25, -4.25) -- ++(0, 0.75) node[midway, right, sub] {Store};
-  \node[anchor=west] at (2.2, -3.71) {\figcode{copy} to Registers $\cdot$ Tile Registers};
-  \node[anchor=west, sub] at (2.2, -4.05) {\figcode{ldmatrix} $\cdot$ \figcode{ds\_read} $\cdot$ \figcode{copy\_tile} $\cdot$ \figcode{vle}};
+  \node[anchor=west] at (2.2, -3.88) {\figcode{copy} to Registers $\cdot$ Tile Registers};
 
   % Compute units: a vector unit and a matrix unit, both asynchronous on some targets
   \node[level=2.9cm, minimum width=\W cm, draw=figmuted, fill=figsurface] (core) at (0, -4.25) {};
@@ -51,9 +49,9 @@
   \node[unit] (vector) at (0.2, -4.75) {};
   \node[unit] (matrix) at (4.35, -4.75) {};
   \node[font=\sffamily\figtext\bfseries, below=0.05cm of vector.north] {Vector Unit};
-  \node[sub, align=center] at ([yshift=-0.02cm]vector.center) {SIMT Lanes $\cdot$ SFPU\\Spatz $\cdot$ SIMD};
-  \node[text=figblue, align=center, above=0.04cm of vector.south] {Spatz Stores:\\Asynchronous, \figcode{barrier}};
+  \node[sub, align=center] at ([yshift=-0.02cm]vector.center) {Element-Wise Operations\\and Math Functions};
+  \node[text=figblue, align=center, above=0.04cm of vector.south] {Asynchronous Stores:\\\figcode{barrier}};
   \node[font=\sffamily\figtext\bfseries, below=0.05cm of matrix.north] {Matrix Unit};
-  \node[sub, align=center] at ([yshift=-0.02cm]matrix.center) {\figcode{wgmma} $\cdot$ MFMA\\Tensix FPU $\cdot$ RedMulE};
-  \node[text=figblue, align=center, above=0.04cm of matrix.south] {\figcode{wgmma}, RedMulE:\\Asynchronous, \figcode{wait}};
+  \node[sub, align=center] at ([yshift=-0.02cm]matrix.center) {Tile\\Multiply-Accumulate};
+  \node[text=figblue, align=center, above=0.04cm of matrix.south] {Asynchronous Tiles:\\\figcode{wait}};
 \end{tikzpicture}

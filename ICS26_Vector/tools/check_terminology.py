@@ -123,10 +123,9 @@ DEFINED_AT_FIRST_USE = [
      '"token cost" is a weighted metric; define the weights at first use'),
 ]
 
-# The abstract must be self-contained: expand any acronym it uses.
+# The abstract must be self-contained: expand any acronym it uses. GEMM, LLM, and SDK are known to every
+# undergraduate reader and stay unexpanded (owner ruling 2026-12-05).
 ABSTRACT_ACRONYMS = [
-    ("GEMM", "general matrix multiplication"),
-    ("SDK", "software development kit"),
     ("ISAs", "instruction set architectures"),
 ]
 
@@ -139,7 +138,6 @@ ACRONYM_EXPANSIONS = [
     ("RVV", "RISC-V Vector"),
     ("FMA", "fused multiply-add"),
     ("MFMA", "matrix fused multiply-add"),
-    ("GEMM", "general matrix multiplication"),
     ("HBM", "high-bandwidth memory"),
     ("LDS", "local data share"),
     ("FP8", "8-bit floating point"),
