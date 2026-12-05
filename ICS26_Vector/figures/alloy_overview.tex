@@ -1,31 +1,32 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
 % Alloy overview: agent, kernel-primitive lookup, target implementation, external judge (top to bottom).
+% Uncolored except the two outcomes (green tested code, red rejection): colors here carry no role.
 % Sizes are in units u = column width / 600, offsets below an anchor are negative. Styles and colors: figstyle.tex.
 \begin{tikzpicture}
   \pgfmathsetlengthmacro{\u}{\columnwidth/600}
   \tikzset{
     ttl/.style={font=\fighead\sffamily, anchor=north},
     sub/.style={font=\fignote\sffamily, text=figmuted, anchor=north},
-    chip/.style={figbox, draw=figblue, fill=white, line width=0.6pt, minimum width=112*\u, minimum height=51*\u,
+    chip/.style={figbox, draw=figmuted, fill=white, line width=0.6pt, minimum width=112*\u, minimum height=51*\u,
       font=\figtext\sffamily\bfseries, text=figink, align=center},
     outcome/.style={figbox, minimum width=280*\u, minimum height=48*\u, font=\fignote\sffamily\bfseries, align=center},
     lbl/.style={font=\fignote\sffamily, text=figmuted, anchor=west},
     arr/.style={figarrow, line width=1pt}}
 
   % Agent band
-  \node[figbox, draw=figpurple, fill=figpurplebg, minimum width=600*\u, minimum height=58*\u, anchor=north west] (agent) at (0,-0*\u) {};
-  \node[ttl, text=figpurpledark] at ($(agent.north)+(0,-4*\u)$) {\textbf{Agent}: Computation and Schedule};
+  \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=58*\u, anchor=north west] (agent) at (0,-0*\u) {};
+  \node[ttl, text=figink] at ($(agent.north)+(0,-4*\u)$) {\textbf{Agent}: Computation and Schedule};
   \node[sub] at ($(agent.north)+(0,-30*\u)$) {Tile $\cdot$ Fuse $\cdot$ Pipeline: Whole-Program Decisions};
 
   % Alloy lookup band
-  \node[figbox, draw=figblue, fill=figbluebg, minimum width=600*\u, minimum height=170*\u, anchor=north west] (lookup) at (0,-96*\u) {};
-  \node[ttl, text=figblue] at ($(lookup.north)+(0,-5*\u)$) {\textbf{Alloy}: Kernel-Primitive Lookup};
+  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=170*\u, anchor=north west] (lookup) at (0,-96*\u) {};
+  \node[ttl, text=figink] at ($(lookup.north)+(0,-5*\u)$) {\textbf{Alloy}: Kernel-Primitive Lookup};
 
   % Query arrow
-  \draw[arr, draw=figpurple] (agent.south) -- node[lbl, pos=0.5, xshift=12*\u] {Target, Operation, Operands} (lookup.north);
+  \draw[arr, draw=figink] (agent.south) -- node[lbl, pos=0.5, xshift=12*\u] {Target, Operation, Operands} (lookup.north);
 
   % Catalog card
-  \node[figbox, draw=figblue, fill=white, line width=0.6pt, minimum width=190*\u, minimum height=114*\u, anchor=north west] (catalog) at ($(lookup.north west)+(14*\u,-42*\u)$) {};
+  \node[figbox, draw=figmuted, fill=white, line width=0.6pt, minimum width=190*\u, minimum height=114*\u, anchor=north west] (catalog) at ($(lookup.north west)+(14*\u,-42*\u)$) {};
   \node[font=\figtext\sffamily, text=figink, anchor=north] at ($(catalog.north)+(0,-8*\u)$) {\textbf{Primitive Catalog}};
   \node[font=\fignote\sffamily, text=figmuted, anchor=north, align=center] at ($(catalog.north)+(0,-36*\u)$) {Copy $\cdot$ Reduce\\Matrix Multiply\\Scan $\cdot$ Math};
 
@@ -38,15 +39,15 @@
   \node[chip, right=12*\u of t4] (t5) {SoftHier};
 
   % Realization band
-  \node[figbox, draw=figgreen, fill=figsurface, minimum width=600*\u, minimum height=106*\u, anchor=north west] (out) at (0,-304*\u) {};
-  \draw[arr, draw=figgreen] (lookup.south) -- (out.north);
-  \node[ttl, text=figgreendark!70!black] at ($(out.north)+(0,-5*\u)$) {\textbf{Target Implementation}: Code, Layout, Waits, Record};
+  \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=106*\u, anchor=north west] (out) at (0,-304*\u) {};
+  \draw[arr, draw=figink] (lookup.south) -- (out.north);
+  \node[ttl, text=figink] at ($(out.north)+(0,-5*\u)$) {\textbf{Target Implementation}: Code, Layout, Waits, Record};
   \node[outcome, draw=figgreen, fill=figgreenbg, text=figgreendark!70!black, anchor=north west] (native) at ($(out.north west)+(14*\u,-44*\u)$) {$\checkmark$ Tested Code + Waits\\(Native or Software Lowering)};
   \node[outcome, draw=figred, fill=figredbg, text=figreddark, right=12*\u of native] (refuse) {$\times$ Rejection\\+ Legal Alternative};
 
   % External judge
-  \node[figbox, draw=figgray, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-454*\u) {};
-  \draw[arr, draw=figgray] (out.south) -- node[lbl, pos=0.5, xshift=12*\u] {The Agent's Full Kernel} (judge.north);
+  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-454*\u) {};
+  \draw[arr, draw=figink] (out.south) -- node[lbl, pos=0.5, xshift=12*\u] {The Agent's Full Kernel} (judge.north);
   \node[ttl, text=figink] at ($(judge.north)+(0,-5*\u)$) {\textbf{External Judge}: Full Kernel};
   \node[sub] at ($(judge.north)+(0,-30*\u)$) {Hidden-Input Correctness and Performance};
 \end{tikzpicture}

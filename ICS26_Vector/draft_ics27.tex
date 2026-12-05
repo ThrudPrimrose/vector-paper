@@ -91,7 +91,7 @@ Kernels on every target move tiles between memory levels and compute on them. Th
 \begin{figure}[t]
   \centering
   \input{figures/hardware_model}
-  \caption{The abstract machine behind every query. Data moves from global memory through a software-managed scratchpad into the registers of the compute units, a vector unit and a matrix unit. Copies into the scratchpad complete through a \texttt{wait}, and \texttt{limits} gives each scratchpad's byte budget. The network on chip (NoC) connects a scratchpad to those of other PEs (\texttt{remote}, dashed). Colors mark memory levels (teal), data movement (purple), synchronization (green), and the byte budget (orange), and the figures that follow keep them. Table~\ref{tab:model-map} maps each target onto these roles.}
+  \caption{The abstract machine behind every query. Data moves from global memory through a software-managed scratchpad into the registers of the compute units, a vector unit and a matrix unit. Copies into the scratchpad complete through a \texttt{wait}, and \texttt{limits} gives each scratchpad's byte budget. The network on chip (NoC) connects a scratchpad to those of other PEs (\texttt{remote}, dashed). Colors mark memory levels (teal), data movement (blue), synchronization (green), and the byte budget (orange), and the figures and listings that follow keep them. Compute stays uncolored. Table~\ref{tab:model-map} maps each target onto these roles.}
   \Description{Single-column diagram, top to bottom, with three levels. Global memory, off-chip DRAM holding the kernel's inputs and outputs, connects through load and store arrows to the on-chip scratchpad. The copy between them is asynchronous and ends with a wait on a token. The scratchpad box says it is managed in software, one per processing element (PE), and an inner box names the limits query for its byte budget. A two-headed NoC arrow joins the scratchpad to a dashed box, Remote, for other PEs' scratchpads, which lists put, get, and collectives. Load and store arrows, labeled copy to registers and tile registers, connect the scratchpad to the compute units: a vector unit for element-wise operations and math functions and a matrix unit for tile multiply-accumulate. Both run asynchronously on some targets.}
   \label{fig:hardware-model}
 \end{figure}
@@ -103,26 +103,26 @@ The memory space of an operand names a level of the abstract machine, so one que
   \renewcommand{\arraystretch}{1.15}
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabularx}{\textwidth}{@{}%
-    >{\raggedright\arraybackslash}p{0.11\textwidth}%
-    >{\raggedright\arraybackslash}p{0.075\textwidth}%
-    >{\raggedright\arraybackslash}p{0.13\textwidth}%
+    >{\raggedright\arraybackslash}p{0.12\textwidth}%
     >{\raggedright\arraybackslash}p{0.09\textwidth}%
-    >{\raggedright\arraybackslash}p{0.08\textwidth}%
+    >{\raggedright\arraybackslash}p{0.15\textwidth}%
+    >{\raggedright\arraybackslash}p{0.10\textwidth}%
     >{\raggedright\arraybackslash}p{0.09\textwidth}%
+    >{\raggedright\arraybackslash}p{0.10\textwidth}%
     >{\raggedright\arraybackslash}X%
-    >{\raggedright\arraybackslash}p{0.16\textwidth}@{}}
+    >{\raggedright\arraybackslash}p{0.12\textwidth}@{}}
     \toprule
-    \textbf{Target} & \textbf{Scratchpad} & \textbf{Copy; \texttt{wait} on} & \textbf{Vector} & \textbf{Matrix} & \textbf{Remote (NoC)} & \textbf{Tested entries and types} & \textbf{$64^3$ GEMM tile (Figure~\ref{fig:gemm64-teaser})} \\
+    \textbf{Target} & \textbf{Scratchpad} & \textbf{Copy; \texttt{wait} on} & \textbf{Vector} & \textbf{Matrix} & \textbf{Remote (NoC)} & \textbf{Tested Entries} & \textbf{Types} \\
     \midrule
-    Vector ISAs & -- & --; loads go to registers & SIMD & -- & -- & AVX2 102, AVX-512 105, Neon 102, SVE 105, RVV 105 rows; f64, f32, f16, i64, i32 & 4 $\times$ \texttt{\_mm512\_fmadd\_ps} per $k$ (AVX-512) \\
-    Arm SME & -- & --; loads go to registers & SVE & ZA tiles & -- & 2 outer-product kernels; f32, f64 & 64 $\times$ \texttt{svmopa\_za32\_f32\_m} \\
-    Hopper (\texttt{sm\_90a}) & Shared memory & TMA, \texttt{cp.async}; \texttt{mbarrier}, groups & SIMT lanes & \texttt{wgmma}, async & -- & 31 rows + TMA/\texttt{wgmma} tiles; f64, f32, f16, bf16, OCP FP8 & TMA + 4 $\times$ \texttt{wgmma.mma\_\allowbreak async.\allowbreak m64n64k16} \\
-    CDNA2/3 (\texttt{gfx90a}, \texttt{gfx942}) & LDS & LDS load; \texttt{vmcnt}, \texttt{lgkmcnt} & SIMT lanes & MFMA & -- & 31 rows + LDS/MFMA tiles; f64, f32, f16, bf16, FNUZ FP8 & XOR-swizzled LDS + 8 $\times$ \texttt{v\_mfma\_\allowbreak f32\_\allowbreak 32x32x8\_\allowbreak f16} per wave \\
-    Tensix (Blackhole) & L1 circular buffers & NoC read; \texttt{noc}, \texttt{cb} & SFPU & FPU & NoC write, multicast & 41 entries (77 operation--type pairs); f32, bf16 & $32^2$ tiles: 8 $\times$ \texttt{matmul\_tiles}, 4 $\times$ \texttt{pack\_tile} \\
-    SoftHier~\cite{softhier} (Snitch RV32~\cite{zaruba2021snitch}) & TCDM & iDMA~\cite{benz2024idma}; \texttt{idma} & Spatz~\cite{cavalcante2022spatz}, async stores & RedMulE~\cite{tortorella2022redmule}, async & iDMA copy, broadcast, reduction & 25 rows (20 operations); f32, f16, bytes & \texttt{flex\_\allowbreak redmule\_\allowbreak config(64, 64, 64)} \\
+    Vector ISAs & -- & --; loads go to registers & SIMD & -- & -- & AVX2 102, AVX-512 105, Neon 102, SVE 105, RVV 105 & f64, f32, f16, i64, i32 \\
+    Arm SME & -- & --; loads go to registers & SVE & ZA tiles & -- & 2 outer-product kernels & f32, f64 \\
+    Hopper (\texttt{sm\_90a}) & Shared memory & TMA, \texttt{cp.async}; \texttt{mbarrier}, groups & SIMT lanes & \texttt{wgmma}, async & -- & 31 + TMA and \texttt{wgmma} tiles & f64, f32, f16, bf16, OCP FP8 \\
+    CDNA2/3 (\texttt{gfx90a}, \texttt{gfx942}) & LDS & LDS load; \texttt{vmcnt}, \texttt{lgkmcnt} & SIMT lanes & MFMA & -- & 31 + LDS and MFMA tiles & f64, f32, f16, bf16, FNUZ FP8 \\
+    Tensix (Blackhole) & L1 circular buffers & NoC read; \texttt{noc}, \texttt{cb} & SFPU & FPU & NoC write, multicast & 41 (77 operation--type pairs) & f32, bf16 \\
+    SoftHier~\cite{softhier} (Snitch RV32~\cite{zaruba2021snitch}) & TCDM & iDMA~\cite{benz2024idma}; \texttt{idma} & Spatz~\cite{cavalcante2022spatz}, async stores & RedMulE~\cite{tortorella2022redmule}, async & iDMA copy, broadcast, reduction & 25 (20 operations) & f32, f16, bytes \\
     \bottomrule
   \end{tabularx}
-  \caption{Component mapping and tested coverage: the part of each target that plays each role of the abstract machine (Figure~\ref{fig:hardware-model}), and the \texttt{alloy\_isa} entries that passed their tests on it. A copy into the scratchpad lists its engine and the tokens a \texttt{wait} names. A dash marks a role that the target lacks. Global memory is DRAM or HBM on every target. LDS is the CDNA local data share, and TCDM is the SoftHier cluster memory. SFPU is the Tensix special function processing unit. Every listed entry passed its tests on its target.}
+  \caption{Component mapping and tested coverage: the part of each target that plays each role of the abstract machine (Figure~\ref{fig:hardware-model}), the number of \texttt{alloy\_isa} entries that passed their tests on it, and their data types. A copy into the scratchpad lists its engine and the tokens a \texttt{wait} names. A dash marks a role that the target lacks. Global memory is DRAM or HBM on every target. LDS is the CDNA local data share, and TCDM is the SoftHier cluster memory. SFPU is the Tensix special function processing unit. Every listed entry passed its tests on its target.}
   \label{tab:model-map}\label{tab:lookup-coverage}
 \end{table*}
 
@@ -151,8 +151,8 @@ where each operand is a flag (\texttt{{-}{-}a}, \texttt{{-}{-}b}, \texttt{{-}{-}
 \begin{figure}[t]
   \centering
   \input{figures/ask_mapping}
-  \caption{One Hopper copy from query to PTX. \textbf{(a)}~The copy and wait requests. \textbf{(b)}~\texttt{copy} binds typed operands and returns a handle that \texttt{wait} consumes. \textbf{(c)}~The returned PTX (suffixes cut), whose barrier expects $64{\times}64{\times}2 = 8192$ bytes. Colors follow each operand field as in Figure~\ref{fig:hardware-model}: memory teal, type red, shape brown, layout blue, and synchronization green.}
-  \Description{Single-column figure with three stacked code panels joined by downward arrows. Panel (a), Ask Query, shows two requests: ask sm90 copy --src global:f16:64x64 --dst shared:f16:64x64:row_major:b128, and ask sm90 wait --on mbarrier. A key colors the memory space teal, the type f16 red, the shape 64x64 brown, and the layout row_major:b128 blue. Wait rows are green. An arrow labeled Alloy Binds the Operands leads to panel (b), Abstract Instruction: sync gets copy X, Y, with X a global f16 64 by 64 tile and Y a shared f16 64 by 64 tile in row_major b128 layout, followed by wait sync. An arrow labeled Alloy Returns the Tested Hopper Code leads to panel (c), NVIDIA Hopper PTX: mbarrier.arrive.expect_tx on the barrier with 8192 bytes (64 times 64 times 2), cp.async.bulk.tensor.2d from the tensor map of X at coordinates j, i into Y completing on the barrier, and a loop on mbarrier.try_wait.parity. Purple rows issue the copy and green rows wait on its handle.}
+  \caption{One Hopper copy from query to PTX. \textbf{(a)}~The copy and wait requests. \textbf{(b)}~\texttt{copy} binds typed operands and returns a handle that \texttt{wait} consumes. \textbf{(c)}~The returned PTX (suffixes cut), whose barrier expects $64{\times}64{\times}2 = 8192$ bytes. Colors follow each operand field as in Figure~\ref{fig:hardware-model}: memory teal, data movement blue, type red, shape brown, layout purple, and synchronization green.}
+  \Description{Single-column figure with three stacked code panels joined by downward arrows. Panel (a), Ask Query, shows two requests: ask sm90 copy --src global:f16:64x64 --dst shared:f16:64x64:row_major:b128, and ask sm90 wait --on mbarrier. A key colors the memory space teal, the type f16 red, the shape 64x64 brown, and the layout row_major:b128 purple. Wait rows are green. An arrow labeled Alloy Binds the Operands leads to panel (b), Abstract Instruction: sync gets copy X, Y, with X a global f16 64 by 64 tile and Y a shared f16 64 by 64 tile in row_major b128 layout, followed by wait sync. An arrow labeled Alloy Returns the Tested Hopper Code leads to panel (c), NVIDIA Hopper PTX: mbarrier.arrive.expect_tx on the barrier with 8192 bytes (64 times 64 times 2), cp.async.bulk.tensor.2d from the tensor map of X at coordinates j, i into Y completing on the barrier, and a loop on mbarrier.try_wait.parity. Blue rows issue the copy and green rows wait on its handle.}
   \label{fig:ask-mapping}
 \end{figure}
 

@@ -1,9 +1,9 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
 % One Hopper copy from query to hardware (fig:ask-mapping), top to bottom: (a) the two ask requests, (b) the abstract
 % instruction with typed operands, (c) the PTX Alloy returns. Drawn like Fig. 1's code panels (codestyle.tex): tinted
-% rows with a color bar, purple rows issue the copy, green rows wait on its handle. Colors (figstyle.tex): purple
-% operation, blue source, orange destination, green handle and wait; inside an operand the memory space keeps its role
-% color, the type is red, the shape brown, and the layout and swizzle teal. Sizes in pt, the width is \columnwidth.
+% rows with a color bar, blue rows issue the copy, green rows wait on its handle. Colors (figstyle.tex): blue
+% operation (data movement), teal memory spaces, green handle and wait; inside an operand the type is red, the shape
+% brown, and the layout and swizzle purple. Sizes in pt, the width is \columnwidth.
 % check: alloy.isa ask sm90 copy --src global:f16:64x64 --dst shared:f16:64x64:row_major:b128
 %   :: mbarrier.arrive.expect_tx with 8192 bytes; cp.async.bulk.tensor.2d (alloy 39ef572)
 % check: alloy.isa ask sm90 wait --on mbarrier :: mbarrier.try_wait.parity
@@ -11,13 +11,13 @@
 % (brown) and labeled by its factors, the shape (brown) times the f16 element size (red). PTX as in
 % alloy/isa/alloy_tile_sm90.cuh with the .shared::cta.b64 and copy-direction suffixes cut (as in Fig. 1): `_` sinks the
 % barrier state, tensor coordinates are innermost first ({column j, row i}), and try_wait polls until the phase flips.
-\providecommand{\askop}[1]{\textcolor{figpurpledark}{\textbf{#1}}}
+\providecommand{\askop}[1]{\textcolor{figbluedark}{\textbf{#1}}}
 \providecommand{\asksrc}[1]{\textcolor{figteal}{\textbf{#1}}}
 \providecommand{\askdst}[1]{\textcolor{figteal}{\textbf{#1}}}
 \providecommand{\askhdl}[1]{\textcolor{figgreendark}{\textbf{#1}}}
 \providecommand{\askty}[1]{\textcolor{codekw}{\textbf{#1}}}
 \providecommand{\asksh}[1]{\textcolor{figbrown}{\textbf{#1}}}
-\providecommand{\asklay}[1]{\textcolor{figblue}{\textbf{#1}}}
+\providecommand{\asklay}[1]{\textcolor{figpurpledark}{\textbf{#1}}}
 \begin{tikzpicture}[x=1pt, y=1pt,
     code/.style={font=\ttfamily\figcodesize, text=codetxt, anchor=base west, inner sep=0pt},
     num/.style={font=\figsans\fignote, text=codeln, anchor=base east, inner sep=0pt},
@@ -27,7 +27,7 @@
       inner xsep=2pt, inner ysep=1.6pt},
     flowlab/.style={font=\figsans\fignote, text=figmuted, anchor=west, inner sep=0pt}]
   \pgfmathsetmacro{\W}{\columnwidth/1pt}
-  \colorlet{askissuebg}{figpurplebg!45!white}
+  \colorlet{askissuebg}{figbluebg!60!white}
   \colorlet{askwaitbg}{figgreenbg!45!white}
   % \askrow{top}{background}{bar}{number}{code}{label}: one code row, 9.4 pt tall
   \newcommand{\askrow}[6]{%
@@ -47,22 +47,22 @@
 
   % (a) the two requests
   \askpanel{-7}{(a) Ask Query}{\asksrc{Space}\,:\,\askty{Type}\,:\,\asksh{Shape}\,:\,\asklay{Layout}}{3}
-  \askrow{-12.2}{askissuebg}{figpurple}{1}{ask sm90 \askop{copy} \asksrc{-{}-src global}:\askty{f16}:\asksh{64x64}}{}
-  \askrow{-22.1}{askissuebg}{figpurple}{}{\phantom{ask sm90 copy }\askdst{-{}-dst shared}:\askty{f16}:\asksh{64x64}:\asklay{row\_major:b128}}{}
+  \askrow{-12.2}{askissuebg}{figblue}{1}{ask sm90 \askop{copy} \asksrc{-{}-src global}:\askty{f16}:\asksh{64x64}}{}
+  \askrow{-22.1}{askissuebg}{figblue}{}{\phantom{ask sm90 copy }\askdst{-{}-dst shared}:\askty{f16}:\asksh{64x64}:\asklay{row\_major:b128}}{}
   \askrow{-32.0}{askwaitbg}{figgreen}{2}{ask sm90 \askhdl{wait} \askhdl{-{}-on mbarrier}}{}
   \askflow{-44.6}{-55.6}{Alloy Binds the Operands}
 
   % (b) the abstract instruction
   \askpanel{-64.6}{(b) Abstract Instruction}{Copy Returns a Handle}{4}
-  \askrow{-69.8}{askissuebg}{figpurple}{1}{\askhdl{sync} $\leftarrow$ \askop{copy} \asksrc{X}, \askdst{Y}}{Issue}
-  \askrow{-79.7}{askissuebg}{figpurple}{}{\ \ \asksrc{X}: \asksrc{global} \askty{f16}[\asksh{64$\times$64}]}{Source}
-  \askrow{-89.6}{askissuebg}{figpurple}{}{\ \ \askdst{Y}: \askdst{shared} \askty{f16}[\asksh{64$\times$64}] \asklay{row\_major b128}}{Destination}
+  \askrow{-69.8}{askissuebg}{figblue}{1}{\askhdl{sync} $\leftarrow$ \askop{copy} \asksrc{X}, \askdst{Y}}{Issue}
+  \askrow{-79.7}{askissuebg}{figblue}{}{\ \ \asksrc{X}: \asksrc{global} \askty{f16}[\asksh{64$\times$64}]}{Source}
+  \askrow{-89.6}{askissuebg}{figblue}{}{\ \ \askdst{Y}: \askdst{shared} \askty{f16}[\asksh{64$\times$64}] \asklay{row\_major b128}}{Destination}
   \askrow{-99.5}{askwaitbg}{figgreen}{2}{\askhdl{wait} \askhdl{sync}}{Wait on the Handle}
   \askflow{-112.1}{-123.1}{Alloy Returns the Tested Hopper Code}
 
   % (c) the Hopper PTX
   \askpanel{-132.1}{(c) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}{TMA + \texttt{mbarrier}}{3}
-  \askrow{-137.3}{askissuebg}{figpurple}{1}{mbarrier.arrive.expect\_tx \_, \askhdl{[bar]}, \asksh{8192};}{\asksh{64$\times$64}\,$\times$\,\askty{2}\,Bytes}
-  \askrow{-147.2}{askissuebg}{figpurple}{2}{\askop{cp.async.bulk.tensor.2d} \askdst{[Y]}, \asksrc{[tmX,\{j,i\}]}, \askhdl{[bar]};}{Issue}
+  \askrow{-137.3}{askissuebg}{figblue}{1}{mbarrier.arrive.expect\_tx \_, \askhdl{[bar]}, \asksh{8192};}{\asksh{64$\times$64}\,$\times$\,\askty{2}\,Bytes}
+  \askrow{-147.2}{askissuebg}{figblue}{2}{\askop{cp.async.bulk.tensor.2d} \askdst{[Y]}, \asksrc{[tmX,\{j,i\}]}, \askhdl{[bar]};}{Issue}
   \askrow{-157.1}{askwaitbg}{figgreen}{3}{L: \askhdl{mbarrier.try\_wait.parity} p,\askhdl{[bar]},ph; @!p bra L;}{Wait}
 \end{tikzpicture}

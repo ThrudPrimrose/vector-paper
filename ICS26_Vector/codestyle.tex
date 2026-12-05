@@ -101,18 +101,22 @@
 % Tool output and CLI transcripts, as the CPF paper sets them: no frame, background, or line numbers; the tool command
 % in annotation blue, field labels as keywords, flagged outcomes in keyword red, shell comments in comment purple.
 \lstdefinestyle{codeout}{
-    language=, alsoletter={@_>-.},
+    language=, alsoletter={@_>-.0123456789},
     mathescape=false,
     basicstyle=\ttfamily\footnotesize\color{codetxt},
     breaklines=true, breakindent=2em, postbreak={},
     morecomment=[l]{\#}, commentstyle=\color{codeln}\itshape,
-    % operand fields colored as in the figures: memory space teal, data type red, layout blue
+    % operand fields colored as in the figures: memory space teal, data type red, shape brown, layout purple, movement blue
     morekeywords=[1]{shared,register,global,remote,tile_register},
     keywordstyle=[1]\color{figteal}\bfseries,
     morekeywords=[2]{f16,f32,f64,bf16,i32,i64},
     keywordstyle=[2]\color{codekw}\bfseries,
     morekeywords=[3]{row_major,col_major,b128},
-    keywordstyle=[3]\color{figblue}\bfseries,
+    keywordstyle=[3]\color{figpurpledark}\bfseries,
+    morekeywords=[5]{64x100,100x64,64x64,64x64x100,64x64x64},
+    keywordstyle=[5]\color{figbrown}\bfseries,
+    morekeywords=[6]{mma},
+    keywordstyle=[6]\color{codetxt}\bfseries,
     morekeywords=[4]{infeasible,alloy.isa,ask},
     keywordstyle=[4]\color{codetxt}\bfseries,
     numbers=none, xleftmargin=0pt, frame=none,
