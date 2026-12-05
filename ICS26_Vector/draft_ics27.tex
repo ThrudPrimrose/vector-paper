@@ -65,42 +65,6 @@ The second difference is memory layout and synchronization. A \emph{swizzle} per
 
 The third difference is numerical formats. CDNA3 implements the FNUZ encoding of FP8 (8-bit floating point, where FNUZ holds finite values, NaN, and an unsigned zero, with no infinities and no negative zero), whereas Hopper implements the Open Compute Project (OCP) encoding. The Tensix matrix path truncates FP32 inputs to TensorFloat-32 (TF32). An implementation must therefore name its data formats as well as its instructions and layouts.
 
-\begin{table*}[t]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.2}
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabularx}{\textwidth}{@{}%
-    >{\raggedright\arraybackslash}p{0.08\textwidth}%
-    >{\raggedright\arraybackslash}p{0.17\textwidth}%
-    >{\raggedright\arraybackslash}p{0.15\textwidth}%
-    >{\raggedright\arraybackslash}X%
-    >{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
-    \toprule
-    \textbf{Unit} & \textbf{ISA (target)} & \textbf{Tested entries and types} & \textbf{Waits, software lowerings, and rejections} & \textbf{$64^3$ GEMM tile (Figure~\ref{fig:gemm64-teaser})} \\
-    \midrule
-    % check: alloy.isa tile avx512 gemm 64 64 64 :: 4 x _mm512_fmadd_ps
-    Vector & AVX2, AVX-512 (x86) & 102, 105 rows & \multirow{3}{=}{Synchronous; predicated or scalar epilogue; inlined minimax polynomials for elementary math} & 4 $\times$ \texttt{\_mm512\_fmadd\_ps} per $k$ (AVX-512) \\
-     & Neon, SVE (Arm) & 102, 105 rows & & \\
-     & RVV 1.0 (RISC-V) & 105 rows; all in f64, f32, f16, i64, i32 & & \\
-    \midrule
-    % check: alloy.isa tile sme gemm 64 64 64 --no-verify :: 64 x svmopa_za32_f32_m
-    Matrix & SME (Arm) & 2 outer-product kernels; f32, f64 & Synchronous; rejects an untransposed $A$ and offers a streaming-SVE transpose & 64 $\times$ \texttt{svmopa\_za32\_f32\_m} \\
-    \midrule
-    % check: alloy.isa tile sm90 gemm 64 64 64 --in f16 --acc f32 --no-verify :: 4 x wgmma.mma_async.m64n64k16
-    GPU & Hopper (\texttt{sm\_90a}) & 31 rows + TMA/\texttt{wgmma} tiles; f64, f32, f16, bf16, OCP FP8 & \texttt{mbarrier}, \texttt{bulk} and \texttt{wgmma} groups, proxy and operand fences & TMA + 4 $\times$ \texttt{wgmma.mma\_\allowbreak async.\allowbreak m64n64k16} \\
-    % check: alloy.isa tile gfx942 gemm 64 64 64 --in f16 --acc f32 --no-verify :: 8 x v_mfma_f32_32x32x8_f16
-     & CDNA2/3 (\texttt{gfx90a}, \texttt{gfx942}) & 31 rows + LDS/MFMA tiles; f64, f32, f16, bf16, FNUZ FP8 & \texttt{vmcnt}, \texttt{lgkmcnt}; rejects FP8 on \texttt{gfx90a} and offers f16 or bf16 & XOR-swizzled LDS + 8 $\times$ \texttt{v\_mfma\_\allowbreak f32\_\allowbreak 32x32x8\_\allowbreak f16} per wave \\
-    \midrule
-    % check: alloy.isa ask tensix mma --a tile_register:f32:64x64 --b tile_register:f32:64x64 --c tile_register:f32:64x64 --no-verify :: 8 x fpu: matmul_tiles
-    % check: alloy.isa ask tensix mma --a tile_register:f32:64x64 --b tile_register:f32:64x64 --c tile_register:f32:64x64 --no-verify :: 4 x fpu: pack_tile
-    Accel. & Tensix (Blackhole) & 41 entries (77 operation--type pairs); f32, bf16 & NoC and circular-buffer waits; \texttt{reduce\_min} as $-\max(-x)$; math on the special function processing unit (SFPU) & $32^2$ tiles: 8 $\times$ \texttt{matmul\_tiles}, 4 $\times$ \texttt{pack\_tile} \\
-    % check: alloy.isa ask softhier mma --a shared:f16:64x64 --b shared:f16:64x64 --c shared:f16:64x64 --no-verify :: flex_redmule_config(64, 64, 64)
-     & SoftHier~\cite{softhier}: Snitch RV32 cores~\cite{zaruba2021snitch} with Spatz RVV~\cite{cavalcante2022spatz}, iDMA~\cite{benz2024idma}, and RedMulE~\cite{tortorella2022redmule} & 25 rows (20 operations); f32, f16, bytes & iDMA and RedMulE waits; inline polynomial math; rejects direct HBM loads & \texttt{flex\_\allowbreak redmule\_\allowbreak config(64, 64, 64)} \\
-    \bottomrule
-  \end{tabularx}
-  \caption{Coverage of \texttt{alloy\_isa}, one row per ISA, grouped by the kind of unit. Every entry passed its tests on its target.}
-  \label{tab:lookup-coverage}
-\end{table*}
 
 \subsection{Missing and Target-Dependent Primitives}
 \label{sec:missing-ops}
@@ -122,48 +86,51 @@ Alloy gives the agent one abstract machine to plan against and tested code for t
 \subsection{Abstract Machine}
 \label{sec:bp-provide}
 
-Kernels on every target move tiles between memory levels and compute on them. The abstract machine (Figure~\ref{fig:hardware-model}) has two memory levels: global memory, which holds the kernel's inputs and outputs, and a software-managed on-chip scratchpad, from which a vector unit and a matrix unit load their registers. A copy into the scratchpad, and on some targets a tile operation, runs asynchronously and completes through a \texttt{wait}. The agent plans tiling, buffering, and the mapping onto cores against this machine, which is the same on every target. Each target supplies once a \emph{component mapping}: which of its parts plays each role of the machine (Table~\ref{tab:model-map}).
+Kernels on every target move tiles between memory levels and compute on them. The abstract machine (Figure~\ref{fig:hardware-model}) has two memory levels: global memory, which holds the kernel's inputs and outputs, and a software-managed on-chip scratchpad, from which a vector unit and a matrix unit load their registers. A copy into the scratchpad, and on some targets a tile operation, runs asynchronously and completes through a \texttt{wait}. The agent plans tiling, buffering, and the mapping onto processing elements (PEs), the cores or clusters that each own a scratchpad, against this machine, which is the same on every target. Each target supplies once a \emph{component mapping}: which of its parts plays each role of the machine (Table~\ref{tab:model-map}).
 
 \begin{figure}[t]
   \centering
   \input{figures/hardware_model}
-  \caption{The abstract machine behind every query. Data moves from global memory through a software-managed scratchpad into the registers of the compute units, a vector unit and a matrix unit. Copies into the scratchpad complete through a \texttt{wait}, and \texttt{limits} gives each scratchpad's byte budget. The network on chip (NoC) connects a scratchpad to those of other cores and clusters (\texttt{remote}, dashed). Table~\ref{tab:model-map} maps each target onto these roles.}
-  \Description{Single-column diagram, top to bottom, with three levels. Global memory, off-chip DRAM holding the kernel's inputs and outputs, connects through load and store arrows to the on-chip scratchpad. The copy between them is asynchronous and ends with a wait on a token. The scratchpad box says it is managed in software, one per core or cluster, and an inner box names the limits query for its byte budget. A two-headed NoC arrow joins the scratchpad to a dashed box, Remote, for other cores' and clusters' scratchpads, which lists copy, broadcast, and reduce\_add. Load and store arrows, labeled copy to registers and tile registers, connect the scratchpad to the compute units: a vector unit for element-wise operations and math functions, whose asynchronous stores end at a barrier, and a matrix unit for tile multiply-accumulate, whose asynchronous tiles end at a wait.}
+  \caption{The abstract machine behind every query. Data moves from global memory through a software-managed scratchpad into the registers of the compute units, a vector unit and a matrix unit. Copies into the scratchpad complete through a \texttt{wait}, and \texttt{limits} gives each scratchpad's byte budget. The network on chip (NoC) connects a scratchpad to those of other PEs (\texttt{remote}, dashed). Colors mark memory levels (teal), data movement (purple), synchronization (green), and the byte budget (orange), and the figures that follow keep them. Table~\ref{tab:model-map} maps each target onto these roles.}
+  \Description{Single-column diagram, top to bottom, with three levels. Global memory, off-chip DRAM holding the kernel's inputs and outputs, connects through load and store arrows to the on-chip scratchpad. The copy between them is asynchronous and ends with a wait on a token. The scratchpad box says it is managed in software, one per processing element (PE), and an inner box names the limits query for its byte budget. A two-headed NoC arrow joins the scratchpad to a dashed box, Remote, for other PEs' scratchpads, which lists put, get, and collectives. Load and store arrows, labeled copy to registers and tile registers, connect the scratchpad to the compute units: a vector unit for element-wise operations and math functions and a matrix unit for tile multiply-accumulate. Both run asynchronously on some targets.}
   \label{fig:hardware-model}
 \end{figure}
 
-The memory space of an operand names a level of the abstract machine, so one query names the same role on every target. Registers and tile registers feed the core's vector and matrix units. CPU targets have no software-managed scratchpad: their stack arrays live in hardware-managed caches, so a CPU \texttt{copy} loads global memory straight into vector registers. Cores and clusters also reach each other's scratchpads over the NoC, a level that operands name \texttt{remote}. A \texttt{copy} between \texttt{shared} and \texttt{remote} moves data to or from one peer, and \texttt{broadcast} and \texttt{reduce\_add} with a \texttt{remote} operand are the NoC's collectives. SoftHier answers all three on its \texttt{iDMA} (\texttt{remote\_\allowbreak cid}, \texttt{flex\_\allowbreak dma\_\allowbreak async\_\allowbreak broadcast}, and \texttt{flex\_\allowbreak dma\_\allowbreak async\_\allowbreak reduction}). Hopper has no NoC between its cores. Its thread-block clusters share operand tiles through distributed shared memory and TMA multicast, which no checked row covers yet, so Alloy rejects a \texttt{remote} operand on Hopper and returns the cluster-scope instruction as the legal alternative. A CDNA workgroup cannot address another workgroup's LDS. A \texttt{copy} between global memory and the scratchpad is asynchronous on every accelerator target. It returns a completion handle, and \texttt{ask}~$\langle$target$\rangle$~\texttt{wait} gives the call that completes it. The Hopper and SoftHier matrix units complete the same way, and SoftHier's Spatz vector stores complete asynchronously before a cluster barrier. Each scratchpad also has a byte budget, which \texttt{limits} returns with its source, split into statically and dynamically sized allocations: 48~KB static and 227~KB after an opt-in on Hopper, 64~KB on CDNA3, 1.5~MB of L1 per Tensix core, and 1~MB of TCDM per SoftHier cluster. Exposing these capacity budgets alongside asynchronous handles gives the agent the target parameters required to size tiles and pipeline depths without trial-and-error execution.
+The memory space of an operand names a level of the abstract machine, so one query names the same role on every target. Registers and tile registers feed the PE's vector and matrix units. CPU targets have no software-managed scratchpad: their stack arrays live in hardware-managed caches, so a CPU \texttt{copy} loads global memory straight into vector registers. PEs also reach each other's scratchpads over the NoC, a level that operands name \texttt{remote}. A \texttt{copy} between \texttt{shared} and \texttt{remote} moves data to or from one peer, the put and get of MPI one-sided communication, and \texttt{broadcast} and \texttt{reduce\_add} with a \texttt{remote} operand are the NoC's collectives, MPI's broadcast and sum reduction. SoftHier answers all three on its \texttt{iDMA} (\texttt{remote\_\allowbreak cid}, \texttt{flex\_\allowbreak dma\_\allowbreak async\_\allowbreak broadcast}, and \texttt{flex\_\allowbreak dma\_\allowbreak async\_\allowbreak reduction}). Hopper has no NoC between its cores. Its thread-block clusters share operand tiles through distributed shared memory and TMA multicast, which no checked row covers yet, so Alloy rejects a \texttt{remote} operand on Hopper and returns the cluster-scope instruction as the legal alternative. A CDNA workgroup cannot address another workgroup's LDS. A \texttt{copy} between global memory and the scratchpad is asynchronous on every accelerator target. It returns a completion handle, and \texttt{ask}~$\langle$target$\rangle$~\texttt{wait} gives the call that completes it. The Hopper and SoftHier matrix units complete the same way, and SoftHier's Spatz vector stores complete asynchronously before a cluster barrier. Each scratchpad also has a byte budget, which \texttt{limits} returns with its source, split into statically and dynamically sized allocations: 48~KB static and 227~KB after an opt-in on Hopper, 64~KB on CDNA3, 1.5~MB of L1 per Tensix core, and 1~MB of TCDM per SoftHier cluster. Exposing these capacity budgets alongside asynchronous handles gives the agent the target parameters required to size tiles and pipeline depths without trial-and-error execution.
 
-\begin{table}[t]
+\begin{table*}[t]
   \centering\footnotesize
-  \caption{Component mapping: the part of each target that plays each role of the abstract machine (Figure~\ref{fig:hardware-model}). A copy into the scratchpad lists its engine and the tokens a \texttt{wait} names. A dash marks a role that the target lacks. Global memory is DRAM or HBM on every target. LDS is the CDNA local data share, and TCDM is the SoftHier cluster memory.}
-  \label{tab:model-map}
-  \renewcommand{\arraystretch}{1.12}
-  \setlength{\tabcolsep}{2pt}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14\columnwidth}%
-                  >{\raggedright\arraybackslash}p{0.15\columnwidth}%
-                  >{\raggedright\arraybackslash}p{0.21\columnwidth}%
-                  >{\raggedright\arraybackslash}p{0.12\columnwidth}%
-                  >{\raggedright\arraybackslash}p{0.13\columnwidth}%
-                  >{\raggedright\arraybackslash}p{0.16\columnwidth}@{}}
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\textwidth}{@{}%
+    >{\raggedright\arraybackslash}p{0.11\textwidth}%
+    >{\raggedright\arraybackslash}p{0.075\textwidth}%
+    >{\raggedright\arraybackslash}p{0.13\textwidth}%
+    >{\raggedright\arraybackslash}p{0.09\textwidth}%
+    >{\raggedright\arraybackslash}p{0.08\textwidth}%
+    >{\raggedright\arraybackslash}p{0.09\textwidth}%
+    >{\raggedright\arraybackslash}X%
+    >{\raggedright\arraybackslash}p{0.16\textwidth}@{}}
     \toprule
-    \textbf{Target} & \textbf{Scratchpad} & \textbf{Copy; \texttt{wait} on} & \textbf{Vector} & \textbf{Matrix} & \textbf{Remote (NoC)} \\
+    \textbf{Target} & \textbf{Scratchpad} & \textbf{Copy; \texttt{wait} on} & \textbf{Vector} & \textbf{Matrix} & \textbf{Remote (NoC)} & \textbf{Tested entries and types} & \textbf{$64^3$ GEMM tile (Figure~\ref{fig:gemm64-teaser})} \\
     \midrule
-    Vector ISAs & -- & --; loads go to registers & SIMD & -- & -- \\
-    Arm SME & -- & --; loads go to registers & SVE & ZA tiles & -- \\
-    Hopper & Shared memory & TMA, \texttt{cp.async}; \texttt{mbarrier}, groups & SIMT lanes & \texttt{wgmma}, async & -- \\
-    CDNA2/3 & LDS & LDS load; \texttt{vmcnt}, \texttt{lgkmcnt} & SIMT lanes & MFMA & -- \\
-    Tensix & L1 circular buffers & NoC read; \texttt{noc}, \texttt{cb} & SFPU & FPU & NoC write, multicast \\
-    SoftHier & TCDM & iDMA; \texttt{idma} & Spatz, async stores & RedMulE, async & iDMA copy, broadcast, reduction \\
+    Vector ISAs & -- & --; loads go to registers & SIMD & -- & -- & AVX2 102, AVX-512 105, Neon 102, SVE 105, RVV 105 rows; f64, f32, f16, i64, i32 & 4 $\times$ \texttt{\_mm512\_fmadd\_ps} per $k$ (AVX-512) \\
+    Arm SME & -- & --; loads go to registers & SVE & ZA tiles & -- & 2 outer-product kernels; f32, f64 & 64 $\times$ \texttt{svmopa\_za32\_f32\_m} \\
+    Hopper (\texttt{sm\_90a}) & Shared memory & TMA, \texttt{cp.async}; \texttt{mbarrier}, groups & SIMT lanes & \texttt{wgmma}, async & -- & 31 rows + TMA/\texttt{wgmma} tiles; f64, f32, f16, bf16, OCP FP8 & TMA + 4 $\times$ \texttt{wgmma.mma\_\allowbreak async.\allowbreak m64n64k16} \\
+    CDNA2/3 (\texttt{gfx90a}, \texttt{gfx942}) & LDS & LDS load; \texttt{vmcnt}, \texttt{lgkmcnt} & SIMT lanes & MFMA & -- & 31 rows + LDS/MFMA tiles; f64, f32, f16, bf16, FNUZ FP8 & XOR-swizzled LDS + 8 $\times$ \texttt{v\_mfma\_\allowbreak f32\_\allowbreak 32x32x8\_\allowbreak f16} per wave \\
+    Tensix (Blackhole) & L1 circular buffers & NoC read; \texttt{noc}, \texttt{cb} & SFPU & FPU & NoC write, multicast & 41 entries (77 operation--type pairs); f32, bf16 & $32^2$ tiles: 8 $\times$ \texttt{matmul\_tiles}, 4 $\times$ \texttt{pack\_tile} \\
+    SoftHier~\cite{softhier} (Snitch RV32~\cite{zaruba2021snitch}) & TCDM & iDMA~\cite{benz2024idma}; \texttt{idma} & Spatz~\cite{cavalcante2022spatz}, async stores & RedMulE~\cite{tortorella2022redmule}, async & iDMA copy, broadcast, reduction & 25 rows (20 operations); f32, f16, bytes & \texttt{flex\_\allowbreak redmule\_\allowbreak config(64, 64, 64)} \\
     \bottomrule
-  \end{tabular}
-\end{table}
+  \end{tabularx}
+  \caption{Component mapping and tested coverage: the part of each target that plays each role of the abstract machine (Figure~\ref{fig:hardware-model}), and the \texttt{alloy\_isa} entries that passed their tests on it. A copy into the scratchpad lists its engine and the tokens a \texttt{wait} names. A dash marks a role that the target lacks. Global memory is DRAM or HBM on every target. LDS is the CDNA local data share, and TCDM is the SoftHier cluster memory. SFPU is the Tensix special function processing unit. Every listed entry passed its tests on its target.}
+  \label{tab:model-map}\label{tab:lookup-coverage}
+\end{table*}
 
 \subsection{Tested Primitives}
 \label{sec:bp-output}
 
 \paragraph{How Alloy is built.}
-Alloy is a table of tested code with checks around it, written by hand and without language models. Each entry, a \emph{row}, holds one primitive on one target, such as an FP16 \texttt{mma} from shared memory on Hopper. A row stores a code template, the operand rules of the instruction (shape, alignment, and layout), and the result of its last test. A test harness compiles and runs every row with the target's SDK, on hardware or in a simulator, and records the outcome. Table~\ref{tab:lookup-coverage} summarizes the tested rows. Adding a target means writing its rows, rules, and tests, in fewer than 1,400 lines (Section~\ref{sec:limitations}).
+Alloy is a table of tested code with checks around it, written by hand and without language models. Each entry, a \emph{row}, holds one primitive on one target, such as an FP16 \texttt{mma} from shared memory on Hopper. A row stores a code template, the operand rules of the instruction (shape, alignment, and layout), and the result of its last test. A test harness compiles and runs every row with the target's SDK, on hardware or in a simulator, and records the outcome. Table~\ref{tab:model-map} summarizes the tested rows. Adding a target means writing its rows, rules, and tests, in fewer than 1,400 lines (Section~\ref{sec:limitations}).
 
 \paragraph{Primitive boundary.}
 A primitive holds everything that one operation needs on one target and nothing about the kernel around it. It includes the instruction sequence, the operand preparation, and the synchronization: a Hopper tile copy, for example, comes with its barrier setup, its TMA copy, and its wait (Figure~\ref{fig:ask-mapping}). It leaves out tile counts, pipeline depth, fusion, and the mapping onto cores, which the agent chooses, and it assumes nothing about the loop nest around it. Primitives are optional, so an agent that knows a faster native formulation writes that formulation itself.
@@ -184,8 +151,8 @@ where each operand is a flag (\texttt{{-}{-}a}, \texttt{{-}{-}b}, \texttt{{-}{-}
 \begin{figure}[t]
   \centering
   \input{figures/ask_mapping}
-  \caption{One Hopper copy from query to PTX. \textbf{(a)}~The copy and wait requests. \textbf{(b)}~\texttt{copy} binds typed operands and returns a handle that \texttt{wait} consumes. \textbf{(c)}~The returned PTX (suffixes cut), whose barrier expects $64{\times}64{\times}2 = 8192$ bytes. Colors follow each operand field.}
-  \Description{Single-column figure with three stacked code panels joined by downward arrows. Panel (a), Ask Query, shows two requests: ask sm90 copy --src global:f16:64x64 --dst shared:f16:64x64:row_major:b128, and ask sm90 wait --on mbarrier. A key colors the memory space in the operand's role color (blue for the source, orange for the destination), the type f16 red, the shape 64x64 brown, and the layout row_major:b128 teal. An arrow labeled Alloy Binds the Operands leads to panel (b), Abstract Instruction: sync gets copy X, Y, with X a global f16 64 by 64 tile and Y a shared f16 64 by 64 tile in row_major b128 layout, followed by wait sync. An arrow labeled Alloy Returns the Tested Hopper Code leads to panel (c), NVIDIA Hopper PTX: mbarrier.arrive.expect_tx on the barrier with 8192 bytes (64 times 64 times 2), cp.async.bulk.tensor.2d from the tensor map of X at coordinates j, i into Y completing on the barrier, and a loop on mbarrier.try_wait.parity. Purple rows issue the copy and green rows wait on its handle.}
+  \caption{One Hopper copy from query to PTX. \textbf{(a)}~The copy and wait requests. \textbf{(b)}~\texttt{copy} binds typed operands and returns a handle that \texttt{wait} consumes. \textbf{(c)}~The returned PTX (suffixes cut), whose barrier expects $64{\times}64{\times}2 = 8192$ bytes. Colors follow each operand field as in Figure~\ref{fig:hardware-model}: memory teal, type red, shape brown, layout blue, and synchronization green.}
+  \Description{Single-column figure with three stacked code panels joined by downward arrows. Panel (a), Ask Query, shows two requests: ask sm90 copy --src global:f16:64x64 --dst shared:f16:64x64:row_major:b128, and ask sm90 wait --on mbarrier. A key colors the memory space teal, the type f16 red, the shape 64x64 brown, and the layout row_major:b128 blue. Wait rows are green. An arrow labeled Alloy Binds the Operands leads to panel (b), Abstract Instruction: sync gets copy X, Y, with X a global f16 64 by 64 tile and Y a shared f16 64 by 64 tile in row_major b128 layout, followed by wait sync. An arrow labeled Alloy Returns the Tested Hopper Code leads to panel (c), NVIDIA Hopper PTX: mbarrier.arrive.expect_tx on the barrier with 8192 bytes (64 times 64 times 2), cp.async.bulk.tensor.2d from the tensor map of X at coordinates j, i into Y completing on the barrier, and a loop on mbarrier.try_wait.parity. Purple rows issue the copy and green rows wait on its handle.}
   \label{fig:ask-mapping}
 \end{figure}
 
@@ -261,8 +228,8 @@ Three configurations share one agent loop, container, compiler stack, and 2.5M-t
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/e3_violins}
-  \caption{With Alloy, Kimi~K3.1 reaches expert speed on SoftHier without running a single kernel, while vendor manuals leave GPT-OSS~120b's passes scalar. Speed over the expert kernels of each passing episode (top, log scale) and token cost of every episode (bottom, log scale) for GEMM, Dual-GEMM, and Attention, 20 episodes per column, with no help (None, \texttt{none}), vendor manuals (Docs, \texttt{docs-md}), or Alloy (\texttt{tool}). Violins show the geometric mean and its 95\% interval, columns with fewer than four passes show each pass as a dot, and the number under each column counts passing episodes. *~11 of 20 episodes graded.}
-  \Description{Double-column figure with two rows of violin plots over three kernel groups, GEMM, Dual-GEMM, and Attention. Each group has columns for GPT-OSS 120b, Kimi K3.1, Qwen3.8 27B, and GLM-5.3-Flash, each with None in gray, Docs in orange, and Alloy in blue. Qwen and GLM columns are still empty. Top row: log-scale speed of passing episodes relative to the expert with a dashed line at 1x. GPT-OSS 120b Docs passes sit near 0.001x on GEMM and Dual-GEMM, and its Alloy passes reach up to 0.04x. Kimi K3.1 with Alloy sits at 1x on GEMM (6 passes) and Dual-GEMM (16 passes), and Kimi without help reaches about 0.1x on Dual-GEMM (6 passes). Attention has one pass in 120 episodes. Bottom row: token cost per episode in millions, from about 0.02 for GPT-OSS 120b without help to about 0.6 for Kimi K3.1 on Attention.}
+  \caption{With Alloy, Kimi~K3.1 reaches expert speed on SoftHier without running a single kernel, while vendor manuals leave GPT-OSS~120b's passes scalar. Speed over the expert kernels of each passing episode (top, log scale) and token cost of every episode (bottom, log scale) for GEMM, Dual-GEMM, and Attention, 20 episodes per column, with no help (None, \texttt{none}), vendor manuals (Docs, \texttt{docs-md}), or Alloy (\texttt{tool}). Violins show the geometric mean and its 95\% interval, columns with fewer than four passes show each pass as a dot, and the fraction under each column counts passing over graded episodes. Token cost weights fresh input tokens 1, cached input tokens 0.1, and output tokens 5.}
+  \Description{Double-column figure with two rows of violin plots over three kernel groups, GEMM, Dual-GEMM, and Attention. Each group has columns for GPT-OSS 120b, Kimi K3.1, Qwen3.8 27B, and GLM-5.3-Flash, each with None in gray, Docs in orange, and Alloy in blue. Qwen and GLM columns are still empty. Top row: log-scale speed of passing episodes relative to the expert with a dashed line at 1x. GPT-OSS 120b Docs passes sit near 0.001x on GEMM and Dual-GEMM, and its Alloy passes reach up to 0.04x. Kimi K3.1 with Alloy sits at 1x on GEMM (6 passes) and Dual-GEMM (16 passes), and Kimi without help reaches about 0.1x on Dual-GEMM (6 passes). Attention has one pass in 120 episodes. Bottom row: weighted token cost per episode in millions, from about 0.02 for GPT-OSS 120b without help to about 0.6 for Kimi K3.1 on Attention.}
   \label{fig:e3-core}
 \end{figure*}
 
@@ -364,10 +331,10 @@ Prior work supplies parts of what an agent needs on a new target: schedules, tra
 \begin{table}[t]
   \centering\footnotesize
   \renewcommand{\arraystretch}{1.12}
-  \setlength{\tabcolsep}{1.2pt}
+  \setlength{\tabcolsep}{0.9pt}
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.235\columnwidth}VcVcVcVcVcVc@{}}
     \toprule
-    \textbf{System} & \shortstack{\textbf{CPU, GPU,}\\\textbf{accel.}} & \shortstack{\textbf{Caller's}\\\textbf{schedule}} & \shortstack{\textbf{Tested}\\\textbf{on HW}} & \shortstack{\textbf{Layout,}\\\textbf{wait}} & \shortstack{\textbf{Math}\\\textbf{accuracy}} & \shortstack{\textbf{No}\\\textbf{training}} \\
+    \textbf{System} & \shortstack{\textbf{CPU, GPU,}\\\textbf{accel.}} & \shortstack{\textbf{Caller's}\\\textbf{schedule}} & \shortstack{\textbf{Tested}\\\textbf{per target}} & \shortstack{\textbf{Layout,}\\\textbf{wait}} & \shortstack{\textbf{Math}\\\textbf{accuracy}} & \shortstack{\textbf{No}\\\textbf{training}} \\
     \midrule
     \multicolumn{7}{@{}l}{\emph{Agent kernel generation}} \\
     KernelCraft~\cite{nie2026kernelcraft} & \featfull & \featfull & \featpart & \featpart & \featabsent & \featfull \\ \trow
@@ -378,7 +345,7 @@ Prior work supplies parts of what an agent needs on a new target: schedules, tra
     CUDA-L1~\cite{li2026cudal1} & \featabsent & \featfull & \featpart & \featabsent & \featabsent & \featabsent \\
     \midrule
     \multicolumn{7}{@{}l}{\emph{Kernel languages and portability libraries}} \\
-    ThunderKittens~\cite{spector2024thunderkittens} & \featpart & \featfull & \featpart & \featpart & \featpart & \featfull \\ \trow
+    ThunderKittens~\cite{spector2024thunderkittens} & \featpart & \featfull & \featpart & \featpart & \featabsent & \featfull \\ \trow
     Highway~\cite{google-highway} & \featpart & \featfull & \featpart & \featpart & \featpart & \featfull \\ \trow
     Exo~2~\cite{ikarashi2025exo2} & \featpart & \featfull & \featpart & \featabsent & \featabsent & \featfull \\
     \midrule
@@ -393,7 +360,7 @@ Prior work supplies parts of what an agent needs on a new target: schedules, tra
     \textbf{Alloy} & \featfull & \featfull & \featfull & \featfull & \featfull & \featfull \\
     \bottomrule
   \end{tabular}
-  \caption{Alloy combines what four kinds of prior work each cover in part (\featfull~supported, \featpart~partial, \featabsent~not provided). \textbf{CPU, GPU, accel.}: covers CPU SIMD, GPU tensor cores, and spatial accelerators (\featpart: one or two of the three). \textbf{Tested on HW}: each primitive carries a result from a run on a named SDK. \textbf{Layout, wait}: diagnoses operand layouts and missing waits in a caller-written schedule. \textbf{Math accuracy}: offers math functions at stated error bounds.}
+  \caption{Alloy combines what four kinds of prior work each cover in part (\featfull~supported, \featpart~partial, \featabsent~not provided). \textbf{CPU, GPU, accel.}: covers CPU SIMD, GPU tensor cores, and spatial accelerators (\featpart: one or two of the three). \textbf{Caller's schedule}: serves code whose loop schedule the agent or programmer writes. \textbf{Tested per target}: each primitive carries a result from a run on its target (hardware, simulator, or QEMU) with a named SDK. \textbf{Layout, wait}: diagnoses operand layouts and missing waits in a caller-written schedule. \textbf{Math accuracy}: offers math functions at stated error bounds. \textbf{No training}: needs no model training or fine-tuning.}
   \label{tab:related-compare}
 \end{table}
 

@@ -103,12 +103,19 @@
 \lstdefinestyle{codeout}{
     language=, alsoletter={@_>-.},
     mathescape=false,
-    basicstyle=\ttfamily\scriptsize\color{codetxt},
-    morecomment=[l]{\#},
-    morekeywords={nearest,block,async,warpgroup},
-    morekeywords=[2]{ask,alloy.isa},
-    morekeywords=[3]{infeasible,invalid,unverified},
-    keywordstyle=[3]\color{codekw}\bfseries,
+    basicstyle=\ttfamily\footnotesize\color{codetxt},
+    breaklines=true, breakindent=2em, postbreak={},
+    morecomment=[l]{\#}, commentstyle=\color{codeln}\itshape,
+    % operand fields colored as in the figures: memory space teal, data type red, layout blue
+    morekeywords=[1]{shared,register,global,remote,tile_register},
+    keywordstyle=[1]\color{figteal}\bfseries,
+    morekeywords=[2]{f16,f32,f64,bf16,i32,i64},
+    keywordstyle=[2]\color{codekw}\bfseries,
+    morekeywords=[3]{row_major,col_major,b128},
+    keywordstyle=[3]\color{figblue}\bfseries,
+    morekeywords=[4]{infeasible,alloy.isa,ask},
+    keywordstyle=[4]\color{codetxt}\bfseries,
     numbers=none, xleftmargin=0pt, frame=none,
     aboveskip=3pt, belowskip=3pt,
 }
+

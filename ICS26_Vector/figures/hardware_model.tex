@@ -1,57 +1,58 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
 % The abstract machine behind every query (fig:hardware-model), at column width. Levels top to bottom: global memory,
 % the on-chip scratchpad with the remote scratchpads beside it (dashed: reached over the NoC), and the compute units.
+% Colors: memory levels teal, load/store purple, synchronization green, limits orange, compute gray (as Fig. ask-mapping).
 % Target-neutral: Table tab:model-map maps each target onto these roles. Text is Title Case, code is \figcode. Colors and styles: figures/figstyle.tex.
 \begin{tikzpicture}[
     font=\sffamily\figtext, text=figink,
     title/.style={font=\sffamily\fighead\bfseries},
     sub/.style={font=\sffamily\fignote, text=figmuted},
     level/.style={figbox, minimum height=#1, anchor=north west},
-    unit/.style={figbox, draw=figmuted, fill=white, line width=0.6pt, minimum width=3.85cm, minimum height=2.25cm,
+    unit/.style={figbox, draw=figmuted, fill=white, line width=0.6pt, minimum width=3.85cm, minimum height=1.7cm,
                  anchor=north west},
   ]
   \def\W{8.4}  % column width, cm
 
   % Global memory
-  \node[level=0.85cm, minimum width=\W cm, draw=figgray, fill=figsurface] (global) at (0, 0) {};
-  \node[title, below=0.08cm of global.north] {Global Memory \figcode{\mdseries global}};
+  \node[level=0.85cm, minimum width=\W cm, draw=figteal, fill=figtealbg] (global) at (0, 0) {};
+  \node[title, text=figteal, below=0.08cm of global.north] {Global Memory \figcode{\mdseries global}};
   \node[sub, above=0.08cm of global.south] {Off-Chip DRAM, Kernel Inputs and Outputs};
 
   % Global memory <-> scratchpad: load down, store up, the copy's spelling to the right
-  \draw[figarrow, figblue] (0.75, -0.85) -- ++(0, -0.75) node[midway, left, sub] {Load};
-  \draw[figarrow, figblue] (1.25, -1.6) -- ++(0, 0.75) node[midway, right, sub] {Store};
-  \node[anchor=west] at (2.2, -1.22) {Asynchronous \figcode{copy}, Then \figcode{wait} on a Token};
+  \draw[figarrow, figpurple] (0.75, -0.85) -- ++(0, -0.75) node[midway, left, sub] {Load};
+  \draw[figarrow, figpurple] (1.25, -1.6) -- ++(0, 0.75) node[midway, right, sub] {Store};
+  \node[anchor=west, text=figgreendark] at (2.2, -1.22) {Asynchronous \figcode{copy}, Then \figcode{wait} on a Token};
 
   % On-chip scratchpad, its budget, and the remote scratchpads over the NoC
-  \node[level=1.9cm, minimum width=4.7cm, draw=figblue, fill=figbluebg] (scratch) at (0, -1.6) {};
-  \node[title, text=figblue, anchor=north west] at ([shift={(0.12, -0.06)}]scratch.north west)
+  \node[level=1.9cm, minimum width=4.7cm, draw=figteal, fill=figtealbg] (scratch) at (0, -1.6) {};
+  \node[title, text=figteal, anchor=north west] at ([shift={(0.12, -0.06)}]scratch.north west)
     {On-Chip Scratchpad \figcode{\mdseries shared}};
   \node[sub, anchor=north west, align=left] at ([shift={(0.12, -0.46)}]scratch.north west)
-    {Managed in Software,\\One per Core or Cluster};
+    {Managed in Software,\\One per Processing Element};
   \node[figbox, draw=figorange, fill=figorangebg, line width=0.6pt, minimum width=4.46cm, minimum height=0.48cm,
         text=figorangedark, anchor=south] at ([yshift=0.12cm]scratch.south)
     {\figcode{\bfseries limits}: Byte Budget};
-  \node[level=1.9cm, minimum width=2.85cm, draw=figblue, fill=white, dashed] (remote) at (5.55, -1.6) {};
-  \node[title, text=figblue, anchor=north] at ([yshift=-0.06cm]remote.north) {Remote \figcode{\mdseries remote}};
-  \node[sub, anchor=north, align=center] at ([yshift=-0.46cm]remote.north) {Other Cores\\and Clusters};
-  \node[anchor=south, align=center] at ([yshift=0.1cm]remote.south) {\figcode{copy} $\cdot$ \figcode{broadcast}\\\figcode{reduce\_add}};
-  \draw[figblue, line width=1.1pt, {Stealth[length=5pt]}-{Stealth[length=5pt]}]
-    ([yshift=-0.3cm]scratch.east) -- ([yshift=-0.3cm]remote.west) node[midway, above=1pt, text=figblue, font=\sffamily\figtext\bfseries] {NoC};
+  \node[level=1.9cm, minimum width=2.85cm, draw=figteal, fill=white, dashed] (remote) at (5.55, -1.6) {};
+  \node[title, text=figteal, anchor=north] at ([yshift=-0.06cm]remote.north) {Remote \figcode{\mdseries remote}};
+  \node[sub, anchor=north, align=center] at ([yshift=-0.46cm]remote.north) {Other PEs};
+  \node[anchor=south, align=center] at ([yshift=0.1cm]remote.south) {Put $\cdot$ Get\\Collectives};
+  \draw[figteal, line width=1.1pt, {Stealth[length=5pt]}-{Stealth[length=5pt]}]
+    ([yshift=-0.3cm]scratch.east) -- ([yshift=-0.3cm]remote.west) node[midway, above=1pt, text=figteal, font=\sffamily\figtext\bfseries] {NoC};
 
   % Scratchpad <-> registers
-  \draw[figarrow, figgreen] (0.75, -3.5) -- ++(0, -0.75) node[midway, left, sub] {Load};
-  \draw[figarrow, figgreen] (1.25, -4.25) -- ++(0, 0.75) node[midway, right, sub] {Store};
+  \draw[figarrow, figpurple] (0.75, -3.5) -- ++(0, -0.75) node[midway, left, sub] {Load};
+  \draw[figarrow, figpurple] (1.25, -4.25) -- ++(0, 0.75) node[midway, right, sub] {Store};
   \node[anchor=west] at (2.2, -3.88) {\figcode{copy} to Registers $\cdot$ Tile Registers};
 
-  % Compute units: a vector unit and a matrix unit, both asynchronous on some targets
-  \node[level=2.9cm, minimum width=\W cm, draw=figmuted, fill=figsurface] (core) at (0, -4.25) {};
+  % Compute units (gray): a vector unit and a matrix unit, both asynchronous on some targets (green, synchronization)
+  \node[level=2.4cm, minimum width=\W cm, draw=figmuted, fill=figsurface] (core) at (0, -4.25) {};
   \node[title, text=figink, below=0.06cm of core.north] {Compute Units};
   \node[unit] (vector) at (0.2, -4.75) {};
   \node[unit] (matrix) at (4.35, -4.75) {};
-  \node[font=\sffamily\figtext\bfseries, below=0.05cm of vector.north] {Vector Unit};
-  \node[sub, align=center] at ([yshift=-0.02cm]vector.center) {Element-Wise Operations\\and Math Functions};
-  \node[text=figblue, align=center, above=0.04cm of vector.south] {Asynchronous Stores:\\\figcode{barrier}};
-  \node[font=\sffamily\figtext\bfseries, below=0.05cm of matrix.north] {Matrix Unit};
-  \node[sub, align=center] at ([yshift=-0.02cm]matrix.center) {Tile\\Multiply-Accumulate};
-  \node[text=figblue, align=center, above=0.04cm of matrix.south] {Asynchronous Tiles:\\\figcode{wait}};
+  \node[font=\sffamily\figtext\bfseries, below=0.05cm of vector.north] (vname) {Vector Unit};
+  \node[sub, align=center, below=0.02cm of vname] {Element-Wise Operations\\and Math Functions};
+  \node[text=figgreendark, align=center, above=0.04cm of vector.south] {Asynchronous on Some Targets};
+  \node[font=\sffamily\figtext\bfseries, below=0.05cm of matrix.north] (mname) {Matrix Unit};
+  \node[sub, align=center, below=0.02cm of mname] {Tile\\Multiply-Accumulate};
+  \node[text=figgreendark, align=center, above=0.04cm of matrix.south] {Asynchronous on Some Targets};
 \end{tikzpicture}
