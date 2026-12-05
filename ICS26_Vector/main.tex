@@ -44,6 +44,11 @@
 \input{codepalette}
 \input{codestyle}
 \input{figures/figstyle}
+% One float spacing everywhere: 4 pt from a figure or table to its caption, 10 pt from a float to the text.
+\captionsetup{aboveskip=4pt, belowskip=0pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\AtBeginDocument{\raggedbottom}  % columns end where their text ends, so no float gap stretches
 \captionsetup[table]{position=bottom}  % table captions below the table, as figure captions
 \usepackage{booktabs}
 \usepackage{colortbl}
@@ -95,7 +100,7 @@
 \email{torsten.hoefler@inf.ethz.ch}
 
 \begin{abstract}
-Coding agents learn native code from public corpora, so they underperform on emerging accelerators where public examples drop over three orders of magnitude below CPU vector units. Yet optimization strategies themselves already transfer across architectures. Only the architectural implementation rules, which recur across workloads, are missing. We present \textbf{Alloy}, a library of execution-checked kernel primitives across instruction set architectures that supplies target implementations without retraining, leaving scheduling to the agent. One lookup across six hardware families returns tested native code, a software lowering, or a rejection naming a legal alternative. On SoftHier (23 public files), Kimi~K3.1 agents that never run their kernels reach 37\% Pass@1 and 33\% $\ge 0.8\times$ expert speed with Alloy, versus 2\%/2\% with section-indexed manuals and 10\%/0\% unassisted. Manuals cut build errors but leave execution semantics implicit, causing 71\% hangs, which Alloy reduces to 8\%. Primitives enable optimization without replacing it: on general matrix multiplication (GEMM), Kimi~K3.1 reaches $\ge 0.8\times$ expert speed in 25\% of episodes versus 0\% for GPT-OSS~120b and GLM-5.3. On Tenstorrent Blackhole silicon, Alloy cuts the maximum absolute error of \texttt{log} from 0.0165 to $3.05\times 10^{-7}$ at 2.62$\times$ the stock latency. Alloy demonstrates that explicit hardware knowledge enables agent optimization and turns retargeting from per-model retraining into a one-time hardware specification.
+Coding agents learn native code from public corpora, so they underperform on emerging accelerators where public examples drop over three orders of magnitude below CPU vector units. Yet optimization strategies themselves already transfer across architectures. Only the architectural implementation rules, which recur across workloads, are missing. We present \textbf{Alloy}, a library of execution-checked kernel primitives across instruction set architectures that supplies target implementations without retraining, leaving scheduling to the agent. One lookup across six hardware families returns tested native code, a software lowering, or a rejection naming a legal alternative. On SoftHier (23 public files), Kimi~K3.1 agents that never run their kernels reach 37\% Pass@1 and 33\% $\ge 0.8\times$ expert speed with Alloy, versus 2\%/2\% with section-indexed manuals and 10\%/0\% unassisted. Manuals cut build errors but leave execution semantics implicit, causing 71\% hangs, which Alloy reduces to 8\%. Primitives enable optimization without replacing it: on general matrix multiplication (GEMM), Kimi~K3.1 reaches $\ge 0.8\times$ expert speed in 25\% of episodes versus 0\% for GPT-OSS~120b and GLM-5.3. On Tenstorrent Blackhole silicon, Alloy cuts the maximum absolute error of \texttt{log} from 0.0165 to $3.05\times 10^{-7}$ at 2.62$\times$ the stock latency. Alloy is a blueprint for retargeting agents until a processor has training data: the target supplies a small machine model, tested primitives that map the model to its instruction set, and a mapping of its components onto the model, and the agent writes C-family source around them.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
@@ -122,8 +127,8 @@ Coding agents learn native code from public corpora, so they underperform on eme
     >=Latex,
     gridbox/.style={draw=codetxt!85, line width=0.65pt},
     arr/.style={->, line width=1.05pt, rounded corners=2.8pt},
-    badge/.style={circle, inner sep=1.1pt, font=\figsans\bfseries\scriptsize, draw=#1, line width=0.75pt, fill=#1!16, text=#1!85!black},
-    lbl/.style={font=\figsans\footnotesize\bfseries, text=codetxt}
+    badge/.style={circle, inner sep=1.1pt, font=\figsans\bfseries\fignote, draw=#1, line width=0.75pt, fill=#1!16, text=#1!85!black},
+    lbl/.style={font=\figsans\fighead\bfseries, text=codetxt}
   ]
     % Col 1: Matrix A (4x4 grid, 1.36cm square; light orange row strip + active dark orange k-tile)
     \begin{scope}[shift={(0,0)}]
@@ -135,7 +140,7 @@ Coding agents learn native code from public corpora, so they underperform on eme
       \draw[steponecol, line width=1.05pt] (0.68,0.68) rectangle (1.02,1.02);
       \node[badge=steponecol] (b1) at (0.14, 1.78) {1};
       \node[lbl, anchor=west] at (0.31, 1.78) {Load $A$};
-      \node[font=\figsans\footnotesize, text=codetxt] at (0.68, -0.23) {\textbf{$A$} ($M{\times}K$)};
+      \node[font=\figsans\figtext, text=codetxt] at (0.68, -0.23) {\textbf{$A$} ($M{\times}K$)};
       \coordinate (AtileT) at (0.85, 1.02);
     \end{scope}
 
@@ -149,7 +154,7 @@ Coding agents learn native code from public corpora, so they underperform on eme
       \draw[steptwocol, line width=1.05pt] (0.68,0.34) rectangle (1.02,0.68);
       \node[badge=steptwocol] (b2) at (0.14, 1.78) {2};
       \node[lbl, anchor=west] at (0.31, 1.78) {Load $B$};
-      \node[font=\figsans\footnotesize, text=codetxt] at (0.68, -0.23) {\textbf{$B$} ($K{\times}N$)};
+      \node[font=\figsans\figtext, text=codetxt] at (0.68, -0.23) {\textbf{$B$} ($K{\times}N$)};
       \coordinate (BtileR) at (1.02, 0.51);
     \end{scope}
 
@@ -157,10 +162,10 @@ Coding agents learn native code from public corpora, so they underperform on eme
     \begin{scope}[shift={(4.46,0.26)}]
       \fill[hlthree] (0,0) rectangle (0.84,0.84);
       \draw[stepthreecol, line width=1.05pt] (0,0) rectangle (0.84,0.84);
-      \node[font=\figsans\footnotesize\bfseries, text=stepthreecol] at (0.42,0.42) {Acc};
-      \node[badge=stepthreecol] (b3) at (-0.28, 1.52) {3};
-      \node[lbl, anchor=west] at (-0.11, 1.52) {Accumulate};
-      \node[font=\figsans\scriptsize, text=tagtxt] at (0.42, -0.49) {$64{\times}64$};
+      \node[font=\figsans\figtext\bfseries, text=stepthreecol] at (0.42,0.42) {Acc};
+      \node[badge=stepthreecol] (b3) at (-0.58, 1.52) {3};
+      \node[lbl, anchor=west] at (-0.41, 1.52) {Accumulate};
+      \node[font=\figsans\fignote, text=tagtxt] at (0.42, -0.49) {$64{\times}64$};
       \coordinate (ACCinL) at (0, 0.42);
       \coordinate (ACCinT) at (0.42, 0.84);
       \coordinate (ACCout) at (0.84, 0.42);
@@ -174,7 +179,7 @@ Coding agents learn native code from public corpora, so they underperform on eme
       \draw[stepfourcol, line width=1.05pt] (0.68,0.68) rectangle (1.02,1.02);
       \node[badge=stepfourcol] (b4) at (0.14, 1.78) {4};
       \node[lbl, anchor=west] at (0.31, 1.78) {Store $C$};
-      \node[font=\figsans\footnotesize, text=codetxt] at (0.68, -0.23) {\textbf{$C$} ($M{\times}N$)};
+      \node[font=\figsans\figtext, text=codetxt] at (0.68, -0.23) {\textbf{$C$} ($M{\times}N$)};
       \coordinate (CtileL) at (0.68, 0.85);
     \end{scope}
 
@@ -204,7 +209,7 @@ Coding agents learn native code from public corpora, so they underperform on eme
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (c): NVIDIA Hopper (PTX)
-  \cpanelhdr{(c) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}{1 of 4 $k{=}16$ Steps (TMA+WGMMA)}
+  \cpanelhdr{(c) NVIDIA Hopper (PTX)}{1 of 4 $k{=}16$ Steps (TMA+WGMMA)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \crule{1}{hlone}{steponecol}{mbarrier.arrive.expect\_tx; \textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA];}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
@@ -214,7 +219,7 @@ Coding agents learn native code from public corpora, so they underperform on eme
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (d): AMD CDNA3 (HIP)
-  \cpanelhdr{(d) AMD CDNA3 (\texttt{gfx942}, HIP)}{1 of 8 $k{=}8$ Steps (2$\times$2 Wave64)}
+  \cpanelhdr{(d) AMD CDNA3 (HIP)}{1 of 8 $k{=}8$ Steps (2$\times$2 Wave64)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \crule{1}{hlone}{steponecol}{sA[r*8+(c\^{}(r\&7))] = *(long2*)(a + offA); // 16B load}
     \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\^{}(r\&7))] = *(long2*)(b + offB); // XOR LDS}
@@ -224,7 +229,7 @@ Coding agents learn native code from public corpora, so they underperform on eme
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (e): Tenstorrent Blackhole (Tensix)
-  \cpanelhdr{(e) Tenstorrent Blackhole (Tensix)}{1 of 8 $32^3$ Tiles (L1 CB + DST)}
+  \cpanelhdr{(e) Tenstorrent Tensix}{1 of 8 $32^3$ Tiles (L1 CB + DST)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}

@@ -19,13 +19,13 @@
 \providecommand{\asksh}[1]{\textcolor{figbrown}{\textbf{#1}}}
 \providecommand{\asklay}[1]{\textcolor{figcyan!60!black}{\textbf{#1}}}
 \begin{tikzpicture}[x=1pt, y=1pt,
-    code/.style={font=\ttfamily\fontsize{7.3}{8.5}\selectfont, text=codetxt, anchor=base west, inner sep=0pt},
-    num/.style={font=\figsans\fontsize{6.4}{7.4}\selectfont, text=codeln, anchor=base east, inner sep=0pt},
-    lab/.style={font=\figsans\fontsize{6.4}{7.4}\selectfont, text=codeln, anchor=base east, inner sep=0pt},
-    hdr/.style={font=\figsans\fontsize{7.6}{8.6}\selectfont\bfseries, text=codetxt, anchor=base west, inner sep=0pt},
-    tag/.style={font=\figsans\fontsize{6.4}{7.4}\selectfont, text=tagtxt, fill=tagbg, anchor=base east,
+    code/.style={font=\ttfamily\figcodesize, text=codetxt, anchor=base west, inner sep=0pt},
+    num/.style={font=\figsans\fignote, text=codeln, anchor=base east, inner sep=0pt},
+    lab/.style={font=\figsans\fignote, text=codeln, anchor=base east, inner sep=0pt},
+    hdr/.style={font=\figsans\fighead\bfseries, text=codetxt, anchor=base west, inner sep=0pt},
+    tag/.style={font=\figsans\fignote, text=tagtxt, fill=tagbg, anchor=base east,
       inner xsep=2pt, inner ysep=1.6pt},
-    flowlab/.style={font=\figsans\fontsize{6.4}{7.4}\selectfont, text=figmuted, anchor=west, inner sep=0pt}]
+    flowlab/.style={font=\figsans\fignote, text=figmuted, anchor=west, inner sep=0pt}]
   \pgfmathsetmacro{\W}{\columnwidth/1pt}
   \colorlet{askissuebg}{figpurplebg!45!white}
   \colorlet{askwaitbg}{figgreenbg!45!white}
@@ -53,7 +53,7 @@
   \askflow{-44.6}{-55.6}{Alloy Binds the Operands}
 
   % (b) the abstract instruction
-  \askpanel{-64.6}{(b) Abstract Instruction}{Typed Operands, Copy Returns a Handle}{4}
+  \askpanel{-64.6}{(b) Abstract Instruction}{Copy Returns a Handle}{4}
   \askrow{-69.8}{askissuebg}{figpurple}{1}{\askhdl{sync} $\leftarrow$ \askop{copy} \asksrc{X}, \askdst{Y}}{Issue}
   \askrow{-79.7}{askissuebg}{figpurple}{}{\ \ \asksrc{X}: \asksrc{global} \askty{f16}[\asksh{64$\times$64}]}{Source}
   \askrow{-89.6}{askissuebg}{figpurple}{}{\ \ \askdst{Y}: \askdst{shared} \askty{f16}[\asksh{64$\times$64}] \asklay{row\_major b128}}{Destination}

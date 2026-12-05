@@ -26,22 +26,28 @@
 \definecolor{figcyan}{HTML}{17BECF}
 \definecolor{figolive}{HTML}{BCBD22}
 \providecommand{\figcode}[1]{\texttt{#1}}
+% Text sizes of every figure, one scale: notes 8 pt (data labels, counts, line numbers, tags, arrow labels,
+% muted secondary lines), text 8.5 pt (ticks, legends, diagram text), heads 9 pt (the body text size) (axis titles, panel and box titles). Code inside figures is \figcodesize.
+\newcommand{\fignote}{\fontsize{8}{9}\selectfont}
+\newcommand{\figtext}{\fontsize{8.5}{10}\selectfont}
+\newcommand{\fighead}{\fontsize{9}{10.5}\selectfont}
+\newcommand{\figcodesize}{\fontsize{7.3}{8.5}\selectfont}
 \tikzset{
   figbox/.style={draw, line width=0.9pt, rectangle, inner sep=0pt},
   figarrow/.style={-{Stealth[length=5pt]}, line width=1.1pt},
 }
 % Data plots (figures/public_code.tex, e4_ladder.tex, e3_core.tex, e3_model_gain.tex, written by alloy-artifacts/experiments).
-% Text 7 pt, ticks and legends 6.5 pt, light grids behind the data, left and bottom axis lines only.
+% Axis titles \fighead, ticks and legends \figtext, light grids behind the data, left and bottom axis lines only.
 \RequirePackage{pgfplots}
 \pgfplotsset{compat=1.17}
 \pgfplotsset{
   figaxis/.style={
-    font=\sffamily\fontsize{7}{8}\selectfont, text=figink,
-    tick label style={font=\sffamily\fontsize{6.5}{7}\selectfont},
+    font=\sffamily\fighead, text=figink,
+    tick label style={font=\sffamily\figtext},
     axis line style={figmuted, line width=0.5pt}, tick style={figmuted, line width=0.5pt}, major tick length=2pt,
     scale only axis, axis lines*=left, ymajorgrids, yminorgrids, clip mode=individual,
     major grid style={figgray!45, line width=0.4pt}, minor grid style={figgray!25, line width=0.3pt},
-    legend style={font=\sffamily\fontsize{6.5}{7}\selectfont, draw=figgray, fill=white, inner sep=2pt,
+    legend style={font=\sffamily\figtext, draw=figgray, fill=white, inner sep=2pt,
       legend cell align=left, /tikz/every even column/.append style={column sep=3pt}},
   },
 }
