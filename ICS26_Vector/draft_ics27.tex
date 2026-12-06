@@ -37,10 +37,10 @@ Prior inference-time approaches occupy four points in this design space (Section
 Our approach places the boundary between a raw instruction (which omits operand preparation, layout rules, and waits) and a complete kernel (which entangles hardware rules with one workload's schedule). Each primitive is tested once per target SDK and serves every subsequent workload, while the agent retains full native source and schedule ownership and an external judge evaluates the resulting kernel. Alloy makes an unfamiliar target programmable at the native boundary for agents capable of scheduling it, while whole-kernel optimization remains the agent's own work (Section~\ref{sec:e3-results}).
 
 % Beat 5: Presentation -- Alloy, scope, evidence, and contributions.
-We instantiate this boundary in \textbf{Alloy} (Figure~\ref{fig:alloy-overview}), a cross-ISA library and lookup (\texttt{alloy\_isa}). The catalog covers \texttt{load}/\texttt{store}, \texttt{copy}, reductions, scans, \texttt{mma}, and elementary math across five substantive hardware families: CPU vector ISAs (AVX2, AVX-512, Neon, SVE, and RVV), NVIDIA Hopper, AMD CDNA2/3, Tenstorrent Tensix, and SoftHier, plus a two-kernel AArch64 SME layout prototype on the Quick Emulator (QEMU). Agent evaluation spans four accelerator targets (SoftHier, GH200, MI300A, and Tensix). Adding another target, such as NVIDIA Blackwell, needs only its own primitives and tests while keeping the lookup and agent unchanged. In summary, this paper makes three contributions:
+We instantiate this boundary in \textbf{Alloy} (Figure~\ref{fig:alloy-overview}), a cross-ISA library and lookup (\texttt{alloy\_isa}). The catalog covers \texttt{load}/\texttt{store}, \texttt{copy}, reductions, scans, \texttt{mma}, and elementary math across five tested hardware families: CPU vector ISAs (AVX2, AVX-512, Neon, SVE, and RVV), NVIDIA Hopper, AMD CDNA2/3, Tenstorrent Tensix, and SoftHier. Agent evaluation spans four accelerator targets (SoftHier, GH200, MI300A, and Tensix). Adding another target, such as NVIDIA Blackwell, needs only its own primitives and tests while keeping the lookup and agent unchanged. In summary, this paper makes three contributions:
 \begin{enumerate}
   \item \textbf{Pre-benchmark diagnosis of native-code scarcity and emerging-SDK documentation gaps.} Across 11 targets, public native anchors drop over three orders of magnitude (Figure~\ref{fig:public-code}). A 17-question per-role hardware-awareness check across open-weight and frontier closed-weight models shows that vendor manuals recover API names yet omit implicit blocking waits and silicon math bounds (Section~\ref{sec:motivation}).
-  \item \textbf{A native-boundary primitive library with toolchain-keyed test records.} Across five hardware families (plus an SME prototype), \texttt{alloy\_isa} maps one abstract machine to tested native code or selectable-accuracy software lowerings, attaches test records keyed by target, SDK, compiler, floating-point flags, and platform, rejects illegal requests with a legal alternative, and accounts explicitly for what the abstract machine drops (Sections~\ref{sec:lookup}--\ref{sec:limitations}).
+  \item \textbf{A native-boundary primitive library with toolchain-keyed test records.} Across five hardware families, \texttt{alloy\_isa} maps one abstract machine to tested native code or selectable-accuracy software lowerings, attaches test records keyed by target, SDK, compiler, floating-point flags, and platform, rejects illegal requests with a legal alternative, and accounts explicitly for what the abstract machine drops (Sections~\ref{sec:lookup}--\ref{sec:limitations}).
   \item \textbf{Controlled content-versus-form evaluation with and without target execution (RQ1--RQ4).} Across three open-weight models on SoftHier plus physical GH200 and MI300A contrasts (Sections~\ref{sec:agents}--\ref{sec:rq4}), verified content produces the decisive leap: static tested facts lift Kimi~K3.1's zero-execution fast$_{0.8}$ from 5\% to 55\% ($p=1.1\times10^{-6}$, tying interactive lookup at 68\%, $p=0.36$), while an optional sequence checker (\texttt{ask\_all}) adds no pass-rate gain (a candid design lesson). For weaker models, on-demand lookup stays essential: it raises Qwen3.8~27B Pass@1 from 17\% to 47\% ($p=7.3\times10^{-4}$) and lifts GPT-OSS~120b over static text (32\% vs.\ 15\%, $p=0.051$, engaging RedMulE at 40--142$\times$ higher speed). Under simulator feedback, Alloy keeps a 5$\times$ lead in hidden-seed fast$_{0.8}$ (27\% vs.\ 5\%, $p=2.0\times10^{-3}$) and cuts median runs to first pass from 6 to 1. \pending{Tensix, final 9 Qwen3.8 episodes, Claude Sonnet~5.5 zero-execution runs, and \texttt{tool-raw} grading}
 \end{enumerate}
 
@@ -119,7 +119,7 @@ Two target-specific rules keep the query vocabulary uniform across Table~\ref{ta
     SoftHier~\cite{softhier} (Snitch RV32~\cite{zaruba2021snitch}) & TCDM & iDMA~\cite{benz2024idma}; \texttt{idma} & Spatz~\cite{cavalcante2022spatz}, async stores & RedMulE~\cite{tortorella2022redmule}, async & iDMA copy, broadcast, reduction & 25 (20 operations) & f32, f16, bytes \\
     \bottomrule
   \end{tabularx}
-  \caption{Mapping of Alloy's five substantive hardware families onto the abstract machine and tested \texttt{alloy\_isa} entries per target (plus a two-kernel AArch64 SME layout prototype on QEMU; dashes mark absent roles, LDS is CDNA local data share, and TCDM is SoftHier tightly coupled data memory). All listed entries passed on their target: Neon, SVE, and RVV under QEMU, AVX2 on AMD Zen~2, AVX-512 on \pending{AVX-512 host} (15 f16 entries compile-only), Hopper on GH200, CDNA on MI300A/MI250, Tensix on \texttt{ttsim} (\texttt{tt-metal}~0.8x) plus Blackhole silicon math probes (\texttt{tt-metal}~0.63), and SoftHier on GVSoC.}
+  \caption{Mapping of Alloy's five tested hardware families onto the abstract machine and \texttt{alloy\_isa} entries per target (dashes mark absent roles, LDS is CDNA local data share, and TCDM is SoftHier tightly coupled data memory). All listed entries passed on their target: Neon, SVE, and RVV under the Quick Emulator (QEMU), AVX2 on AMD Zen~2, AVX-512 on \pending{AVX-512 host} (15 f16 entries compile-only), Hopper on GH200, CDNA on MI300A/MI250, Tensix on \texttt{ttsim} (\texttt{tt-metal}~0.8x) plus Blackhole silicon math probes (\texttt{tt-metal}~0.63), and SoftHier on GVSoC.}
   \label{tab:model-map}\label{tab:lookup-coverage}
 \end{table*}
 
@@ -187,7 +187,7 @@ Elementary functions use the same lookup as data movement and \texttt{mma}. Wher
 \subsection{Scope, Cost, and Restrictions}
 \label{sec:limitations}
 
-Alloy ships no compiler backend and no autotuner: the schedule, surrounding host code, and compiler flags remain with the agent or caller. Consistent with prior compiler-flag tuning studies~\cite{opentuner,milepost,funcytuner}, our offline CPU spelling and code-generation sweeps (archived in the artifact) confirm that fixed-schedule lowering spellings sit near measurement noise while parallelization dominates. Alloy tests the primitives it returns, math accuracy over stated domains (exhaustive across all $2^{32}$ FP32 inputs on x86, and $2^{17}$ stratified samples elsewhere), and declared \texttt{ask\_all} sequences. The external judge tests everything else, including loop nests, pointers, schedules, and hidden inputs. Alloy therefore gives no whole-kernel race or deadlock guarantee, and running its catalog tests before deployment also catches silent compiler and simulator defects before agents encounter them (full bug logs are in the artifact). We also prototype two AArch64 SME layout-rejection rules on QEMU without runtime benchmarks, and this study leaves fixed-silicon renamed-interface experiments to future work.
+Alloy ships no compiler backend and no autotuner: the schedule, surrounding host code, and compiler flags remain with the agent or caller. Consistent with prior compiler-flag tuning studies~\cite{opentuner,milepost,funcytuner}, our offline CPU spelling and code-generation sweeps (archived in the artifact) confirm that fixed-schedule lowering spellings sit near measurement noise while parallelization dominates. Alloy tests the primitives it returns, math accuracy over stated domains (exhaustive across all $2^{32}$ FP32 inputs on x86, and $2^{17}$ stratified samples elsewhere), and declared \texttt{ask\_all} sequences. The external judge tests everything else, including loop nests, pointers, schedules, and hidden inputs. Alloy therefore gives no whole-kernel race or deadlock guarantee, and running its catalog tests before deployment also catches silent compiler and simulator defects before agents encounter them (full bug logs are in the artifact). This study leaves fixed-silicon renamed-interface experiments to future work.
 
 The four porting steps (Section~\ref{sec:bp-output}) are hand-written and compact: excluding blanks, comments, and tests, each accelerator family requires roughly 1,000--1,600 lines of catalog code (968 lines for Hopper and CDNA2/3 combined, 1,201 for SoftHier, and 1,594 for Tensix, with 168--519 lines of target tests; the five CPU vector ISAs share 3,766 lines). Table~\ref{tab:simplifications} lists what the abstract machine and \texttt{ask\_all} drop and where each fact lives instead.
 
@@ -350,33 +350,35 @@ Table~\ref{tab:related-compare} compares Alloy with the closest systems.
   \setlength{\tabcolsep}{0.9pt}
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.235\columnwidth}VcVcVcVcVc@{}}
     \toprule
-    \textbf{System} & \shortstack{\textbf{Multiple}\\\textbf{accelerators}} & \shortstack{\textbf{Agent}\\\textbf{writes}\\\textbf{schedule}} & \shortstack{\textbf{Layout}\\\textbf{and wait}\\\textbf{rules}} & \shortstack{\textbf{Checks}\\\textbf{written}\\\textbf{kernel}} & \shortstack{\textbf{No}\\\textbf{model}\\\textbf{training}} \\
+    \textbf{System} & \shortstack{\textbf{Multiple}\\\textbf{families}} & \shortstack{\textbf{Native}\\\textbf{code}\\\textbf{(no IR)}} & \shortstack{\textbf{Tested}\\\textbf{SDK}\\\textbf{rules}} & \shortstack{\textbf{Works}\\\textbf{without}\\\textbf{runs}} & \shortstack{\textbf{No}\\\textbf{model}\\\textbf{training}} \\
     \midrule
     \multicolumn{6}{@{}l}{\emph{Agent kernel generation}} \\
-    KernelCraft~\cite{nie2026kernelcraft} & \featpart & \featfull & \featpart & \featpart & \featfull \\ \trow
-    KernelEvolve~\cite{liao2025kernelevolve} & \featpart & \featfull & \featpart & \featpart & \featfull \\ \trow
-    Autocomp~\cite{hong2025autocomp} & \featpart & \featfull & \featabsent & \featpart & \featfull \\ \trow
-    Hawk~\cite{wen2026hawk} & \featpart & \featfull & \featabsent & \featpart & \featfull \\ \trow
-    Contour~\cite{gao2026contour} & \featpart & \featpart & \featpart & \featfull & \featfull \\ \trow
-    Kevin~\cite{baronio2026kevin} & \featpart & \featfull & \featabsent & \featpart & \featabsent \\ \trow
-    CUDA-L1~\cite{li2026cudal1} & \featpart & \featfull & \featabsent & \featpart & \featabsent \\
+    KernelCraft~\cite{nie2026kernelcraft} & \featpart & \featfull & \featabsent & \featabsent & \featfull \\ \trow
+    KernelEvolve~\cite{liao2025kernelevolve} & \featpart & \featfull & \featpart & \featabsent & \featfull \\ \trow
+    Autocomp~\cite{hong2025autocomp} & \featpart & \featfull & \featabsent & \featabsent & \featfull \\ \trow
+    Hawk~\cite{wen2026hawk} & \featpart & \featfull & \featfull & \featabsent & \featfull \\ \trow
+    AscendEvolve~\cite{chen2026ascendevolve} & \featpart & \featfull & \featfull & \featabsent & \featfull \\ \trow
+    Chun~\cite{chun2026npuloop} & \featpart & \featfull & \featfull & \featabsent & \featfull \\ \trow
+    Contour~\cite{gao2026contour} & \featpart & \featabsent & \featfull & \featfull & \featfull \\ \trow
+    Kevin~\cite{baronio2026kevin} & \featpart & \featfull & \featabsent & \featabsent & \featabsent \\ \trow
+    CUDA-L1~\cite{li2026cudal1} & \featpart & \featfull & \featabsent & \featabsent & \featabsent \\
     \midrule
-    \multicolumn{6}{@{}l}{\emph{Kernel languages and portability libraries}} \\
-    SyclKittens~\cite{jiang2026syclkittens} & \featpart & \featfull & \featpart & \featabsent & \featfull \\ \trow
-    CuTeGen~\cite{saba2026cutegen} & \featpart & \featfull & \featpart & \featpart & \featfull \\ \trow
-    CUTLASS/CuTe~\cite{cutlass} & \featpart & \featfull & \featpart & \featabsent & \featfull \\ \trow
-    ThunderKittens~\cite{spector2024thunderkittens} & \featpart & \featfull & \featpart & \featabsent & \featfull \\ \trow
-    Highway~\cite{google-highway} & \featpart & \featfull & \featpart & \featabsent & \featfull \\ \trow
-    Exo~2~\cite{ikarashi2025exo2} & \featpart & \featfull & \featabsent & \featfull & \featfull \\
+    \multicolumn{6}{@{}l}{\emph{Kernel languages, lifting, and libraries}} \\
+    SyclKittens~\cite{jiang2026syclkittens} & \featpart & \featabsent & \featpart & \featabsent & \featfull \\ \trow
+    CuTeGen~\cite{saba2026cutegen} & \featpart & \featabsent & \featpart & \featabsent & \featfull \\ \trow
+    Teal~\cite{chandran2026teal} & \featpart & \featabsent & \featfull & \featfull & \featfull \\ \trow
+    CUTLASS/CuTe~\cite{cutlass} & \featpart & \featabsent & \featpart & -- & \featfull \\ \trow
+    ThunderKittens~\cite{spector2024thunderkittens} & \featpart & \featabsent & \featpart & -- & \featfull \\ \trow
+    Exo~2~\cite{ikarashi2025exo2} & \featpart & \featabsent & \featfull & -- & \featfull \\
     \midrule
-    \multicolumn{6}{@{}l}{\emph{Synchronization checking}} \\
-    AccelSync~\cite{an2026accelsync} & \featpart & \featfull & \featpart & \featfull & \featfull \\ \trow
-    TensorRace~\cite{yang2026tensorrace} & \featpart & \featfull & \featpart & \featfull & \featfull \\
+    \multicolumn{6}{@{}l}{\emph{Whole-kernel synchronization verifiers}} \\
+    AccelSync~\cite{an2026accelsync} & \featpart & \featfull & \featfull & -- & \featfull \\ \trow
+    TensorRace~\cite{yang2026tensorrace} & \featpart & \featfull & \featfull & -- & \featfull \\
     \midrule
-    \textbf{Alloy} & \featfull$^{\dagger}$ & \featfull & \featfull & \featabsent & \featfull \\
+    \textbf{Alloy} & \featfull$^{\dagger}$ & \featfull & \featfull & \featfull & \featfull \\
     \bottomrule
   \end{tabular}
-  \caption{Comparison with prior systems (\featfull~full, \featpart~partial, \featabsent~absent): multi-family coverage (CPU SIMD, GPU tensor cores, and spatial accelerators), agent-owned scheduling, layout and wait rules, whole-kernel verification, and training-free operation. $^{\dagger}$Catalog spans five substantive families (plus an SME prototype), and agent evaluation covers SoftHier, GH200, MI300A, and Tensix.}
+  \caption{Comparison with prior systems (\featfull~full, \featpart~partial, \featabsent~absent, -- not an agent loop): multi-family coverage (CPU SIMD, GPU tensor cores, and spatial accelerators), bare native C/CUDA/HIP/Metalium emission without a compiler IR or vendor DSL, execution-tested SDK rules, zero-execution kernel synthesis, and training-free operation. $^{\dagger}$Tested catalog spans five hardware families, and agent evaluation covers SoftHier, GH200, MI300A, and Tensix. Unlike Contour, Teal, Exo~2, AccelSync, and TensorRace, Alloy does not statically verify finished whole kernels.}
   \label{tab:related-compare}
 \end{table}
 
