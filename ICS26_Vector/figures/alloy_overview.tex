@@ -31,13 +31,12 @@
   \node[font=\figtext\sffamily, text=figink, anchor=north] at ($(catalog.north)+(0,-8*\u)$) {\textbf{Primitive Catalog}};
   \node[font=\fignote\sffamily, text=figmuted, anchor=north, align=center] at ($(catalog.north)+(0,-36*\u)$) {Copy $\cdot$ Reduce\\Matrix Multiply\\Scan $\cdot$ Math};
 
-  % Target chips, 3 columns by 2 rows
+  % Target chips: 5 tested hardware families (3 top row, 2 wider bottom row)
   \node[chip, anchor=north west] (t0) at ($(catalog.north east)+(16*\u,0)$) {Vector ISAs};
-  \node[chip, right=12*\u of t0] (t1) {Arm SME};
-  \node[chip, right=12*\u of t1] (t2) {Hopper};
-  \node[chip, below=12*\u of t0] (t3) {CDNA2/3};
-  \node[chip, right=12*\u of t3] (t4) {Tensix};
-  \node[chip, right=12*\u of t4] (t5) {SoftHier};
+  \node[chip, right=12*\u of t0] (t1) {Hopper};
+  \node[chip, right=12*\u of t1] (t2) {CDNA2/3};
+  \node[chip, minimum width=174*\u, below=12*\u of t0.south west, anchor=north west] (t3) {Tensix};
+  \node[chip, minimum width=174*\u, right=12*\u of t3] (t4) {SoftHier};
 
   % Realization band
   \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=106*\u, anchor=north west] (out) at (0,-304*\u) {};
