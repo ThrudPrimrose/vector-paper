@@ -2,8 +2,8 @@
 % One Hopper copy from query to hardware (fig:ask-mapping), top to bottom: (a) the two ask requests, (b) the abstract
 % instruction with typed operands, (c) the PTX Alloy returns. Drawn like Fig. 1's code panels (codestyle.tex): tinted
 % rows with a color bar, blue rows issue the copy, green rows wait on its handle. Colors (figstyle.tex): blue
-% operation (data movement), teal memory spaces, green handle and wait; inside an operand the type is red, the shape
-% brown, and the layout and swizzle purple. Sizes in pt, the width is \columnwidth.
+% operation (data movement), teal memory spaces, green handle and wait; inside an operand the type is gray, the shape
+% burnt orange (figshape), and the layout and swizzle purple. Sizes in pt, the width is \columnwidth.
 % check: alloy.isa ask sm90 copy --src global:f16:64x64 --dst shared:f16:64x64:row_major:b128
 %   :: mbarrier.arrive.expect_tx with 8192 bytes; cp.async.bulk.tensor.2d (alloy 39ef572)
 % check: alloy.isa ask sm90 wait --on mbarrier :: mbarrier.try_wait.parity
@@ -16,7 +16,7 @@
 \providecommand{\askdst}[1]{\textcolor{figteal}{\textbf{#1}}}
 \providecommand{\askhdl}[1]{\textcolor{figgreendark}{\textbf{#1}}}
 \providecommand{\askty}[1]{\textcolor{figmuted}{\textbf{#1}}}
-\providecommand{\asksh}[1]{\textcolor{figbrown}{\textbf{#1}}}
+\providecommand{\asksh}[1]{\textcolor{figshape}{\textbf{#1}}}
 \providecommand{\asklay}[1]{\textcolor{figpurpledark}{\textbf{#1}}}
 \begin{tikzpicture}[x=1pt, y=1pt,
     code/.style={font=\ttfamily\figcodesize, text=codetxt, anchor=base west, inner sep=0pt},

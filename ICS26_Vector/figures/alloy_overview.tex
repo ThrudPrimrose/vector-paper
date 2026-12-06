@@ -1,6 +1,7 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
 % Alloy overview: agent, kernel-primitive lookup, target implementation, external judge (top to bottom).
-% Neutral except Alloy (blue, the system this paper adds) and the two outcomes (green tested code, red rejection).
+% Neutral except Alloy (light blue, the system this paper adds) and the two outcomes (light green tested code and
+% waits, light red rejection). Text keeps its ink colors.
 % Sizes are in units u = column width / 600, offsets below an anchor are negative. Styles and colors: figstyle.tex.
 \begin{tikzpicture}
   \pgfmathsetlengthmacro{\u}{\columnwidth/600}
@@ -19,7 +20,7 @@
   \node[sub] at ($(agent.north)+(0,-30*\u)$) {Tile $\cdot$ Fuse $\cdot$ Pipeline: Whole-Program Decisions};
 
   % Alloy lookup band
-  \node[figbox, draw=figink, line width=1pt, fill=figsurface, minimum width=600*\u, minimum height=170*\u, anchor=north west] (lookup) at (0,-96*\u) {};
+  \node[figbox, draw=figblue!70, line width=1pt, fill=figbluebg, minimum width=600*\u, minimum height=170*\u, anchor=north west] (lookup) at (0,-96*\u) {};
   \node[ttl, text=figink] at ($(lookup.north)+(0,-5*\u)$) {\textbf{Alloy}: Kernel-Primitive Lookup};
 
   % Query arrow
@@ -32,7 +33,7 @@
 
   % Target chips, 3 columns by 2 rows
   \node[chip, anchor=north west] (t0) at ($(catalog.north east)+(16*\u,0)$) {Vector ISAs};
-  \node[chip, right=12*\u of t0] (t1) {AArch64 SME};
+  \node[chip, right=12*\u of t0] (t1) {Arm SME};
   \node[chip, right=12*\u of t1] (t2) {Hopper};
   \node[chip, below=12*\u of t0] (t3) {CDNA2/3};
   \node[chip, right=12*\u of t3] (t4) {Tensix};
@@ -42,8 +43,8 @@
   \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=106*\u, anchor=north west] (out) at (0,-304*\u) {};
   \draw[arr, draw=figink] (lookup.south) -- node[lbl, pos=0.5, xshift=12*\u] {Answer per Request} (out.north);
   \node[ttl, text=figink] at ($(out.north)+(0,-5*\u)$) {\textbf{Target Implementation}: Code, Layout, Waits, Record};
-  \node[outcome, draw=figmuted, fill=white, text=figink, anchor=north west] (native) at ($(out.north west)+(14*\u,-44*\u)$) {$\checkmark$ Tested Code + Waits\\(Native or Software Lowering)};
-  \node[outcome, draw=figred, fill=figredbg, text=figreddark, right=12*\u of native] (refuse) {$\times$ Rejection\\+ Legal Alternative};
+  \node[outcome, draw=figgreen!60, fill=figgreenbg!60!white, text=figgreendark, anchor=north west] (native) at ($(out.north west)+(14*\u,-44*\u)$) {$\checkmark$ Tested Code + Waits\\(Native or Software Lowering)};
+  \node[outcome, draw=figred!60, fill=figredbg!60!white, text=figreddark, right=12*\u of native] (refuse) {$\times$ Rejection\\+ Legal Alternative};
 
   % External judge
   \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-454*\u) {};
