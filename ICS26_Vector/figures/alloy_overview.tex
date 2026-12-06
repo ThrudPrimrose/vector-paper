@@ -1,53 +1,53 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
-% Alloy overview: agent, kernel-primitive lookup, target implementation, external judge (top to bottom).
-% Neutral except Alloy (light blue, the system this paper adds) and the two outcomes (light green tested code and
-% waits, light red rejection). Text keeps its ink colors.
-% Sizes are in units u = column width / 600, offsets below an anchor are negative. Styles and colors: figstyle.tex.
+% Alloy overview: toolchain-keyed verified catalog -> adaptive delivery (static docs-facts vs interactive alloy_isa)
+% -> coding agent emitting bare native code -> external judge.
+% Sizes in units u = column width / 600. Colors and styles: figstyle.tex.
 \begin{tikzpicture}
   \pgfmathsetlengthmacro{\u}{\columnwidth/600}
   \tikzset{
     ttl/.style={font=\fighead\sffamily, anchor=north},
     sub/.style={font=\fignote\sffamily, text=figmuted, anchor=north},
-    chip/.style={figbox, draw=figmuted, fill=white, line width=0.6pt, minimum width=112*\u, minimum height=51*\u,
-      font=\figtext\sffamily\bfseries, text=figink, align=center},
-    outcome/.style={figbox, minimum width=280*\u, minimum height=48*\u, font=\fignote\sffamily\bfseries, align=center},
-    lbl/.style={font=\fignote\sffamily, text=figmuted, anchor=west},
+    chip/.style={figbox, draw=figmuted, fill=white, line width=0.55pt, minimum width=106*\u, minimum height=34*\u,
+      font=\fignote\sffamily\bfseries, text=figink, align=center},
+    branch/.style={figbox, minimum width=286*\u, minimum height=118*\u, anchor=north west},
     arr/.style={figarrow, line width=1pt}}
 
-  % Agent band
-  \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=58*\u, anchor=north west] (agent) at (0,-0*\u) {};
-  \node[ttl, text=figink] at ($(agent.north)+(0,-4*\u)$) {\textbf{Agent}: Computation and Schedule};
-  \node[sub] at ($(agent.north)+(0,-30*\u)$) {Tile $\cdot$ Fuse $\cdot$ Pipeline: Whole-Program Decisions};
+  % Band 1: Verified Provenance (built once per target SDK)
+  \node[figbox, draw=figblue!75, line width=1pt, fill=figbluebg, minimum width=600*\u, minimum height=114*\u, anchor=north west] (cat) at (0,0) {};
+  \node[ttl, text=figink] at ($(cat.north)+(0,-5*\u)$) {\textbf{Alloy}: Execution-Verified Primitive Catalog};
+  \node[sub] at ($(cat.north)+(0,-31*\u)$) {Tested on HW/Sim $\cdot$ Keyed by (Target, SDK, Compiler, Flags)};
+  \node[chip, anchor=north west] (c0) at ($(cat.north west)+(14*\u,-62*\u)$) {Vector ISAs};
+  \node[chip, right=10*\u of c0] (c1) {Hopper};
+  \node[chip, right=10*\u of c1] (c2) {CDNA2/3};
+  \node[chip, right=10*\u of c2] (c3) {Tensix};
+  \node[chip, right=10*\u of c3] (c4) {SoftHier};
 
-  % Alloy lookup band
-  \node[figbox, draw=figblue!70, line width=1pt, fill=figbluebg, minimum width=600*\u, minimum height=170*\u, anchor=north west] (lookup) at (0,-96*\u) {};
-  \node[ttl, text=figink] at ($(lookup.north)+(0,-5*\u)$) {\textbf{Alloy}: Kernel-Primitive Lookup};
+  % Band 2: Adaptive Delivery (two views from the same verified catalog)
+  \node[branch, draw=figgreen!65, line width=0.9pt, fill=figgreenbg!55!white] (static) at (0,-152*\u) {};
+  \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {Static View (\figcode{docs-facts})};
+  \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(static.north)+(0,-34*\u)$)
+    {Compiled Markdown fact sheet\\[-1pt]\textbf{Enough:} frontier model,\\[-1pt]compact catalog (Kimi: 55\%)};
 
-  % Query arrow
-  \draw[arr, draw=figink] (agent.south) -- node[lbl, pos=0.5, xshift=12*\u] {Target, Operation, Operands} (lookup.north);
+  \node[branch, draw=figblue!75, line width=0.9pt, fill=white] (tool) at (314*\u,-152*\u) {};
+  \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {Interactive Tool (\figcode{alloy\_isa})};
+  \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(tool.north)+(0,-34*\u)$)
+    {On-demand lookup + rejections\\[-1pt]\textbf{Needed:} weaker models, large\\[-1pt]catalogs, $-$38--49\% probe spend};
 
-  % Catalog card
-  \node[figbox, draw=figmuted, fill=white, line width=0.6pt, minimum width=190*\u, minimum height=114*\u, anchor=north west] (catalog) at ($(lookup.north west)+(14*\u,-42*\u)$) {};
-  \node[font=\figtext\sffamily, text=figink, anchor=north] at ($(catalog.north)+(0,-8*\u)$) {\textbf{Primitive Catalog}};
-  \node[font=\fignote\sffamily, text=figmuted, anchor=north, align=center] at ($(catalog.north)+(0,-36*\u)$) {Copy $\cdot$ Reduce\\Matrix Multiply\\Scan $\cdot$ Math};
+  % Fork arrows from catalog to both delivery views (centered at x=143u and x=457u)
+  \draw[arr, draw=figink] (143*\u,-114*\u) -- (static.north);
+  \draw[arr, draw=figink] (457*\u,-114*\u) -- (tool.north);
+  \node[font=\fignote\sffamily\bfseries, text=figmuted, fill=white, inner sep=1.5pt] at (300*\u,-133*\u) {Adaptive Delivery};
 
-  % Target chips: 5 tested hardware families (3 top row, 2 wider bottom row)
-  \node[chip, anchor=north west] (t0) at ($(catalog.north east)+(16*\u,0)$) {Vector ISAs};
-  \node[chip, right=12*\u of t0] (t1) {Hopper};
-  \node[chip, right=12*\u of t1] (t2) {CDNA2/3};
-  \node[chip, minimum width=174*\u, below=12*\u of t0.south west, anchor=north west] (t3) {Tensix};
-  \node[chip, minimum width=174*\u, right=12*\u of t3] (t4) {SoftHier};
+  % Band 3: Coding Agent (bare native code boundary)
+  \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=66*\u, anchor=north west] (agent) at (0,-308*\u) {};
+  \node[ttl, text=figink] at ($(agent.north)+(0,-6*\u)$) {\textbf{Coding Agent}: Native Kernel (C / CUDA / HIP / Metalium)};
+  \node[sub] at ($(agent.north)+(0,-33*\u)$) {Owns Tiling $\cdot$ Fusion $\cdot$ Pipelining (No IR, No Compiler Backend)};
+  \draw[arr, draw=figink] (static.south) -- (143*\u,-308*\u);
+  \draw[arr, draw=figink] (tool.south) -- (457*\u,-308*\u);
 
-  % Realization band
-  \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=106*\u, anchor=north west] (out) at (0,-304*\u) {};
-  \draw[arr, draw=figink] (lookup.south) -- node[lbl, pos=0.5, xshift=12*\u] {Answer per Request} (out.north);
-  \node[ttl, text=figink] at ($(out.north)+(0,-5*\u)$) {\textbf{Target Implementation}: Code, Layout, Waits, Record};
-  \node[outcome, draw=figgreen!60, fill=figgreenbg!60!white, text=figgreendark, anchor=north west] (native) at ($(out.north west)+(14*\u,-44*\u)$) {\ding{51} Tested Code + Waits\\(Native or Software Lowering)};
-  \node[outcome, draw=figred!60, fill=figredbg!60!white, text=figreddark, right=12*\u of native] (refuse) {\ding{55} Rejection\\+ Legal Alternative};
-
-  % External judge
-  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-454*\u) {};
-  \draw[arr, draw=figink] (out.south) -- node[lbl, pos=0.5, xshift=12*\u] {The Agent's Full Kernel} (judge.north);
-  \node[ttl, text=figink] at ($(judge.north)+(0,-5*\u)$) {\textbf{External Judge}: Full Kernel};
-  \node[sub] at ($(judge.north)+(0,-30*\u)$) {Hidden-Input Correctness and Performance};
+  % Band 4: External Judge
+  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=54*\u, anchor=north west] (judge) at (0,-406*\u) {};
+  \draw[arr, draw=figink] (agent.south) -- (judge.north);
+  \node[ttl, text=figink] at ($(judge.north)+(0,-5*\u)$) {\textbf{External Judge}: Hidden-Input Correctness \& Speed};
+  \node[sub] at ($(judge.north)+(0,-29*\u)$) {Verifies Whole-Kernel Schedule Offline (Zero Runs During Synthesis)};
 \end{tikzpicture}
