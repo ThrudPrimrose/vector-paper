@@ -43,8 +43,8 @@
   \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=106*\u, anchor=north west] (out) at (0,-304*\u) {};
   \draw[arr, draw=figink] (lookup.south) -- node[lbl, pos=0.5, xshift=12*\u] {Answer per Request} (out.north);
   \node[ttl, text=figink] at ($(out.north)+(0,-5*\u)$) {\textbf{Target Implementation}: Code, Layout, Waits, Record};
-  \node[outcome, draw=figgreen!60, fill=figgreenbg!60!white, text=figgreendark, anchor=north west] (native) at ($(out.north west)+(14*\u,-44*\u)$) {$\checkmark$ Tested Code + Waits\\(Native or Software Lowering)};
-  \node[outcome, draw=figred!60, fill=figredbg!60!white, text=figreddark, right=12*\u of native] (refuse) {$\times$ Rejection\\+ Legal Alternative};
+  \node[outcome, draw=figgreen!60, fill=figgreenbg!60!white, text=figgreendark, anchor=north west] (native) at ($(out.north west)+(14*\u,-44*\u)$) {\ding{51} Tested Code + Waits\\(Native or Software Lowering)};
+  \node[outcome, draw=figred!60, fill=figredbg!60!white, text=figreddark, right=12*\u of native] (refuse) {\ding{55} Rejection\\+ Legal Alternative};
 
   % External judge
   \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-454*\u) {};

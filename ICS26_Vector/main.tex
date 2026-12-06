@@ -26,7 +26,7 @@
 \acmYear{2027}
 \acmDOI{XXXXXXX.XXXXXXX}
 \acmConference[ICS '27]{The 41st ACM International Conference on
-  Supercomputing}{June 5--11, 2027}{Atlanta, GA, USA}
+  Supercomputing}{June 5--8, 2027}{Atlanta, GA, USA}
 \acmISBN{000-0-0000-0000-0/00/00}
 \settopmatter{printfolios=true, printacmref=false}
 \else
@@ -101,7 +101,7 @@
 \email{torsten.hoefler@inf.ethz.ch}
 
 \begin{abstract}
-Public files that call the native instructions of emerging accelerators are over three orders of magnitude fewer than for the largest CPU vector ISAs, and coding agents have few examples of them. \pending{hardware-awareness questionnaire: what each model knows of each target without tools} Optimization strategies such as tiling and pipelining are shared across architectures, whereas the architectural implementation rules of one target recur across its workloads. We present \textbf{Alloy}, a library of execution-checked kernel primitives across instruction set architectures that supplies target implementations without retraining, leaving scheduling to the agent. For each request, Alloy returns tested native code, a software lowering, or a rejection naming a legal alternative. We implement it for six hardware families. On SoftHier (23 public files), Kimi~K3.1 agents that never run their kernels pass in 37\% of episodes with Alloy, and 33\% of all episodes pass at $\ge 0.8\times$ expert speed, versus 2\% and 2\% with section-indexed manuals and compile checks and 10\% and 0\% unassisted. \pending{Tensix, MI300A, and GH200 runs with GPT-OSS~120b, Qwen, Kimi~K3.1, and GLM-5.3} Manuals with compile checks cut build errors but leave execution semantics implicit, and 73\% of Kimi~K3.1's episodes hang, against 8\% with Alloy. Primitives enable optimization without replacing it: on GEMM, Kimi~K3.1 reaches $\ge 0.8\times$ expert speed in 25\% of episodes versus 0\% for GPT-OSS~120b and GLM-5.3. On Tenstorrent Blackhole silicon, Alloy cuts the maximum absolute error of \texttt{log} from 0.0165 to $3.05\times 10^{-7}$ at 2.62$\times$ the latency of the SDK's \texttt{log\_tile}. Alloy is a blueprint for retargeting agents until a processor has training data: the target supplies a small machine model, tested primitives that map the model to its instruction set, and a mapping of its components onto the model, and the agent writes C-family source around them.
+Coding agents write fast native kernels on mainstream GPUs, yet fail on emerging accelerators where public code is scarce and manuals omit runtime behavior. Even with full vendor manuals and compile checks, agents misread implicit blocking waits and numerical limits, causing 73\% of Kimi~K3.1's kernels to hang on SoftHier, a simulated research RISC-V cluster accelerator. Pretrained agents already know how to tile, fuse, and pipeline, yet lack execution-verified knowledge at the native-primitive boundary. We present \textbf{Alloy}, a library of tested kernel primitives spanning six hardware families across CPU vector units, GPU tensor cores, and spatial accelerators behind one abstract machine. Alloy returns execution-checked native code, software lowerings, or constraint rejections with toolchain-keyed test records, leaving whole-kernel scheduling to the agent. While agents already pass up to 75\% unassisted on well-documented GPUs (GH200 and MI300A), on SoftHier (23 public files) Alloy lifts Kimi~K3.1's expert-speed rate without target execution from 3\% to 33\% (cutting hangs to 8\%), raises Qwen3.8~27B Pass@1 from 17\% to 47\%, and holds a 5$\times$ lead under simulator feedback (27\% vs.\ 5\%, $p=10^{-3}$, 6$\times$ fewer runs to pass). Controlled ablations separate content from form: static checked facts suffice for Kimi~K3.1 (55\%, $p=6\times10^{-7}$), whereas interactive lookup reaches 68\% and doubles GPT-OSS~120b's Pass@1 over static text (32\% vs.\ 15\%, 40--142$\times$ faster).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
@@ -202,7 +202,7 @@ Public files that call the native instructions of emerging accelerators are over
   % Panel (b): x86 AVX-512
   \cpanelhdr{(b) x86 AVX-512 (C Intrinsics)}{1$\times$16$\times$64 Slice (256/Tile)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \cplain{1}{\textcolor{codekw}{\textbf{for}} (int p = 0; p < 64; ++p) \{}
+    \cplain{1}{\textcolor{codekw}{\textbf{for}} (int p = k; p < k + 64; ++p) \{}
     \crule{2}{hlone}{steponecol}{\ \ \_\_m512 va = \textcolor{codeann}{\textbf{\_mm512\_set1\_ps}}(a[i*K + p]);}
     \crule{3}{hltwo}{steptwocol}{\ \ \_\_m512 vb = \textcolor{codeann}{\textbf{\_mm512\_loadu\_ps}}(\&b[p*N + j]);}
     \crule{4}{hlthree}{stepthreecol}{\ \ acc = \textcolor{codeann}{\textbf{\_mm512\_fmadd\_ps}}(va, vb, acc); \}}
@@ -216,30 +216,30 @@ Public files that call the native instructions of emerging accelerators are over
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
     \cplain{3}{L: mbarrier.try\_wait.parity p,[bar],ph; @!p bra L;}
     \crule{4}{hlthree}{stepthreecol}{wgmma.fence; \textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}} d,da,db;}
-    \crule{5}{hlfour}{stepfourcol}{wgmma.commit\_group; \textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.v2 [C],d;}
+    \crule{5}{hlfour}{stepfourcol}{wgmma.commit\_group; \textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.v2 [C],\{d0,d1\};}
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (d): AMD CDNA3 (HIP)
   \cpanelhdr{(d) AMD CDNA3 (HIP)}{1 of 8 $k{=}8$ Steps (2$\times$2 Wave64)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{steponecol}{sA[r*8+(c\^{}(r\&7))] = *(long2*)(a + offA); // 16B load}
-    \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\^{}(r\&7))] = *(long2*)(b + offB); // XOR LDS}
-    \cplain{3}{\_\_syncthreads(); half4 ca=ld\_b64(sA,iA), cb=ld\_b64(sB,iB);}
-    \crule{4}{hlthree}{stepthreecol}{acc = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca,cb,acc);}
+    \crule{1}{hlone}{steponecol}{sA[r*8+(c\textasciicircum(r\&7))] = *(long2*)(a + offA); // 16B load}
+    \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\textasciicircum(r\&7))] = *(long2*)(b + offB); // XOR LDS}
+    \cplain{3}{\_\_syncthreads(); long2 ca=sA[iA], cb=sB[iB]; // 16B}
+    \crule{4}{hlthree}{stepthreecol}{acc = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca.x,cb.x,acc);}
     \crule{5}{hlfour}{stepfourcol}{C[row*N + col] = acc[g];}
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (e): Tenstorrent Blackhole (Tensix)
-  \cpanelhdr{(e) Tenstorrent Tensix}{1 of 8 $32^3$ Tiles (L1 CB + DST)}
+  \cpanelhdr{(e) Tenstorrent Tensix}{1 of 8 $32{\times}32{\times}32$ Steps (L1 CB + DST)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}
     \crule{3}{hlthree}{stepthreecol}{tile\_regs\_acquire(); \textcolor{codeann}{\textbf{matmul\_tiles}}(c0,c1,0,0,0,false);}
     \crule{4}{hlfour}{stepfourcol}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0,c16);}
-    \cplain{5}{tile\_regs\_release();}
+    \cplain{5}{tile\_regs\_release(); \textcolor{codeann}{\textbf{cb\_push\_back}}(c16, 1);}
   \end{minipage}}
 
-  \caption{Same problem, different hardware: one $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ on four targets. Panel (a) gives the portable semantics, and panels (b)--(e) give each target's native code, in its own input types, for the same four steps (\stepone--\stepfour). Outer loops and boilerplate are elided, and Table~\ref{tab:lookup-coverage} gives the tested entries per target.}
+  \caption{Same problem, different hardware: one $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ on four targets. Panel (a) shows the portable semantics, and panels (b)--(e) show each target's native code for steps \stepone--\stepfour{} (instruction suffixes, vector bit-casts, boilerplate, and outer loops elided).}
   \Description{Single-column figure with a four-column TikZ diagram at top (matrix A light orange row strip with darker orange active tile step 1 Load A, matrix B light blue column strip with darker blue active tile step 2 Load B, red Acc tile step 3 Accumulate, matrix C green output square step 4 Store C) above five color-highlighted panels: (a) Logical Data and Math showing the four slice and matrix-product equations, followed by line-numbered native code blocks for (b) x86 AVX-512, (c) NVIDIA Hopper PTX, (d) AMD CDNA3 HIP, and (e) Tenstorrent Blackhole Tensix.}
   \label{fig:gemm64-teaser}
 \end{figure}
