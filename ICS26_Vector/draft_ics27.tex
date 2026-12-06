@@ -66,7 +66,7 @@ Running the same pre-benchmark check across three closed-weight Claude~5.5 tiers
 \subsection{One Primitive, Many Implementations}
 \label{sec:div-spellings}
 
-Under one fixed $64\times64\times64$ GEMM tile schedule (Figure~\ref{fig:gemm64-teaser}), native implementations diverge across three axes (Table~\ref{tab:model-map}, echoing cross-ISA tile and extension studies~\cite{cutlass,spector2024thunderkittens,chandran2026teal,huang2026kernelshift}): (i)~staging, swizzles, and waits (Hopper Tensor Memory Accelerator (TMA) \texttt{b128} and \texttt{wgmma}, CDNA3 matrix fused multiply-add (MFMA) XOR local data share (LDS) layouts, and SoftHier \texttt{iDMA} staging from high-bandwidth memory (HBM)~\cite{softhier,tortorella2022redmule}), (ii)~numerical formats (CDNA3 FNUZ 8-bit floating point (FP8, finite values, NaN, and unsigned zero) vs.\ Hopper Open Compute Project (OCP) FP8, RedMulE FP16-only accumulation, and Tensix TensorFloat-32 (TF32) truncation), and (iii)~absent or coarse elementary math (Section~\ref{sec:math-levels}).
+Under one fixed $64\times64\times64$ GEMM tile schedule (Figure~\ref{fig:gemm64-teaser}), native implementations diverge across three axes (Table~\ref{tab:model-map}, echoing cross-ISA tile and extension studies~\cite{cutlass,spector2024thunderkittens,chandran2026teal,huang2026kernelshift}): (i)~staging, swizzles, and waits (Hopper Tensor Memory Accelerator (TMA) \texttt{b128} and \texttt{wgmma}, CDNA3 matrix fused multiply-add (MFMA) XOR local data share (LDS) layouts, and SoftHier \texttt{iDMA} staging from high-bandwidth memory (HBM)~\cite{softhier,tortorella2022redmule}), (ii)~numerical formats (CDNA3 FNUZ 8-bit floating point (FP8, finite values, NaN, and unsigned zero) vs.\ Hopper Open Compute Project (OCP) FP8, RedMulE FP16-only accumulation, and Tensix TensorFloat-32 (TF32) truncation), and (iii)~absent or coarse elementary math (such as Tensix special function processing unit (SFPU) intrinsics, Section~\ref{sec:math-levels}).
 
 \paragraph{Separable architectural knowledge.}
 Three properties make these primitive-level divergences tractable without retraining. Each rule holds for every workload (one tested primitive per target serves both GEMM and attention, Section~\ref{sec:bp-output}), optimization strategies depend only on explicit scratchpad budgets and completion contracts (such as double buffering with $M \ge dS$), and schedule-coupled rules (barrier phases, issuing thread roles, register pressure) remain explicit notes and rejections whose residual impact Section~\ref{sec:rq1} measures.
@@ -92,29 +92,26 @@ Alloy does not introduce a new compiler IR or formal architecture description la
 Two target-specific rules keep the query vocabulary uniform across Table~\ref{tab:model-map}. Because CPU targets lack a software-managed scratchpad, a CPU \texttt{copy} loads global memory directly into vector registers. The \texttt{remote} space addresses another PE's scratchpad over the NoC (\texttt{copy} for one-sided put/get, and \texttt{broadcast} or \texttt{reduce\_add} for collectives), and is rejected on CDNA (no NoC) and Hopper (cluster distributed shared memory not yet modeled). Each scratchpad's byte budget comes from \texttt{limits}, while secondary capacities such as Tensix DST tiles and GPU register budgets appear in primitive notes and rejections so agents can size tiles statically.
 
 \begin{table*}[t]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.15}
-  \setlength{\tabcolsep}{3.5pt}
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.04}
+  \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\textwidth}{@{}%
-    >{\raggedright\arraybackslash}p{0.12\textwidth}%
-    >{\raggedright\arraybackslash}p{0.09\textwidth}%
-    >{\raggedright\arraybackslash}p{0.15\textwidth}%
-    >{\raggedright\arraybackslash}p{0.10\textwidth}%
-    >{\raggedright\arraybackslash}p{0.09\textwidth}%
-    >{\raggedright\arraybackslash}p{0.10\textwidth}%
-    >{\raggedright\arraybackslash}X%
-    >{\raggedright\arraybackslash}p{0.12\textwidth}@{}}
+    >{\raggedright\arraybackslash}p{0.145\textwidth}V%
+    >{\raggedright\arraybackslash}p{0.315\textwidth}V%
+    >{\raggedright\arraybackslash}p{0.185\textwidth}V%
+    >{\raggedright\arraybackslash}p{0.215\textwidth}V%
+    >{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Target} & \textbf{Scratchpad} & \textbf{Copy; \texttt{wait} on} & \textbf{Vector} & \textbf{Matrix} & \textbf{Remote (NoC)} & \textbf{Tested Entries} & \textbf{Types} \\
+    \textbf{Target} & \textbf{Scratchpad, Copy \& \texttt{wait} (+ NoC)} & \textbf{Vector / Matrix} & \textbf{Tested Entries} & \textbf{Types} \\
     \midrule
-    Vector ISAs & -- & -- & SIMD registers & -- & -- & AVX2 102, AVX-512 90 (+15 f16 compiled), Neon 102, SVE 105, RVV 99 & f64, f32, f16, i64, i32 \\
-    Hopper (\texttt{sm\_90a}) & Shared memory & TMA, \texttt{cp.async}; \texttt{mbarrier}, groups & Single-instruction, multiple-thread (SIMT) lanes & \texttt{wgmma}, async & -- & 31 + 3 TMA and \texttt{wgmma} GEMM tiles & f64, f32, f16, bf16, OCP FP8 \\
-    CDNA2/3 (\texttt{gfx90a}, \texttt{gfx942}) & LDS & LDS load; \texttt{vmcnt}, \texttt{lgkmcnt} & SIMT lanes & MFMA & -- & 31 + 3 LDS and MFMA GEMM tiles & f64, f32, f16, bf16, FNUZ FP8 \\
-    Tensix (Blackhole) & L1 circular buffers & NoC read; \texttt{noc}, \texttt{cb} & Special function processing unit & Matrix FPU & NoC write, multicast & 39 (77 operation--type pairs) & f32, bf16 \\
-    SoftHier~\cite{softhier} (Snitch RV32~\cite{zaruba2021snitch}) & TCDM & iDMA~\cite{benz2024idma}; \texttt{idma} & Spatz~\cite{cavalcante2022spatz}, async stores & RedMulE~\cite{tortorella2022redmule}, async & iDMA copy, broadcast, reduction & 25 (20 operations) & f32, f16, bytes \\
+    Vector ISAs & -- (global $\to$ SIMD regs) & SIMD regs / -- & 513 (AVX2 102, AVX-512 90+15$^{\ast}$, Neon 102, SVE 105, RVV 99) & f64--f16, i64/i32 \\ \trow
+    Hopper (\texttt{sm\_90a}) & SMEM; TMA, \texttt{cp.async}; \texttt{mbarrier}, groups & SIMT / \texttt{wgmma} (async) & 34 (31 + 3 TMA/\texttt{wgmma} tiles) & f64--f16, bf16, OCP FP8 \\ \trow
+    CDNA2/3 (\texttt{gfx90a/942}) & LDS; LDS load; \texttt{vmcnt}, \texttt{lgkmcnt} & SIMT / MFMA & 34 (31 + 3 LDS/MFMA tiles) & f64--f16, bf16, FNUZ FP8 \\ \trow
+    Tensix (Blackhole) & L1 CBs; NoC read/write/mcast; \texttt{noc}, \texttt{cb} & SFPU / Matrix FPU & 39 (77 op--type pairs) & f32, bf16 \\ \trow
+    SoftHier~\cite{softhier} (Snitch~\cite{zaruba2021snitch}) & TCDM; iDMA~\cite{benz2024idma} (copy/bcast/red); \texttt{idma} & Spatz~\cite{cavalcante2022spatz} / RedMulE~\cite{tortorella2022redmule} & 25 (20 ops) & f32, f16, bytes \\
     \bottomrule
   \end{tabularx}
-  \caption{Mapping of Alloy's five tested hardware families onto the abstract machine and \texttt{alloy\_isa} entries per target (dashes mark absent roles, LDS is CDNA local data share, and TCDM is SoftHier tightly coupled data memory). All listed entries passed on their target: CPU vector entries on native x86\_64 or the Quick Emulator (QEMU) (15 AVX-512 f16 entries compile-only), Hopper on GH200, CDNA on MI300A/MI250, Tensix on \texttt{ttsim} (\texttt{tt-metal}~0.8x) plus Blackhole silicon math probes (\texttt{tt-metal}~0.63), and SoftHier on GVSoC.}
+  \caption{Hardware-family mapping onto Alloy's four-role schema and tested \texttt{alloy\_isa} entries (LDS: local data share, TCDM: tightly coupled data memory, CB: circular buffer). Entries passed on native x86\_64 or Quick Emulator (QEMU) ($^{\ast}$15 AVX-512 f16 compile-only), GH200, MI300A/MI250, \texttt{ttsim} (\texttt{tt-metal}~0.8x) plus Blackhole silicon math probes (0.63), and GVSoC.}
   \label{tab:model-map}\label{tab:lookup-coverage}
 \end{table*}
 
@@ -171,21 +168,21 @@ Alloy ships no compiler backend and no autotuner: the schedule, surrounding host
 The four porting steps (Section~\ref{sec:bp-output}) are hand-written and compact: excluding blanks, comments, and tests, each accelerator family requires 1,000--1,600 lines of catalog code (968 lines for Hopper and CDNA2/3 combined, 1,201 for SoftHier, and 1,594 for Tensix, with 168--519 lines of target tests). Table~\ref{tab:simplifications} lists what the abstract machine and \texttt{ask\_all} drop and where each fact lives instead.
 
 \begin{table}[t]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.12}
-  \setlength{\tabcolsep}{2.5pt}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.33\columnwidth}>{\raggedright\arraybackslash}p{0.36\columnwidth}@{}}
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.04}
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.29\columnwidth}V>{\raggedright\arraybackslash}p{0.34\columnwidth}V>{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Simplification} & \textbf{What it drops} & \textbf{Where the fact lives} \\
+    \textbf{Simplification} & \textbf{Dropped Fact} & \textbf{Where It Lives} \\
     \midrule
-    One scratchpad per PE & thread roles within a PE & primitive template and notes \\
-    \texttt{limits} on scratchpads only & DST tiles, register budgets & primitive notes and rejections \\
-    Requests without buffers & write after read on one buffer & stage tags in \texttt{ask\_all}, judge \\
-    No \texttt{mbarrier} phases & phase parity across iterations & wait template, judge \\
-    One operation per primitive & schedule-coupled rules & agent, judge \\
+    One scratchpad/PE & intra-PE thread roles & template \& notes \\ \trow
+    Scratchpad \texttt{limits} only & DST tiles, reg.\ budgets & notes \& rejections \\ \trow
+    Bufferless requests & WAR on reused buffer & \texttt{ask\_all} stage, judge \\ \trow
+    No \texttt{mbarrier} phases & cross-iter.\ phase parity & wait template, judge \\ \trow
+    One op per primitive & schedule-coupled rules & agent, judge \\
     \bottomrule
-  \end{tabular}
-  \caption{The simplifications of the abstract machine and of \texttt{ask\_all}, the facts each drops, and where an agent finds the dropped fact instead. Across 111 \texttt{tool} failures in 180 SoftHier matrix episodes (Kimi~K3.1, GPT-OSS~120b, and Qwen3.8~27B), 77\% stem from schedule-coupled synchronization, layout, or numerical bugs (25 hangs, 18 layout errors, 42 wrong outputs/crashes) rather than missing primitive spellings (24 build errors, 2 other).}
+  \end{tabularx}
+  \caption{Schema and \texttt{ask\_all} simplifications. Across 111 \texttt{tool} failures in 180 SoftHier matrix episodes (Kimi~K3.1, GPT-OSS~120b, Qwen3.8~27B), 77\% are schedule-coupled sync, layout, or numerical bugs (25 hangs, 18 layout, 42 wrong/crash) vs.\ 24 build and 2 other.}
   \label{tab:simplifications}
 \end{table}
 
@@ -209,31 +206,31 @@ All configurations share one agent loop, container, compiler stack, and 2.5M-tok
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/e3_outcomes}
-  \caption{Manuals turn build errors into layout errors and hangs, while Alloy turns Kimi~K3.1's hangs into expert-speed passes. Outcomes across all 20 planned SoftHier episodes per bar for None (N), Docs (D), and Alloy (A), with Pass@1 (\%) above each bar and dashes for ungraded cells.}
+  \caption{Manuals turn build errors into layout errors and hangs, while Alloy turns Kimi~K3.1's hangs into expert-speed passes. Outcomes across all 20 SoftHier episodes per bar for None (N), Docs (D), and Alloy (A), with Pass@1 (\%) above each bar.}
   \Description{Double-column 100 percent stacked bar chart, one bar per kernel (GEMM, Dual-GEMM, Attention), model (GPT-OSS 120b, Kimi K3.1, Qwen3.8 27B), and configuration (None, Docs, Alloy). Dark green is a pass at 0.8x the expert or faster, light green a slower pass, then wrong output (pink), hang (purple, hatched), layout error (brown), build error (red, hatched), and crash (orange, dotted). Build errors dominate None across all three models, layout errors dominate GPT-OSS 120b Docs, hangs dominate Kimi K3.1 Docs, and Alloy raises Qwen3.8 27B Pass@1 to 65 percent on GEMM, 60 percent on Dual-GEMM, and 15 percent on Attention.}
   \label{fig:e3-outcomes}
 \end{figure*}
 
 \begin{table*}[t]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.12}
-  \setlength{\tabcolsep}{3.5pt}
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.04}
+  \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\textwidth}{@{}%
-    >{\raggedright\arraybackslash}p{0.15\textwidth}%
-    >{\raggedright\arraybackslash}p{0.18\textwidth}%
-    >{\raggedright\arraybackslash}p{0.25\textwidth}%
-    >{\raggedright\arraybackslash}p{0.15\textwidth}%
+    >{\raggedright\arraybackslash}p{0.13\textwidth}V%
+    >{\raggedright\arraybackslash}p{0.20\textwidth}V%
+    >{\raggedright\arraybackslash}p{0.27\textwidth}V%
+    >{\raggedright\arraybackslash}p{0.17\textwidth}V%
     >{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Target (Platform)} & \textbf{Hardware / Scratchpad} & \textbf{GEMM / Dual / Attn / Graupel} & \textbf{Footprint / Regime} & \textbf{Reference Baselines} \\
+    \textbf{Target} & \textbf{Hardware / Scratchpad} & \textbf{GEMM / Dual / Attn / Graupel} & \textbf{Footprint / Regime} & \textbf{Reference Baselines} \\
     \midrule
-    SoftHier (GVSoC) & 4 clusters, 4\,MiB TCDM, RedMulE $128{\times}32$ (pipe~3) & $64^2$ / $1024^2$ f16 (GEMM, Dual); $128{\times}64$ f16 (Attn); 1,024 cells f32 (Graupel) & 2.3--3.9\%/cluster (0.6--1.0\% chip) at $64^2$ vs.\ $2.5\times$ chip ($1024^2$) & \texttt{SummaGEMM} (1.32, 1.46\,$\mu$s), $1024^2$ tiled (972.6\,$\mu$s), FlatAttention (10.6\,$\mu$s) \\ \trow
-    GH200 (Silicon) & 132 SMs, 227\,KiB SMEM/SM, 96\,GB HBM3 & $4096^2$ f16 / $4096^2$ f16 / $16{\times}4096{\times}64$ f16 / 2.95M cells f32 & Hardware-saturating silicon & cuBLASLt (matrix), reference CUDA (Graupel) \\ \trow
-    MI300A (Silicon) & 228 CUs, 64\,KiB LDS/CU, 128\,GB HBM3 (ROCm~7.2) & $4096^2$ f16 / $4096^2$ f16 / $16{\times}4096{\times}64$ f16 / 2.95M cells f32 & Hardware-saturating silicon & hipBLASLt (0.439, 0.870\,ms), Attn (10.86\,ms), Graupel (0.508\,ms) \\ \trow
-    Tensix (\texttt{ttsim}) & Blackhole mesh, 1.5\,MiB L1/core & $512^2$ bf16/f32 / $512^2$ / $512{\times}64$ / 1,024 cells f32 & L1-capacity pressured ($16{\times}16$ tiles) & Reference \texttt{tt-metal} kernels \\
+    SoftHier (GVSoC) & 4 clusters, 4\,MiB TCDM, RedMulE $128{\times}32$ & $64^2$/$1024^2$ f16 (GEMM, Dual); $128{\times}64$ f16; 1,024 f32 & 2.3--3.9\%/cl.\ ($64^2$) vs.\ $2.5\times$ chip ($1024^2$) & \texttt{SummaGEMM} (1.32, 1.46\,$\mu$s), $1024^2$ (972.6\,$\mu$s), Attn (10.6\,$\mu$s) \\ \trow
+    GH200 (Silicon) & 132 SMs, 227\,KiB SMEM/SM, 96\,GB HBM3 & $4096^2$ f16 / $4096^2$ f16 / $16{\times}4096{\times}64$ f16 / 2.95M f32 & Hardware-saturating silicon & cuBLASLt (matrix), ref.\ CUDA (Graupel) \\ \trow
+    MI300A (Silicon) & 228 CUs, 64\,KiB LDS/CU, 128\,GB HBM3 (ROCm~7.2) & $4096^2$ f16 / $4096^2$ f16 / $16{\times}4096{\times}64$ f16 / 2.95M f32 & Hardware-saturating silicon & hipBLASLt (0.439, 0.870\,ms), Attn (10.86\,ms), Graupel (0.508\,ms) \\ \trow
+    Tensix (\texttt{ttsim}) & Blackhole mesh, 1.5\,MiB L1/core & $512^2$ bf16/f32 / $512^2$ / $512{\times}64$ / 1,024 f32 & L1-pressured ($16{\times}16$ tiles) & Ref.\ \texttt{tt-metal} kernels \\
     \bottomrule
   \end{tabularx}
-  \caption{Experimental setup across all four agent-evaluated targets: hardware parameters, exact tensor shapes, memory regime, and reference baselines. Primary open-weight SoftHier runs use $64^2$ (24--40\,KiB, or 2.3--3.9\% of one cluster's 1\,MiB TCDM and 0.6--1.0\% of 4\,MiB chip TCDM), while our capacity-pressured SoftHier study scales GEMM and Dual-GEMM to $1024^2$ ($10\times$ per-cluster and $2.5\times$ chip TCDM, about 4.6\,min per GVSoC grade vs.\ about 4.5\,h at $4096^2$). GH200 and MI300A run full $4096^2$ silicon sizes.}
+  \caption{Agent-evaluated targets, tensor shapes, memory regimes, and baselines. SoftHier $64^2$ uses 24--40\,KiB (0.6--1.0\% of 4\,MiB chip TCDM), whereas $1024^2$ exceeds cluster TCDM by $10\times$ and chip TCDM by $2.5\times$ ($\sim$4.6\,min/grade in GVSoC vs.\ $\sim$4.5\,h at $4096^2$).}
   \label{tab:setup}
 \end{table*}
 
@@ -255,12 +252,12 @@ Each episode receives a 2.5M-token budget with no wall-time cap (counting prompt
 Sections~\ref{sec:rq1}--\ref{sec:rq4} answer RQ1--RQ4 on SoftHier alongside GH200 and MI300A silicon contrasts. Figure~\ref{fig:e3-core} shows per-episode speed and token cost, Figure~\ref{fig:e3-outcomes} breaks down outcomes, and Table~\ref{tab:e3-summary} summarizes Pass@1 and fast$_{0.8}$.
 
 \begin{table}[t]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.14}
-  \setlength{\tabcolsep}{2.2pt}
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.05}
+  \setlength{\tabcolsep}{2.8pt}
   \begin{tabular}{@{}llVrrVrrVrr@{}}
     \toprule
-    & & \multicolumn{2}{cV}{\textbf{No help}} & \multicolumn{2}{cV}{\textbf{Manuals + compile}} & \multicolumn{2}{c}{\textbf{Alloy}} \\
+    & & \multicolumn{2}{cV}{\textbf{None}} & \multicolumn{2}{cV}{\textbf{Manuals}} & \multicolumn{2}{c}{\textbf{Alloy}} \\
     \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
     \textbf{Target} & \textbf{Model} & \textbf{Pass} & \textbf{F$_{0.8}$} & \textbf{Pass} & \textbf{F$_{0.8}$} & \textbf{Pass} & \textbf{F$_{0.8}$} \\
     \midrule
@@ -271,7 +268,7 @@ Sections~\ref{sec:rq1}--\ref{sec:rq4} answer RQ1--RQ4 on SoftHier alongside GH20
     MI300A & GPT-OSS~120b & \textbf{75\%} & 2\% & 53\% & 0\% & 63\% & 3\% \\
     \bottomrule
   \end{tabular}
-  \caption{Summary across GEMM, Dual-GEMM, and Attention (60 graded episodes per configuration): Pass@1 and fast$_{0.8}$ (\textbf{F$_{0.8}$}: passing at $\ge 0.8\times$ reference speed) under \texttt{none}, \texttt{docs-md}, and \texttt{tool}. On SoftHier, \texttt{tool} lifts GPT-OSS~120b Pass@1 from 17\% to 32\% (RedMulE at 40--142$\times$), Qwen3.8~27B from 17\% to 47\% ($p=7.3\times10^{-4}$), and Kimi~K3.1 F$_{0.8}$ from 3\% to 33\%. On GH200 and MI300A, GPT-OSS~120b passes 50--75\% unassisted, yet stays 25--100$\times$ slower than cuBLASLt/hipBLASLt on GEMM/Dual-GEMM (only Attention reaches F$_{0.8}$).}
+  \caption{Pooled GEMM, Dual-GEMM, and Attention Pass@1 and fast$_{0.8}$ (\textbf{F$_{0.8}$}: $\ge 0.8\times$ ref., 60 eps/cfg) under \texttt{none}, \texttt{docs-md}, and \texttt{tool}. On SoftHier, \texttt{tool} lifts GPT-OSS~120b onto RedMulE (40--142$\times$), Qwen3.8~27B to 47\% ($p=7.3\times10^{-4}$), and Kimi~K3.1 F$_{0.8}$ to 33\%, while on GPUs only Attention reaches F$_{0.8}$.}
   \label{tab:e3-summary}
 \end{table}
 
@@ -279,9 +276,9 @@ Sections~\ref{sec:rq1}--\ref{sec:rq4} answer RQ1--RQ4 on SoftHier alongside GH20
 \label{sec:rq1}
 
 \paragraph{Error breakdown on SoftHier (RQ1, H1).}
-Manuals with compile checks reduce build errors, while tested primitives remove Kimi~K3.1's polling hangs. The judge sorts each failed episode by its first error: a \emph{build error} (an unknown or misused SDK call), a \emph{layout error} (a wrong shape, stride, alignment, or out-of-bounds local memory access), a \emph{hang} (a timeout or missing wait), a \emph{crash} (a kernel fault or simulator abort), or \emph{wrong output}. As a baseline sanity check, manuals plus compile checks cut build errors across all three models (Figure~\ref{fig:e3-outcomes}): from 87\% [76, 93] to 8\% [4, 18] on GPT-OSS~120b, from 70\% [57, 80] to 15\% [8, 26] on Kimi~K3.1, and from 98\% [91, 100] (58/59) to 40\% [29, 53] (24/60) on Qwen3.8~27B (all $p<10^{-7}$). Failures then shift to layout errors on GPT-OSS~120b and hangs on Kimi~K3.1. The SDK manual shows \texttt{flex\_\allowbreak redmule\_\allowbreak wait()} only as a register read in header source and does not state that the read blocks until the engine finishes. Kimi~K3.1 therefore polls its return value in an infinite loop in 43 of its 44 hanging \texttt{docs-md} kernels. With \texttt{tool}, Kimi~K3.1's hangs drop from 73\% [61, 83] to 8\% [4, 18] ($p<10^{-13}$), supporting H1 for Kimi~K3.1.
+Manuals with compile checks reduce build errors, while tested primitives remove Kimi~K3.1's polling hangs. The judge sorts each failed episode by its first error: a \emph{build error} (an unknown or misused SDK call), a \emph{layout error} (a wrong shape, stride, alignment, or out-of-bounds local memory access), a \emph{hang} (a timeout or missing wait), a \emph{crash} (a kernel fault or simulator abort), or \emph{wrong output}. As a baseline sanity check, manuals plus compile checks cut build errors across all three models (Figure~\ref{fig:e3-outcomes}): from 85\% [74, 92] to 0\% [0, 6] on GPT-OSS~120b, from 70\% [57, 80] to 15\% [8, 26] on Kimi~K3.1, and from 97\% [89, 99] (58/60) to 40\% [29, 53] (24/60) on Qwen3.8~27B (all $p<10^{-7}$). Failures then shift to layout errors on GPT-OSS~120b and hangs on Kimi~K3.1. The SDK manual shows \texttt{flex\_\allowbreak redmule\_\allowbreak wait()} only as a register read in header source and does not state that the read blocks until the engine finishes. Kimi~K3.1 therefore polls its return value in an infinite loop in 43 of its 44 hanging \texttt{docs-md} kernels. With \texttt{tool}, Kimi~K3.1's hangs drop from 73\% [61, 83] to 8\% [4, 18] ($p<10^{-13}$), supporting H1 for Kimi~K3.1.
 
-Tested primitives lift Pass@1 and hardware-unit adoption across the other two models as well. Because GPT-OSS~120b reaches expert speed in no configuration, H1's expert-speed clause does not hold for it. On SoftHier, however, \texttt{tool} lifts GPT-OSS~120b's Pass@1 over \texttt{docs-md} from 17\% (10/60) to 32\% (19/60, two-sided $p=0.087$: 8/20 GEMM, 9/20 Dual-GEMM, and 2/20 Attention, versus 1/60 unassisted). Crucially, every \texttt{docs-md} pass falls back to slow scalar C ($\le 0.002\times$ expert), whereas \texttt{tool} engages RedMulE and runs 40--142$\times$ faster (peaking at 0.18$\times$ expert). On Qwen3.8~27B (all 180 episodes graded, with all 10 remaining episodes confirmed as 600\,s simulator hangs), \texttt{tool} lifts Pass@1 from 0\% (0/60) unassisted and 17\% [9, 28] (10/60) with \texttt{docs-md} to 47\% [35, 59] (28/60, two-sided $p=7.3\times10^{-4}$): 13/20 GEMM (median 0.14$\times$), 12/20 Dual-GEMM (median 0.37$\times$, including one fast$_{0.8}$ pass), and 3/20 Attention (median 0.09$\times$), while cutting build errors from 40\% to 8\%. Speed and matrix-engine adoption, not Pass@1 alone, therefore reveal whether an agent actually uses the target's hardware units. The remaining \texttt{tool} failures pinpoint unmodeled toolchain and simulator interactions (such as omitted compiler-barrier clobbers, asynchronous vector-store races, and unimplemented simulator opcodes) that become reusable catalog entries once captured.
+Tested primitives lift Pass@1 and hardware-unit adoption across the other two models as well. Because GPT-OSS~120b reaches expert speed in no configuration, H1's expert-speed clause does not hold for it. On SoftHier, however, \texttt{tool} lifts GPT-OSS~120b's Pass@1 over \texttt{docs-md} from 17\% (10/60) to 32\% (19/60, two-sided $p=0.087$: 8/20 GEMM, 9/20 Dual-GEMM, and 2/20 Attention, versus 1/60 unassisted). Crucially, every \texttt{docs-md} pass falls back to slow scalar C ($\le 0.002\times$ expert), whereas \texttt{tool} engages RedMulE and runs 40--142$\times$ faster (peaking at 0.18$\times$ expert). On Qwen3.8~27B (all 180 episodes graded, with all 10 remaining episodes confirmed as 600\,s simulator hangs), \texttt{tool} lifts Pass@1 from 0\% (0/60) unassisted and 17\% [9, 28] (10/60) with \texttt{docs-md} to 47\% [35, 59] (28/60, two-sided $p=7.3\times10^{-4}$): 13/20 GEMM (median 0.14$\times$), 12/20 Dual-GEMM (median 0.37$\times$, including one fast$_{0.8}$ pass), and 3/20 Attention (median 0.09$\times$), while cutting build errors from 40\% to 7\%. Speed and matrix-engine adoption, not Pass@1 alone, therefore reveal whether an agent actually uses the target's hardware units. The remaining \texttt{tool} failures pinpoint unmodeled toolchain and simulator interactions (such as omitted compiler-barrier clobbers, asynchronous vector-store races, and unimplemented simulator opcodes) that become reusable catalog entries once captured.
 
 \paragraph{High-public-code silicon contrasts (GH200 and MI300A) and Tensix capacity limits.}
 Where public code is plentiful, agents write correct native GPU kernels from pretraining alone, yet still trail vendor tensor-core libraries by 25--100$\times$. On NVIDIA GH200 (6,921 public files, all 240 GPT-OSS~120b episodes graded and credited against cuBLASLt and reference CUDA), manuals and lookup double $4096^2$ GEMM Pass@1 from 8/20 (40\%) under \texttt{none} to 16/20 (80\%) under \texttt{docs-md} and \texttt{tool} ($p=0.022$), and lift pooled GEMM plus Dual-GEMM from 15/40 (38\%) to 29/40 (73\%, $p=0.0032$) and 27/40 (68\%, $p=0.013$), yet every passing matrix kernel stays naive CUDA at 0.009--0.017$\times$ cuBLASLt (0\% fast$_{0.8}$, while Kimi~K3.1 also passes 14/20 unassisted GEMM). GH200 Attention passes 15/20 (\texttt{none}, 0.15$\times$), 13/20 (\texttt{docs-md}, 0.52$\times$, 3 fast$_{0.8}$), and 17/20 (\texttt{tool}, 0.11$\times$), while Graupel passes 14/20, 18/20, and 17/20 at 1.01--1.02$\times$ reference.
@@ -300,19 +297,19 @@ Our central empirical finding is that \emph{execution-verified provenance is the
 This yields a candid negative design lesson on \texttt{ask\_all}: query-time sequence checking added no pass-rate benefit. Replaying Kimi~K3.1's main \texttt{tool} transcripts confirms that episodes invoking \texttt{ask\_all} passed in 6 of 23 cases versus 16 of 37 without it, and 4 of 5 hanging \texttt{tool} kernels obeyed the declared order rules (failing instead on schedule-coupled or unmodeled runtime rules). Rather than replacing whole-kernel static verifiers~\cite{an2026accelsync,yang2026tensorrace}, Alloy's value lies in supplying verified per-primitive contracts upstream (which also avoids the 16--45\% negative transfer documented for unverified natural-language skills~\cite{chen2026metakernelbench}). On weaker and smaller models, however, interactive lookup remains essential (supporting H2): on GPT-OSS~120b, \texttt{docs-facts} passes only 15\% [8, 26] (9/60, 100\% scalar at $\le 0.001\times$ expert), whereas \texttt{tool} lifts Pass@1 to 32\% [21, 44] (19/60, $p=0.051$) and shifts every passing GEMM and Dual-GEMM onto RedMulE (40--142$\times$ faster). Likewise, on $1024^2$ Dual-GEMM, cold-start Haiku~5.5 passes 0/20 under \texttt{docs-facts} (4/20 RedMulE attempts) vs.\ 4/20 under \texttt{tool} (9/20 RedMulE attempts, $p=0.0031$ vs.\ non-\texttt{tool}) \pending{Kimi \texttt{tool-raw}, Attention \texttt{docs-facts}, and final $1024^2$ grades}. Table~\ref{tab:delivery-summary} summarizes when verified static documentation suffices and when interactive lookup remains necessary.
 
 \begin{table}[t]
-  \centering\footnotesize
+  \centering\scriptsize
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{2.2pt}
   \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.23\columnwidth}V>{\raggedright\arraybackslash}p{0.23\columnwidth}V>{\raggedright\arraybackslash}X@{}}
     \toprule
     \textbf{Delivery Mode} & \textbf{When Enough} & \textbf{Empirical Boundary} \\
     \midrule
-    Vendor docs (\texttt{docs-md}) & Code-abundant GPUs (boilerplate) & Fails outside headers: 3\% Kimi F$_{0.8}$, 0/20 Haiku $1024^2$, MI300A matrix 75\%$\to$53\% ($p=0.022$). \\ \trow
-    Compiled facts (\texttt{docs-facts}) & Frontier models, small catalogs & Ties lookup on Kimi (55\% vs.\ 50--68\%, $p\ge 0.36$), requires Alloy's test runner to stay valid. \\ \trow
-    Lookup tool (\texttt{alloy\_isa}) & Weaker models, large catalogs, API cost & Lifts GPT-OSS (32\% RedMulE vs.\ 15\% scalar) and Haiku $1024^2$ (20\% vs.\ 0\%), cuts probe spend 38--49\%. \\
+    Vendor docs (\texttt{docs-md}) & Code-abundant GPUs & Fails outside headers: 3\% Kimi F$_{0.8}$, 0/20 Haiku $1024^2$, MI300A 75\%$\to$53\% ($p=0.022$). \\ \trow
+    Compiled facts (\texttt{docs-facts}) & Frontier models, small catalogs & Ties lookup on Kimi (55\% vs.\ 50--68\%, $p\ge 0.36$), needs Alloy's test runner. \\ \trow
+    Lookup tool (\texttt{alloy\_isa}) & Weaker models, large catalogs & Lifts GPT-OSS (32\% RedMulE vs.\ 15\% scalar) \& Haiku $1024^2$ (20\% vs.\ 0\%), $-$38--49\% probe spend. \\
     \bottomrule
   \end{tabularx}
-  \caption{When documentation suffices versus when interactive primitive lookup is needed across our experiments.}
+  \caption{When static documentation suffices vs.\ when interactive lookup is needed.}
   \label{tab:delivery-summary}
 \end{table}
 
@@ -343,34 +340,34 @@ The \texttt{docs-md} configuration bundles manuals and compile checks over \text
 Table~\ref{tab:related-compare} compares Alloy with the closest systems.
 
 \begin{table*}[t]
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.05}
-  \setlength{\tabcolsep}{3.0pt}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}V>{\raggedright\arraybackslash}p{0.16\textwidth}V>{\raggedright\arraybackslash}p{0.14\textwidth}V>{\raggedright\arraybackslash}p{0.17\textwidth}V>{\raggedright\arraybackslash}p{0.12\textwidth}V>{\raggedright\arraybackslash}X@{}}
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.02}
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.195\textwidth}V>{\raggedright\arraybackslash}p{0.195\textwidth}V>{\raggedright\arraybackslash}p{0.115\textwidth}V>{\raggedright\arraybackslash}p{0.185\textwidth}V>{\raggedright\arraybackslash}p{0.095\textwidth}V>{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{System} & \textbf{Agent-Eval Hardware} & \textbf{Output Layer} & \textbf{Knowledge Provenance} & \textbf{First Valid Kernel} & \textbf{Verification \& Opt.\ Scope} \\
+    \textbf{System} & \textbf{Agent-Eval Hardware} & \textbf{Output Layer} & \textbf{Knowledge Provenance} & \textbf{First Valid} & \textbf{Verification \& Opt.\ Scope} \\
     \midrule
     \multicolumn{6}{@{}l}{\emph{Execution-loop, memory, and post-trained kernel agents}} \\
-    Kevin~\cite{baronio2026kevin} / CUDA-L1~\cite{li2026cudal1} & NVIDIA GPU (1) & Bare native (CUDA) & Target-specific RL weights & Live target loop & Live exec.\ + RL reward \\ \trow
-    KernelCraft~\cite{nie2026kernelcraft} & PLENA, AMD/Coral, BOOM (4) & Bare native (ASM/C) & Unverified ISA docs & Live sim/hw loop & Live memory-diff repair \\ \trow
-    Autocomp~\cite{hong2025autocomp} & Gemmini, Trainium, GPU, TPU, RVV (5+) & Native \& DSLs (NKI/Pallas) & Unverified ISA + opt.\ menu & Starts from valid seed & Live beam search + reuse \\ \trow
-    KernelEvolve~\cite{liao2025kernelevolve} & NVIDIA, AMD, MTIA (3) & Tile DSL (Triton/TLX) & Persistent KB + live prof. & Live FaaS loop & Whole-kernel tree search \\ \trow
-    ModelBlaster~\cite{dong2026modelblaster} & NVIDIA, Adreno, RVV (3) & Bare native (CUDA/OCL/RVV) & Live AC-TGD profile KB & Live target loop & Model-graph + kernel search \\ \trow
-    Hawk~\cite{wen2026hawk} / AscendEvolve~\cite{chen2026ascendevolve} & Huawei Ascend NPU (1) & Bare native (Ascend C) & Versioned docs/libs + verdicts & Live target loop & Live profiling + evolution \\ \trow
-    SAGE~\cite{fan2026sage} / EvoKernel~\cite{zheng2026evokernel} & Huawei Ascend NPU (1) & Bare native (Ascend C) & Live-learned utility memory & Live target loop & Hot/cold memory + live loop \\ \trow
-    KLineage~\cite{zhang2026klineage} & NVIDIA GPU, Ascend NPU (2) & Bare native (CUDA/Ascend) & Deoptimized expert skills & Live target loop & Scope-conditioned live opt. \\ \trow
-    AccelOpt~\cite{zhang2026accelopt} & AWS Trainium 1/2 (1) & Vendor DSL (NKI) & Live slow$\to$fast memory & Starts from valid seed & Beam search + memory \\ \trow
-    Chun~\cite{chun2026npuloop} & FuriosaAI RNGD NPU (1) & Vendor DSL (\texttt{furiosa-opt}) & Verified docs + 141 rules$^{\ast}$ & Live scarce-hw loop & Whole-kernel design trees \\
+    Kevin~\cite{baronio2026kevin} / CUDA-L1~\cite{li2026cudal1} & NVIDIA GPU (1) & Bare CUDA & Target-specific RL weights & Live loop & Live exec.\ + RL reward \\ \trow
+    KernelCraft~\cite{nie2026kernelcraft} & PLENA, AMD/Coral, BOOM (4) & Bare ASM/C & Unverified ISA docs & Live loop & Live memory-diff repair \\ \trow
+    Autocomp~\cite{hong2025autocomp} & Gemmini, Trainium, GPU, TPU, RVV & Native \& DSL & Unverified ISA + opt.\ menu & Valid seed & Live beam search + reuse \\ \trow
+    KernelEvolve~\cite{liao2025kernelevolve} & NVIDIA, AMD, MTIA (3) & Triton / TLX & Persistent KB + live prof. & Live loop & Whole-kernel tree search \\ \trow
+    ModelBlaster~\cite{dong2026modelblaster} & NVIDIA, Adreno, RVV (3) & CUDA/OCL/RVV & Live AC-TGD profile KB & Live loop & Model-graph + kernel search \\ \trow
+    Hawk~\cite{wen2026hawk} / AscendEvolve~\cite{chen2026ascendevolve} & Huawei Ascend NPU (1) & Bare Ascend C & Versioned docs + verdicts & Live loop & Live profiling + evolution \\ \trow
+    SAGE~\cite{fan2026sage} / EvoKernel~\cite{zheng2026evokernel} & Huawei Ascend NPU (1) & Bare Ascend C & Live-learned utility memory & Live loop & Hot/cold memory + live loop \\ \trow
+    KLineage~\cite{zhang2026klineage} & NVIDIA GPU, Ascend NPU (2) & CUDA / Ascend & Deoptimized expert skills & Live loop & Scope-conditioned live opt. \\ \trow
+    AccelOpt~\cite{zhang2026accelopt} & AWS Trainium 1/2 (1) & Vendor NKI & Live slow$\to$fast memory & Valid seed & Beam search + memory \\ \trow
+    Chun~\cite{chun2026npuloop} & FuriosaAI RNGD NPU (1) & \texttt{furiosa-opt} & Verified docs + 141 rules$^{\ast}$ & Live loop & Whole-kernel design trees \\
     \midrule
     \multicolumn{6}{@{}l}{\emph{Compiler-mediated and DSL-bounded agent systems}} \\
-    SyclKittens~\cite{jiang2026syclkittens} / CuTeGen~\cite{saba2026cutegen} & Intel Max / NVIDIA GPU (1) & Tile C++ (SYCL / CuTe) & Tested tile API / delayed prof. & Live target loop & Agent policy over tile API \\ \trow
-    CAKE~\cite{ye2026cake} & NVIDIA Ampere--Blackwell (1) & Typed schedule IR (Cake IR) & Co-evolving IR/verifier rules & Live target loop & Pre-compile IR verifier + perf \\ \trow
-    Contour~\cite{gao2026contour} & Gemmini, PLENA, VTA (3) & Typed mapping knobs & RTL-lifted TAIDL/ACT compiler & Zero-exec (Cand.-0)$^{\dagger}$ & Whole-kernel static legal \\
+    SyclKittens~\cite{jiang2026syclkittens} / CuTeGen~\cite{saba2026cutegen} & Intel Max / NVIDIA GPU (1) & SYCL / CuTe & Tested tile API / delayed prof. & Live loop & Agent policy over tile API \\ \trow
+    CAKE~\cite{ye2026cake} & NVIDIA Ampere--Blackwell (1) & Cake IR & Co-evolving IR/verifier rules & Live loop & Pre-compile IR verifier + perf \\ \trow
+    Contour~\cite{gao2026contour} & Gemmini, PLENA, VTA (3) & Mapping knobs & RTL-lifted TAIDL/ACT & Zero-exec$^{\dagger}$ & Whole-kernel static legal \\
     \midrule
-    \textbf{Alloy (this work)} & SoftHier, GH200, MI300A, Tensix (4 eval, 5 cat.) & Bare native (C/CUDA/HIP/Metalium) & Pre-tested primitive catalog (toolchain-keyed) & Zero-exec (blind native) & Per-primitive tested, agent schedule + external judge \\
+    \textbf{Alloy (this work)} & SoftHier, GH200, MI300A, Tensix (4/5) & Bare native & Toolchain-keyed catalog & Zero-exec & Per-prim.\ tested + ext.\ judge \\
     \bottomrule
   \end{tabularx}
-  \caption{Categorical comparison of agentic kernel-generation systems (excluding non-agent libraries CUTLASS/CuTe~\cite{cutlass} and ThunderKittens~\cite{spector2024thunderkittens}, lifting compilers Teal~\cite{chandran2026teal} and Exo~2~\cite{ikarashi2025exo2}, and downstream verifiers AccelSync~\cite{an2026accelsync} and TensorRace~\cite{yang2026tensorrace}, contrasted orthogonally in prose). $^{\ast}$Chun re-verifies compiler rules across SDK bumps (0.6.0$\to$0.8.1) inside a single-target DSL loop. $^{\dagger}$Contour emits a statically verified default without target runs, while mapping search uses live runs. Alloy forfeits Contour's static whole-kernel legality guarantee to avoid building a compiler backend.}
+  \caption{Agentic kernel-generation systems (non-agent libraries~\cite{cutlass,spector2024thunderkittens}, lifting compilers~\cite{chandran2026teal,ikarashi2025exo2}, and downstream verifiers~\cite{an2026accelsync,yang2026tensorrace} contrasted in prose). $^{\ast}$Chun re-verifies rules across SDK bumps (0.6.0$\to$0.8.1) in a single-target DSL loop. $^{\dagger}$Contour emits a statically verified default without runs, while mapping search uses live runs. Alloy trades static whole-kernel legality to avoid a compiler backend.}
   \label{tab:related-compare}
 \end{table*}
 

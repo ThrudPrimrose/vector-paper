@@ -16,16 +16,16 @@
   \node[title, text=figbluedark, anchor=north west] at (0.14, -0.07) {Alloy's Minimal 4-Role Schema (Per-Primitive Contract)};
 
   % Row 1: Memory hierarchy (global <-> shared/limits <-> remote)
-  \node[box, draw=figteal, fill=white, minimum width=2.05cm, minimum height=1.08cm] (glob) at (0.16, -0.58) {};
+  \node[box, draw=figteal, fill=white, minimum width=1.95cm, minimum height=1.08cm] (glob) at (0.16, -0.58) {};
   \node[font=\sffamily\figtext\bfseries, text=figtealdark, anchor=north] at ([yshift=-0.10cm]glob.north) {\figcode{global}};
   \node[sub, anchor=south] at ([yshift=0.14cm]glob.south) {Off-Chip DRAM};
 
-  \node[box, draw=figteal, fill=white, minimum width=2.85cm, minimum height=1.08cm] (shr) at (2.82, -0.58) {};
+  \node[box, draw=figteal, fill=white, minimum width=2.76cm, minimum height=1.08cm] (shr) at (2.74, -0.58) {};
   \node[font=\sffamily\figtext\bfseries, text=figtealdark, anchor=north] at ([yshift=-0.06cm]shr.north) {\figcode{shared} (per PE)};
-  \node[figbox, draw=figorange, fill=figorangebg, line width=0.55pt, minimum width=2.58cm, minimum height=0.38cm,
+  \node[figbox, draw=figorange, fill=figorangebg, line width=0.55pt, minimum width=2.50cm, minimum height=0.38cm,
         font=\sffamily\fignote, text=figorangedark, anchor=south] at ([yshift=0.09cm]shr.south) {\figcode{\bfseries limits}: Byte Budget};
 
-  \node[box, draw=figteal, fill=white, dashed, minimum width=1.95cm, minimum height=1.08cm] (rem) at (6.29, -0.58) {};
+  \node[box, draw=figteal, fill=white, dashed, minimum width=2.14cm, minimum height=1.08cm] (rem) at (6.10, -0.58) {};
   \node[font=\sffamily\figtext\bfseries, text=figtealdark, anchor=north] at ([yshift=-0.10cm]rem.north) {\figcode{remote}};
   \node[sub, anchor=south] at ([yshift=0.14cm]rem.south) {Other PEs (NoC)};
 
@@ -53,9 +53,9 @@
     {\textbf{Entry Output:} Tested native code + waits, legal-shape rejections, and toolchain-keyed error record};
 
   % Explicit boundary strip: What stays with the agent (wrapped cleanly inside 8.4cm)
-  \node[box, draw=figink, dashed, fill=figsurface, minimum width=\W cm, minimum height=1.12cm] (agent) at (0, -4.02) {};
-  \node[font=\sffamily\figtext\bfseries, text=figink, anchor=north west] at (0.14, -4.09)
+  \node[box, draw=figink, dashed, fill=figsurface, minimum width=\W cm, minimum height=1.14cm] (agent) at (0, -4.02) {};
+  \node[font=\sffamily\figtext\bfseries, text=figink, anchor=north west] at (0.18, -4.09)
     {Left to the Agent (No New IR or Compiler Backend)};
-  \node[sub, text width=8.1cm, align=left, anchor=north west] at (0.14, -4.46)
+  \node[sub, text width=8.0cm, align=left, anchor=north west] at (0.18, -4.46)
     {Whole-kernel tiling, double buffering, fusion, loop nests, and barrier phases (verified offline by External Judge)};
 \end{tikzpicture}
