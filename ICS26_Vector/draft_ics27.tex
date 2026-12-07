@@ -63,7 +63,7 @@ Two structural factors limit coding agents on emerging accelerators: scarce publ
 To make this pre-synthesis diagnosis portable and free of target-specific cherry-picking, HAB derives 17 fixed question templates uniformly from the seven architecture-agnostic kernel roles of Alloy's abstract machine (Section~\ref{sec:bp-provide}): \texttt{movement} (3 questions: global-to-scratchpad copy, vector load, matrix-tile load), \texttt{sync} (2: copy wait, async matrix wait), \texttt{compute} (2: vector FMA, FP16$\to$FP32 matrix multiply-accumulate), \texttt{layout} (3: tile shape, swizzle/layout, alignment), \texttt{remote} (3: peer copy, broadcast, reduce), \texttt{limits} (2: vector \texttt{exp} and \texttt{log} accuracy), and \texttt{type} (2: matrix data types, 8-bit floating point (FP8) and BF16). Every ISA among 10 evaluated targets receives the exact same 17 templates (3 samples each, 510 prompts/model unassisted), with only a concise target summary changing, and the four evaluated accelerators are re-probed with vendor manuals (\texttt{docs-md}) and Alloy lookup (\texttt{alloy-isa}). Every answer is scored on $[0, 100]$ along two complementary axes plus query cost: \textbf{HAB-API} scores operational accuracy across all 17 questions (0 wrong/invented, 1 partial/generic, 2 exact target mechanism or true absence) via a target-verified rubric cross-checked against our 319-answer hand-coded audit on SoftHier and Tensix, while \textbf{HAB-Exec} scores accuracy strictly on execution-only runtime contracts omitted from vendor headers (blocking vs.\ polled async waits, silent simulator/ISA halts, and measured silicon math error bounds).
 
 \begin{table*}[t]
-  \centering\scriptsize
+  \centering\small
   \renewcommand{\arraystretch}{1.05}
   \setlength{\tabcolsep}{3.4pt}
   \begin{tabular}{@{}lVrrrVrrVrrVrrVrr@{}}
@@ -111,7 +111,7 @@ Alloy does not introduce a new compiler IR or formal architecture description la
 Two target-specific rules keep the query vocabulary uniform across Table~\ref{tab:model-map}. Because CPU targets lack a software-managed scratchpad, a CPU \texttt{copy} loads global memory directly into vector registers. The \texttt{remote} space addresses another PE's scratchpad over the NoC (\texttt{copy} for one-sided put/get, and \texttt{broadcast} or \texttt{reduce\_add} for collectives), and is rejected on CDNA (no NoC) and Hopper (cluster distributed shared memory not yet modeled). Each scratchpad's byte budget comes from \texttt{limits}, while secondary capacities such as Tensix DST tiles and GPU register budgets appear in primitive notes and rejections so agents can size tiles statically.
 
 \begin{table*}[t]
-  \centering\scriptsize
+  \centering\small
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\textwidth}{@{}%
@@ -181,7 +181,7 @@ Alloy ships no compiler backend and no autotuner: the schedule, surrounding host
 The four porting steps (Section~\ref{sec:bp-output}) are hand-written and compact: excluding blanks, comments, and tests, each accelerator family requires 1,000--1,600 lines of catalog code (968 lines for Hopper and CDNA2/3 combined, 1,201 for SoftHier, and 1,594 for Tensix, with 168--519 lines of target tests). Table~\ref{tab:simplifications} lists what the abstract machine and \texttt{ask\_all} drop and where each fact lives instead.
 
 \begin{table}[t]
-  \centering\scriptsize
+  \centering\small
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{2.2pt}
   \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.29\columnwidth}V>{\raggedright\arraybackslash}p{0.34\columnwidth}V>{\raggedright\arraybackslash}X@{}}
@@ -225,7 +225,7 @@ All configurations share one agent loop, container, compiler stack, and 2.5M-tok
 \end{figure*}
 
 \begin{table*}[t]
-  \centering\scriptsize
+  \centering\small
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabularx}{\textwidth}{@{}%
@@ -245,16 +245,16 @@ All configurations share one agent loop, container, compiler stack, and 2.5M-tok
   \label{tab:setup}
 \end{table*}
 
-\paragraph{Kernels, models, effort levels, and hypotheses.}
-The study centers on SoftHier (23 public files), alongside physical GH200 (6,921 files) and MI300A (3,314 files) silicon contrasts and Tensix (\texttt{ttsim}, 1,321 files, with shapes and baselines in Table~\ref{tab:setup}) \pending{Tensix Graupel and $1024^2$ SoftHier grading}. Each cell (model, kernel, configuration) holds 20 episodes. Open-weight models run with default reasoning enabled: Kimi~K3.1 (hosted API default reasoning), GPT-OSS~120b (vLLM \texttt{openai\_gptoss} reasoning parser), and Qwen3.8~27B (vLLM \texttt{qwen3} reasoning parser) each complete all nine SoftHier matrix cells (180 graded episodes each), and GLM-5.3 runs GEMM under \texttt{docs-md} and \texttt{alloy-isa} (40 episodes). Closed-weight Claude Haiku~5.5, Sonnet~5.5, and Opus~5.5 run with adaptive thinking at explicit \texttt{effort=medium} (Section~\ref{sec:motivation}), with a capacity-pressured $1024^2$ SoftHier GEMM and Dual-GEMM blind suite sharing one identical specification across Haiku~5.5, Sonnet~5.5, and Kimi~K3.1 plus 1,024-cell Graupel on Haiku~5.5 \pending{GVSoC grading in progress}. Because GH200 and MI300A differ from SoftHier in SDK maturity and silicon versus simulation, cross-target comparisons are descriptive. Beyond a baseline sanity check that manuals plus compile checks cut syntax errors relative to \texttt{none}, we test three primary hypotheses across the 60 matrix episodes per configuration:
-\begin{enumerate}[label=\textbf{H\arabic*.},ref=H\arabic*]
-  \item \label{hyp:tool} \textbf{Verified primitives vs.\ manuals:} \texttt{alloy-isa} raises expert-speed passes (fast$_{0.8}$) and hardware-unit adoption over \texttt{docs-md} while shifting failures away from layout errors and hangs.
-  \item \label{hyp:form} \textbf{Content vs.\ delivery form:} Alloy's compiled static fact sheet (\texttt{alloy-facts}) matches lookup on frontier long-context models, whereas progressive-disclosure lookup outperforms static dumps on weaker models.
-  \item \label{hyp:exec} \textbf{Verified primitives vs.\ live execution:} under simulator feedback (\texttt{-score}), verified primitives still lift hidden-seed fast$_{0.8}$ and cut simulator calls relative to \texttt{docs-score}.
+\paragraph{Kernels, models, and hypotheses.}
+The study centers on SoftHier alongside GH200, MI300A, and Tensix (Table~\ref{tab:setup}), with 20 episodes per cell. Open-weight models run with default reasoning enabled (Kimi~K3.1 hosted API, GPT-OSS~120b and Qwen3.8~27B on vLLM: 180 SoftHier matrix episodes each, plus 40 GLM-5.3 GEMM episodes). Closed-weight Claude Haiku~5.5, Sonnet~5.5, and Opus~5.5 run with adaptive thinking (\texttt{effort=medium}), including the capacity-pressured $1024^2$ SoftHier GEMM/Dual-GEMM suite and 1,024-cell Graupel. Cross-target comparisons remain descriptive due to SDK maturity and silicon-vs-simulator differences. We test three primary hypotheses:
+\begin{enumerate}[label=\textbf{H\arabic*.},ref=H\arabic*,nosep]
+  \item \label{hyp:tool} \textbf{Verified primitives vs.\ manuals:} \texttt{alloy-isa} raises fast$_{0.8}$ and hardware-unit adoption over \texttt{docs-md} while shifting failures away from layout errors and hangs.
+  \item \label{hyp:form} \textbf{Content vs.\ delivery:} \texttt{alloy-facts} ties \texttt{alloy-isa} on strong models, whereas lookup beats static dumps on weaker or cold-start models.
+  \item \label{hyp:exec} \textbf{Primitives vs.\ live execution:} with simulator feedback, \texttt{alloy-score} retains a hidden-seed fast$_{0.8}$ lead and cuts runs vs.\ \texttt{docs-score}.
 \end{enumerate}
 
 \paragraph{Budgets, acceptance, and metrics.}
-Each episode receives a 2.5M-token budget with no wall-time cap (counting prompt, cached, completion, and tool-call tokens, with budget-exhausting episodes graded on their last saved files). Missing or failed episodes count as failures in Pass@1~\cite{chen2021codex} and \emph{fast$_{0.8}$} ($\ge 0.8\times$ expert speed, adapting KernelBench's fast$_p$~\cite{ouyang2025kernelbench}), reported with 95\% Wilson intervals and \emph{two-sided} Fisher exact tests ($\alpha=0.05$). Failure classes divide by graded episodes. On SoftHier, the judge runs each kernel in GVSoC (1\,h hang timeout, fixed-seed $[-1,1]$ inputs) and accepts $y$ when $\max_i|y_i-r_i|\le 10^{-3}\max_i|r_i|$ ($2\times10^{-3}$ for FlashAttention). For open-weight models we report total and weighted \emph{token cost} (fresh~1, cached~0.1, output~5~\cite{hpcagentbench}), whereas for closed-weight API models whose internal reasoning tokens are billed inside output tokens we report exact API dollar spend. On GH200 and MI300A silicon, the judge alternates candidate and reference processes across independent timing passes (10 timed calls per side per pass~\cite{mytkowicz2009producing}) and applies a job-stratified van Elteren rank-sum test ($\alpha=0.05$): statistically non-significant differences are credited as $1.0\times$, while statistically significant speedups and slowdowns keep their raw measured ratios~\cite{hoefler2015benchmarking,hpcagentbench}.
+Each episode gets a 2.5M-token budget with no wall-time cap (missing/failed episodes count as failures). We report Pass@1~\cite{chen2021codex} and \emph{fast$_{0.8}$} ($\ge 0.8\times$ expert speed~\cite{ouyang2025kernelbench}) with 95\% Wilson intervals and two-sided Fisher exact tests ($\alpha=0.05$). SoftHier grades in GVSoC (1\,h timeout, fixed-seed $[-1,1]$ inputs, $\max_i|y_i-r_i|\le 10^{-3}\max_i|r_i|$, $2\times10^{-3}$ for FlashAttention). We report raw and weighted \emph{token cost} (fresh~1, cached~0.1, output~5~\cite{hpcagentbench}) plus closed-model API spend. On GH200 and MI300A silicon, the judge alternates candidate and reference runs (10 timed calls/side/pass~\cite{mytkowicz2009producing}) and applies a job-stratified van Elteren test ($\alpha=0.05$), crediting non-significant differences at $1.0\times$ while preserving significant speedups and slowdowns~\cite{hoefler2015benchmarking,hpcagentbench}.
 
 \section{Evaluation}
 \label{sec:evaluation}
@@ -263,7 +263,7 @@ Each episode receives a 2.5M-token budget with no wall-time cap (counting prompt
 Sections~\ref{sec:rq1}--\ref{sec:rq4} answer RQ1--RQ4 on SoftHier alongside GH200 and MI300A silicon contrasts. Figure~\ref{fig:e3-core} shows per-episode speed and token cost, Figure~\ref{fig:e3-outcomes} breaks down outcomes, and Table~\ref{tab:e3-summary} summarizes Pass@1 and fast$_{0.8}$.
 
 \begin{table}[t]
-  \centering\scriptsize
+  \centering\small
   \renewcommand{\arraystretch}{1.05}
   \setlength{\tabcolsep}{2.8pt}
   \begin{tabular}{@{}llVrrVrrVrr@{}}
@@ -312,12 +312,12 @@ Tested primitives bring Kimi~K3.1 to expert speed on SoftHier, while whole-kerne
 \paragraph{When compressed static docs suffice vs.\ when interactive lookup is necessary (H2), and the \textnormal{\texttt{ask\_all}} lesson.}
 Our central empirical finding is nuanced and candid: \emph{verified documentation compression is the decisive substrate on emerging accelerators, whereas making that documentation interactive is necessary in specific regimes but not all}. Alloy compresses 3,796 lines of raw SoftHier manuals by 3.3$\times$ into a single 1,148-line verified Markdown page (\texttt{alloy-facts}) and serves the same entries on demand through \texttt{alloy-isa}. To separate verified content from delivery form, wrapper ceremony, sequence checking, and day-to-day hosted-API variance, we evaluated Kimi~K3.1 on GEMM and Dual-GEMM (40 episodes per configuration) under \texttt{alloy-facts}, \texttt{alloy-raw} (raw tested snippets), \texttt{alloy-nocheck} (lookup without \texttt{ask\_all}), and a same-day \texttt{alloy-isa} control, alongside \texttt{alloy-facts} on both Qwen3.8~27B (52 matrix episodes) and GPT-OSS~120b (60 episodes).
 
-\emph{When compressed static documentation is enough.} On a compact catalog (1,148 lines) paired with strong long-context models, static \texttt{alloy-facts} matches interactive lookup. On Kimi~K3.1, \texttt{alloy-facts} lifts fast$_{0.8}$ from 5\% [1, 17] in \texttt{docs-md} (2/40) to 55\% [40, 69] (22/40: 5/20 GEMM and 17/20 Dual-GEMM, 0\% hangs, $p=1.1\times10^{-6}$). The same-day \texttt{alloy-isa} control reaches 57\% [42, 71] (23/40: 9/20 GEMM and 14/20 Dual-GEMM, 32/40 Pass@1, $p=3.9\times10^{-7}$ vs.\ \texttt{docs-md}), \texttt{alloy-raw} reaches 62\% [47, 76] (25/40: 9/20 GEMM at 0.82$\times$, 16/20 Dual-GEMM at 1.01$\times$, 30/40 Pass@1, 0\% hangs, $p=4.2\times10^{-8}$), and \texttt{alloy-nocheck} reaches 68\% [52, 80] (27/40: 8/20 GEMM, 19/20 Dual-GEMM, 0\% hangs, $p=3.7\times10^{-9}$). All five verified-content configurations tie statistically (same-day \texttt{alloy-isa} vs.\ \texttt{alloy-facts} $p=1.0$, vs.\ Dec~4 \texttt{alloy-isa} 50\% $p=0.65$, vs.\ \texttt{alloy-nocheck} $p=0.49$, and \texttt{alloy-raw} vs.\ \texttt{alloy-facts} $p=0.65$). Repeating \texttt{alloy-facts} on Qwen3.8~27B confirms the result across models: GEMM plus Dual-GEMM Pass@1 jumps from 25\% (10/40) in \texttt{docs-md} to 75\% [60, 86] (30/40: 14/20 GEMM, 16/20 Dual-GEMM with 2 fast$_{0.8}$ at median 5.7\,$\mu$s, plus 3/12 Attention, $p=1.5\times10^{-5}$ vs.\ \texttt{docs-md}), statistically tying \texttt{alloy-isa} (63\%, 25/40, $p=0.33$). Crucially, this leap is not mere summarization: Section~\ref{sec:motivation}'s probe proves 0 of 15 answers under \texttt{docs-md} knew GVSoC widening halts or Blackhole \texttt{log\_tile} bounds because vendor headers omit them, confirming that \texttt{alloy-facts} supplies missing execution-verified facts. This also yields a candid negative lesson on \texttt{ask\_all}: query-time sequence checking added no pass-rate benefit (replaying Kimi~K3.1's \texttt{alloy-isa} transcripts shows 6/23 passes with \texttt{ask\_all} vs.\ 16/37 without it, and 4 of 5 hanging \texttt{alloy-isa} kernels obeyed declared order rules).
+\emph{When compressed static documentation is enough.} On a compact catalog (1,148 lines) paired with strong long-context models, static \texttt{alloy-facts} matches interactive lookup. On Kimi~K3.1, \texttt{alloy-facts} lifts fast$_{0.8}$ from 5\% [1, 17] in \texttt{docs-md} (2/40) to 55\% [40, 69] (22/40: 5/20 GEMM, 17/20 Dual-GEMM, 0\% hangs, $p=1.1\times10^{-6}$), statistically tying same-day \texttt{alloy-isa} (57\%, 23/40, $p=1.0$), \texttt{alloy-raw} (62\%, 25/40, $p=0.65$), \texttt{alloy-nocheck} (68\%, 27/40, $p=0.49$), and Dec~4 \texttt{alloy-isa} (50\%, $p=0.65$). On Qwen3.8~27B, \texttt{alloy-facts} likewise lifts GEMM/Dual-GEMM Pass@1 from 25\% (10/40) to 75\% [60, 86] (30/40, $p=1.5\times10^{-5}$, 2 fast$_{0.8}$ plus 3/12 Attention), tying \texttt{alloy-isa} (63\%, 25/40, $p=0.33$). Because \texttt{docs-md} leaves HAB-Exec at 0--11\% (Table~\ref{tab:awareness}), this gain comes from execution-verified facts rather than mere summarization, while \texttt{ask\_all} sequence checking adds no pass-rate benefit (6/23 Kimi passes with \texttt{ask\_all} vs.\ 16/37 without, and 4/5 hanging kernels obeyed declared order).
 
 \emph{When interactive documentation remains necessary.} Interactive progressive disclosure (\texttt{alloy-isa}) becomes strictly necessary in three empirical regimes (Table~\ref{tab:delivery-summary}). First, \emph{weaker models fail to operationalize static dumps}: on GPT-OSS~120b, \texttt{alloy-facts} passes only 15\% [8, 26] (9/60, 100\% scalar at $\le 0.001\times$), whereas \texttt{alloy-isa} lifts Pass@1 to 32\% [21, 44] (19/60, $p=0.051$) and moves every passing matrix kernel onto RedMulE (40--142$\times$ faster). Second, \emph{cold-start capacity-pressured streaming}: on $1024^2$ SoftHier Dual-GEMM (100 Haiku~5.5 episodes graded), \texttt{none} (0/20), \texttt{docs-md} (0/20), and a single-comment \texttt{docs-waitnote} control isolating \texttt{flex\_redmule\_wait()} (0/20, 1 RedMulE attempt) all fail, \texttt{alloy-facts} passes only 2/20 (4 RedMulE attempts), whereas \texttt{alloy-isa} reaches 5/20 (25\%, 10 RedMulE attempts, median 3.80\,ms, best 2.78\,ms, $p=0.047$ vs.\ \texttt{docs-waitnote} and $p=0.0033$ vs.\ non-\texttt{alloy-isa}), while on Sonnet~5.5 $1024^2$ both static and interactive docs hit 0/10 timeouts because Sonnet omits \texttt{local()} when dereferencing TCDM offset \texttt{0x80000} with Spatz (exposing an unmodeled pointer-vs-offset contract). Third, \emph{multi-target catalog scale and API cost}: serving only queried primitives avoids loading multi-target manuals into every prompt, cutting Claude~5.5 hardware-awareness spend 39--50\% and tokens/question 46--69\% (Section~\ref{sec:rq4}) and avoiding the 16--45\% negative transfer of unverified skill dumps~\cite{chen2026metakernelbench}.
 
 \begin{table}[t]
-  \centering\scriptsize
+  \centering\small
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{2.2pt}
   \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.23\columnwidth}V>{\raggedright\arraybackslash}p{0.25\columnwidth}V>{\raggedright\arraybackslash}X@{}}
@@ -340,6 +340,38 @@ Our central empirical finding is nuanced and candid: \emph{verified documentatio
 \paragraph{Graupel and parametric-habit override (RQ3).}
 ICON's Graupel microphysics updates 1,024 cells with \texttt{exp}, fractional powers, and \texttt{sqrt} in FP32, requiring Alloy's libm-free RVV math lowerings (Section~\ref{sec:math-levels}) and no \texttt{mma}. On well-documented GPUs, Graupel's arithmetic is straightforward for GPT-OSS~120b: unassisted runs pass 14/20 on GH200 at 1.02$\times$ reference speed and beat the MI300A reference at 1.88--1.93$\times$ across all configurations. On SoftHier (60 episodes graded), however, GPT-OSS~120b passes 0/60. Beyond explicit TCDM addressing (passing static \texttt{.bss} buffers to \texttt{iDMA}) and array-of-structs indexing errors, transcript inspection exposes a distinct agent failure mode that we term \emph{parametric-habit override}: even though Alloy's execution-verified 0.89-ulp \texttt{exp} and 0.91-ulp \texttt{log} RVV Remez lowerings sat behind a single lookup, GPT-OSS~120b queried \texttt{exp} or \texttt{log} in only 5 of 20 \texttt{alloy-isa} episodes and hand-rolled inaccurate low-order (degree 3 or 5) Taylor approximations ($>10\%$ error over $[1,2)$) in all 20 of 20 episodes. Supplying verified primitives alone therefore does not guarantee adoption when a model's parametric habits override tool lookup. Stronger models behave differently on the same SoftHier Graupel task: Kimi~K3.1 passes 2/20 under \texttt{alloy-facts} and 2/20 under \texttt{alloy-nocheck} (vs.\ 0/13 \texttt{none}), Qwen3.8~27B reaches 4/5 under \texttt{alloy-isa} vs.\ 2/14 \texttt{none} and 3/17 \texttt{docs-md}, and closed-weight Claude~5.5 solves Graupel via accurate scalar FP32 approximations across all modes (120 episodes: Haiku 12/20 \texttt{none}, 6/20 \texttt{docs-md}, 7/20 \texttt{alloy-facts}, and 10/20 \texttt{alloy-isa} at 184--420\,$\mu$s, plus Sonnet 7/10, 10/10, 9/10, and 8/10 at 113--184\,$\mu$s).
 
+\begin{table*}[t]
+  \centering\small
+  \renewcommand{\arraystretch}{1.0}
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.215\textwidth}V>{\raggedright\arraybackslash}p{0.205\textwidth}V>{\raggedright\arraybackslash}p{0.105\textwidth}V>{\raggedright\arraybackslash}p{0.175\textwidth}V>{\raggedright\arraybackslash}p{0.085\textwidth}V>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{System} & \textbf{Eval Hardware} & \textbf{Output} & \textbf{Knowledge Source} & \textbf{1st Valid} & \textbf{Verification \& Opt.} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{Execution-loop, memory, and post-trained kernel agents}} \\
+    Kevin~\cite{baronio2026kevin} / CUDA-L1~\cite{li2026cudal1} & NVIDIA GPU (1) & Bare CUDA & Target RL weights & Live loop & Live exec.\ + RL \\ \trow
+    KernelCraft~\cite{nie2026kernelcraft} & PLENA, AMD/Coral, BOOM (4) & Bare ASM/C & Unverified docs & Live loop & Memory-diff repair \\ \trow
+    Autocomp~\cite{hong2025autocomp} & Gemmini/Train./GPU/TPU/RVV & Native/DSL & Unverified + menu & Valid seed & Beam search + reuse \\ \trow
+    KernelEvolve~\cite{liao2025kernelevolve} & NVIDIA, AMD, MTIA (3) & Triton/TLX & Persistent KB + prof. & Live loop & Kernel tree search \\ \trow
+    ModelBlaster~\cite{dong2026modelblaster} & NVIDIA, Adreno, RVV (3) & CUDA/OCL/C & AC-TGD profile KB & Live loop & Graph + kernel search \\ \trow
+    Hawk~\cite{wen2026hawk} / AscendEv.~\cite{chen2026ascendevolve} & Huawei Ascend NPU (1) & Ascend C & Versioned docs & Live loop & Profiling + evolution \\ \trow
+    SAGE~\cite{fan2026sage} / EvoKernel~\cite{zheng2026evokernel} & Huawei Ascend NPU (1) & Ascend C & Live utility memory & Live loop & Hot/cold mem.\ + loop \\ \trow
+    KLineage~\cite{zhang2026klineage} & NVIDIA GPU, Ascend (2) & CUDA/Ascend & Deopt.\ expert skills & Live loop & Scope-cond.\ live opt. \\ \trow
+    AccelOpt~\cite{zhang2026accelopt} & AWS Trainium 1/2 (1) & Vendor NKI & Slow$\to$fast memory & Valid seed & Beam search + mem. \\ \trow
+    Chun~\cite{chun2026npuloop} & FuriosaAI RNGD NPU (1) & \texttt{furiosa-opt} & Verified + 141 rules$^{\ast}$ & Live loop & Design-tree search \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{Compiler-mediated and DSL-bounded agent systems}} \\
+    SyclKitt.~\cite{jiang2026syclkittens} / CuTeGen~\cite{saba2026cutegen} & Intel Max / NVIDIA (1) & SYCL / CuTe & Tile API / prof. & Live loop & Policy over tile API \\ \trow
+    CAKE~\cite{ye2026cake} & NVIDIA Amp.--Blackw. (1) & Cake IR & Co-evolving IR rules & Live loop & Pre-compile IR verif. \\ \trow
+    Contour~\cite{gao2026contour} & Gemmini, PLENA, VTA (3) & Map.\ knobs & RTL-lifted TAIDL & Zero-exec$^{\dagger}$ & Static whole-kernel \\
+    \midrule
+    \textbf{Alloy (this work)} & SoftHier, GH200, MI300A, Tensix & Bare native & Toolchain catalog & Zero-exec & Per-prim.\ + judge \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Agentic kernel-generation systems (non-agent libraries~\cite{cutlass,spector2024thunderkittens}, lifting compilers~\cite{chandran2026teal,ikarashi2025exo2}, and downstream verifiers~\cite{an2026accelsync,yang2026tensorrace} contrasted in prose). $^{\ast}$Chun re-verifies rules across SDK bumps in a single-target DSL loop. $^{\dagger}$Contour emits a verified default without runs while search uses live runs.}
+  \label{tab:related-compare}
+\end{table*}
+
 \subsection{Primitives Cut Token, API, and Simulator Costs}
 \label{sec:rq4}
 
@@ -351,38 +383,6 @@ Simulator execution feedback does not replace verified primitives. Adding a samp
 
 \paragraph{Porting and amortization (H3).}
 SoftHier entries (1,201 lines authored once) serve every kernel and model unchanged (Section~\ref{sec:limitations}). Cutting median runs to first pass from 6 to 1 saves 5 simulator runs per kernel (about 23\,min of cycle-accurate GVSoC time per $1024^2$ kernel at 4.6\,min/run), amortizing one-time catalog authoring rapidly on targets with slow simulators or scarce silicon.
-
-\begin{table*}[t]
-  \centering\scriptsize
-  \renewcommand{\arraystretch}{1.02}
-  \setlength{\tabcolsep}{2.6pt}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.195\textwidth}V>{\raggedright\arraybackslash}p{0.195\textwidth}V>{\raggedright\arraybackslash}p{0.115\textwidth}V>{\raggedright\arraybackslash}p{0.185\textwidth}V>{\raggedright\arraybackslash}p{0.095\textwidth}V>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{System} & \textbf{Agent-Eval Hardware} & \textbf{Output Layer} & \textbf{Knowledge Provenance} & \textbf{First Valid} & \textbf{Verification \& Opt.\ Scope} \\
-    \midrule
-    \multicolumn{6}{@{}l}{\emph{Execution-loop, memory, and post-trained kernel agents}} \\
-    Kevin~\cite{baronio2026kevin} / CUDA-L1~\cite{li2026cudal1} & NVIDIA GPU (1) & Bare CUDA & Target-specific RL weights & Live loop & Live exec.\ + RL reward \\ \trow
-    KernelCraft~\cite{nie2026kernelcraft} & PLENA, AMD/Coral, BOOM (4) & Bare ASM/C & Unverified ISA docs & Live loop & Live memory-diff repair \\ \trow
-    Autocomp~\cite{hong2025autocomp} & Gemmini, Trainium, GPU, TPU, RVV & Native \& DSL & Unverified ISA + opt.\ menu & Valid seed & Live beam search + reuse \\ \trow
-    KernelEvolve~\cite{liao2025kernelevolve} & NVIDIA, AMD, MTIA (3) & Triton / TLX & Persistent KB + live prof. & Live loop & Whole-kernel tree search \\ \trow
-    ModelBlaster~\cite{dong2026modelblaster} & NVIDIA, Adreno, RVV (3) & CUDA/OCL/RVV & Live AC-TGD profile KB & Live loop & Model-graph + kernel search \\ \trow
-    Hawk~\cite{wen2026hawk} / AscendEvolve~\cite{chen2026ascendevolve} & Huawei Ascend NPU (1) & Bare Ascend C & Versioned docs + verdicts & Live loop & Live profiling + evolution \\ \trow
-    SAGE~\cite{fan2026sage} / EvoKernel~\cite{zheng2026evokernel} & Huawei Ascend NPU (1) & Bare Ascend C & Live-learned utility memory & Live loop & Hot/cold memory + live loop \\ \trow
-    KLineage~\cite{zhang2026klineage} & NVIDIA GPU, Ascend NPU (2) & CUDA / Ascend & Deoptimized expert skills & Live loop & Scope-conditioned live opt. \\ \trow
-    AccelOpt~\cite{zhang2026accelopt} & AWS Trainium 1/2 (1) & Vendor NKI & Live slow$\to$fast memory & Valid seed & Beam search + memory \\ \trow
-    Chun~\cite{chun2026npuloop} & FuriosaAI RNGD NPU (1) & \texttt{furiosa-opt} & Verified docs + 141 rules$^{\ast}$ & Live loop & Whole-kernel design trees \\
-    \midrule
-    \multicolumn{6}{@{}l}{\emph{Compiler-mediated and DSL-bounded agent systems}} \\
-    SyclKittens~\cite{jiang2026syclkittens} / CuTeGen~\cite{saba2026cutegen} & Intel Max / NVIDIA GPU (1) & SYCL / CuTe & Tested tile API / delayed prof. & Live loop & Agent policy over tile API \\ \trow
-    CAKE~\cite{ye2026cake} & NVIDIA Ampere--Blackwell (1) & Cake IR & Co-evolving IR/verifier rules & Live loop & Pre-compile IR verifier + perf \\ \trow
-    Contour~\cite{gao2026contour} & Gemmini, PLENA, VTA (3) & Mapping knobs & RTL-lifted TAIDL/ACT & Zero-exec$^{\dagger}$ & Whole-kernel static legal \\
-    \midrule
-    \textbf{Alloy (this work)} & SoftHier, GH200, MI300A, Tensix (4/5) & Bare native & Toolchain-keyed catalog & Zero-exec & Per-prim.\ tested + ext.\ judge \\
-    \bottomrule
-  \end{tabularx}
-  \caption{Agentic kernel-generation systems (non-agent libraries~\cite{cutlass,spector2024thunderkittens}, lifting compilers~\cite{chandran2026teal,ikarashi2025exo2}, and downstream verifiers~\cite{an2026accelsync,yang2026tensorrace} contrasted in prose). $^{\ast}$Chun re-verifies rules across SDK bumps (0.6.0$\to$0.8.1) in a single-target DSL loop. $^{\dagger}$Contour emits a statically verified default without runs, while mapping search uses live runs. Alloy trades static whole-kernel legality to avoid a compiler backend.}
-  \label{tab:related-compare}
-\end{table*}
 
 \paragraph{Threats to validity.}
 The \texttt{docs-md} configuration bundles manuals and compile checks over \texttt{none}, and SoftHier's catalog, references, and judge share authors. SoftHier combines capacity-pressured $1024^2$ GEMM/Dual-GEMM ($2.5\times$ chip TCDM, 4.6\,min/grade in cycle-accurate GVSoC vs.\ $\sim$4.5\,h at $4096^2$, where \texttt{docs-waitnote} already refutes the single-comment hypothesis on Haiku~5.5 at 0/20 vs.\ 5/20 \texttt{alloy-isa} \pending{Kimi $1024^2$/\texttt{waitnote}}) with $64^2$ open-weight sweeps and $128{\times}64$ Attention because cycle-accurate simulation overhead makes large-sequence Attention prohibitive across hundreds of episodes. Crucially, 0/340 blind Attention episodes across all five models reach fast$_{0.8}$ even at $128{\times}64$, confirming the failure is multi-stage scheduling rather than tensor size (scaling Attention further is left to hardware/post-submission work). Regrading all 161 passing SoftHier kernels across three hidden seeds passes 483/483 (100\%), and our same-day Kimi~K3.1 \texttt{alloy-isa} control (57\%, 23/40, $p=0.65$) rules out hosted-API day drift. Fixed-silicon renamed-interface tests remain future work.
@@ -406,4 +406,4 @@ Lifting and typed-IR frameworks expose compiler-derived mapping surfaces or cros
 
 Because coding agents' kernel-synthesis success tracks how accurately they know the target hardware (HAB-API $\rho=0.81$), practitioners should diagnose hardware awareness first, select the minimal execution-verified documentation that closes the gap, and then optimize kernels. Compressing raw manuals 3.3$\times$ into toolchain-keyed tested primitives transfers pretrained scheduling skill across five hardware families without retraining or a compiler backend.
 
-Our ablations establish candidly when interactive documentation is necessary and when it is not (Table~\ref{tab:delivery-summary}). On code-abundant GPUs, frontier models pass unassisted (Sonnet~5.5: 240/240 GH200, 120/120 MI300A) and raw manuals can regress performance. On compact emerging catalogs with strong models, compressed static Markdown (\texttt{alloy-facts}) suffices (Kimi~K3.1 fast$_{0.8}$ 5\%$\to$55\%, tying lookup at 50--68\%, and Qwen3.8~27B Pass@1 25\%$\to$75\%, tying lookup at 63\%), while \texttt{ask\_all} adds no gain. Interactive lookup (\texttt{alloy-isa}) becomes necessary when weaker or cold-start models fail on static dumps (GPT-OSS~120b 15\% scalar$\to$32\% RedMulE 40--142$\times$ faster, Haiku~5.5 $1024^2$ Dual-GEMM 0/20 manuals/\texttt{docs-waitnote}$\to$5/20 \texttt{alloy-isa}, $p=0.0033$), on scarce-code targets (Kimi Tensix 18\%$\to$43\%), and as multi-target catalogs scale (cutting HAB tokens/question 46--69\% and Claude~5.5 spend 39--50\%). Under simulator feedback, Alloy keeps a 5$\times$ hidden-seed lead (27\% vs.\ 5\%, 6$\to$1 runs to first pass) and shifts GPT-OSS~120b onto RedMulE (23--100$\times$). Pairing verified documentation compression with adaptive interactive delivery, best-attempt checkpointing, and schedule search targets the remaining scheduling, parametric-habit, and over-editing boundaries, while using HAB profiles for automated documentation-delivery and model-tier selection is a natural next step.
+Our ablations establish candidly when interactive documentation is necessary and when it is not (Table~\ref{tab:delivery-summary}): skip documentation on code-abundant GPUs (Sonnet~5.5: 240/240 GH200, 120/120 MI300A, where raw manuals can regress), use compressed static \texttt{alloy-facts} on compact emerging catalogs with strong models (Kimi~K3.1 fast$_{0.8}$ 5\%$\to$55\%, Qwen3.8~27B Pass@1 25\%$\to$75\%, tying lookup, while \texttt{ask\_all} adds no gain), and use interactive \texttt{alloy-isa} for weaker or cold-start models (GPT-OSS~120b 15\% scalar$\to$32\% RedMulE, Haiku~5.5 $1024^2$ Dual-GEMM 0--10\%$\to$25\%, $p=0.0033$), constraint-omitting targets (Kimi Tensix 18\%$\to$43\%), and multi-target catalog scale ($-$46--69\% HAB tokens/Q, $-$39--50\% spend). Under simulator feedback, Alloy keeps a 5$\times$ hidden-seed lead (27\% vs.\ 5\%, 6$\to$1 runs to first pass). Pairing verified documentation compression with adaptive delivery, best-attempt checkpointing, and schedule search targets the remaining scheduling, parametric-habit, and over-editing boundaries, while using HAB profiles for automated delivery and model-tier selection is a natural next step.
