@@ -18,7 +18,7 @@ Agents without help fail on targets with little public code. In SimdBench~\cite{
   \centering
   \input{figures/public_code}
   \vspace{-4.5ex}
-  \caption{Public GitHub files and projects (counts, logarithmic axis) that call a native vector or matrix instruction, per target. Deduplicated files (circles: vector, diamonds: matrix) and projects (squares) per target, including the Scalable Vector Extension (SVE). Excluding wrappers such as CUTLASS makes counts lower bounds.}
+  \caption{Public native code shrinks from 52.5k files for Neon to 23 for SoftHier. Files (circles: vector, diamonds: matrix) and projects (squares) that call a native instruction, copies counted once, on a log axis. Excluding wrappers such as CUTLASS makes counts lower bounds. SVE: Scalable Vector Extension, SME: Scalable Matrix Extension, RVV: RISC-V Vector.}
   \Description{One scatter plot shows file and project counts, one color per target, for 11 targets ordered by file count (copies counted once) on one logarithmic y axis. File counts are circles for vector units and diamonds for matrix units, and project counts are squares.}
   \label{fig:public-code}
 \end{figure}
@@ -45,7 +45,7 @@ The anonymized artifact contains Alloy, the dated code counts, test results, ana
 \begin{figure}[t]
   \centering
   \input{figures/alloy_overview}
-  \caption{Alloy pipeline from SDK manuals to judged kernels. Top to bottom: catalog of tested primitives, delivery as compressed documentation (\texttt{alloy-docs}) or on-demand queries (\texttt{alloy-lookup}), agent writing bare native kernels, and external judge.}
+  \caption{Alloy pipeline from software development kit (SDK) manuals to judged kernels: the tested-primitive catalog, delivery as compressed documentation (\texttt{alloy-docs}) or on-demand queries (\texttt{alloy-lookup}), the agent writing bare native kernels, and the external judge.}
   \Description{Single-column diagram, top to bottom, with four stages: Alloy Tested Primitive Catalog spanning Vector ISAs, Hopper, CDNA2/3, Tensix, and SoftHier, a Delivery fork into Static Text (alloy-docs, compressed Markdown) and Interactive Lookup (alloy-lookup, on-demand queries and rejections), Coding Agent writing bare native C, CUDA, HIP, or Metalium kernels without a compiler backend, and External Judge checking hidden-input correctness and speed.}
   \label{fig:alloy-overview}
 \end{figure}
@@ -54,6 +54,8 @@ The anonymized artifact contains Alloy, the dated code counts, test results, ana
   \centering\footnotesize
   \renewcommand{\arraystretch}{1.05}
   \setlength{\tabcolsep}{2pt}
+  \caption{\texttt{alloy-lookup} raises GPT-OSS~120b HAB-Recall from 16 with \texttt{none} to 56 on SoftHier and Tensix pooled and cuts Kimi~K3.1 token cost from 159.3k with \texttt{docs-md} to 31.6k per question. Hardware Awareness Benchmark (HAB) scores in percent ($\uparrow$), weighted token cost per question ($C^{w}$/Q, $\downarrow$), and API spend in US dollars ($\downarrow$), with 17 questions $\times$ 3 samples per target (Both pools SoftHier and Tensix). HAB-Recall averages a score of 0, 1, or 2 per answer, and HAB-Exec is the share of fully correct answers to the execution-only questions (SoftHier Q6 and Q10, Tensix Q15), blank for GH200 and MI300A. $C^{w}=T_{\mathrm{fresh}}+0.1\,T_{\mathrm{cached}}+5\,T_{\mathrm{out}}$ as in HPCAgent-Bench~\cite{hpcagentbench}. Bold marks the best value per model, target, and metric, a dash a configuration not run or incomplete, and n/a a model without a list price.}
+  \label{tab:awareness}
   \begin{tabular}{@{}llVrrrrVrrrVrrrVrrr@{}}
     \toprule
     & & \multicolumn{4}{cV}{\textbf{HAB-Recall (\%)}} & \multicolumn{3}{cV}{\textbf{HAB-Exec (\%)}} & \multicolumn{3}{cV}{$\boldsymbol{C^{w}}$\textbf{/Q}} & \multicolumn{3}{c}{\textbf{API Spend (\$)}} \\
@@ -63,8 +65,6 @@ The anonymized artifact contains Alloy, the dated code counts, test results, ana
     \csname @@input\endcsname tables/hab_rows.tex
     \bottomrule
   \end{tabular}
-  \caption{HAB scores (percent), weighted token cost per question ($C^{w}$/Q), and API spend (US dollars) per model and target under the four knowledge configurations. Each target has 17 questions $\times$ 3 samples, and Both pools SoftHier and Tensix. HAB-Recall averages a score of 0, 1, or 2 per answer, and HAB-Exec is the share of fully correct answers to the execution-only questions (SoftHier Q6 and Q10, Tensix Q15), which GH200 and MI300A lack. $C^{w}=T_{\mathrm{fresh}}+0.1\,T_{\mathrm{cached}}+5\,T_{\mathrm{out}}$ as in HPCAgent-Bench~\cite{hpcagentbench}. Bold marks the best value per model, target, and metric. A dash marks a configuration that was not run or is incomplete, and n/a marks a model without a list price.}
-  \label{tab:awareness}
 \end{table*}
 
 \section{Measuring Hardware Awareness Before Synthesis}
@@ -98,6 +98,8 @@ Targets diverge at the primitive level along three axes, even for one fixed tile
   \centering\small
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{3pt}
+  \caption{Five hardware families map onto Alloy's four roles with 25 to 513 tested primitives each. Class follows the data-management taxonomy of Xu et al.~\cite{xu2026maia}: data movement by load/store (LS) or software-defined dataflow (SD), and global (GA) or local (LA) data access (LDS: local data share, TCDM: tightly coupled data memory, CB: circular buffer, NoC: network-on-chip, iDMA: SoftHier's DMA engine, Spatz and RedMulE: SoftHier's vector and matrix engines, \texttt{ttsim}: Tenstorrent's functional simulator, $^{\ast}$15 AVX-512 FP16~\cite{intel-avx512fp16} primitives compile-only because no test machine has AVX-512 FP16, and AVX2 computes f16 in f32 through F16C conversions). Tests ran on native x86\_64/Quick Emulator (QEMU), GH200, MI300A/MI250, \texttt{tt-metal}~0.8x on \texttt{ttsim} plus Blackhole silicon 0.63 math probes, and GVSoC.}
+  \label{tab:model-map}\label{tab:lookup-coverage}
   \begin{tabularx}{\textwidth}{@{}%
     >{\raggedright\arraybackslash}p{0.13\textwidth}V%
     >{\raggedright\arraybackslash}p{0.04\textwidth}V%
@@ -115,8 +117,6 @@ Targets diverge at the primitive level along three axes, even for one fixed tile
     SoftHier~\cite{softhier} (Snitch~\cite{zaruba2021snitch}) & SDLA & TCDM / iDMA~\cite{benz2024idma} (copy/bcast/red) / \texttt{idma} & Spatz~\cite{cavalcante2022spatz} / RedMulE~\cite{tortorella2022redmule} & 25 (20 ops) & f32, f16, bytes \\
     \bottomrule
   \end{tabularx}
-  \caption{Hardware-family mapping onto Alloy's four roles and tested primitives. Class follows the data-management taxonomy of Xu et al.~\cite{xu2026maia}: data movement by load/store (LS) or software-defined dataflow (SD), and global (GA) or local (LA) data access (LDS: local data share, TCDM: tightly coupled data memory, CB: circular buffer, NoC: network-on-chip, iDMA: SoftHier's DMA engine, Spatz and RedMulE: SoftHier's vector and matrix engines, \texttt{ttsim}: Tenstorrent's functional simulator, $^{\ast}$15 AVX-512 FP16~\cite{intel-avx512fp16} primitives compile-only because no test machine has AVX-512 FP16, and AVX2 computes f16 in f32 through F16C conversions). Tests ran on native x86\_64/Quick Emulator (QEMU), GH200, MI300A/MI250, \texttt{tt-metal}~0.8x on \texttt{ttsim} plus Blackhole silicon 0.63 math probes, and GVSoC.}
-  \label{tab:model-map}\label{tab:lookup-coverage}
 \end{table*}
 
 The agent plans its kernel on the abstract machine (Section~\ref{sec:bp-provide}), Alloy maps each operation of the machine to tested primitives per target (Section~\ref{sec:bp-output}), the agent asks for the tested primitives in the machine's terms (Section~\ref{sec:lookup-interface}), and elementary math follows the same lookup (Section~\ref{sec:math-levels}). The other parts of a conventional backend stay out (Section~\ref{sec:limitations}).
@@ -130,7 +130,7 @@ Alloy introduces no compiler IR or architecture description language. A four-rol
   \centering
   \input{figures/hardware_model}
   \vspace{-8pt}
-  \caption{Alloy's four-role abstract machine. Top: the per-primitive schema that indexes tested primitives on every target. Bottom: decisions left to the agent in bare native code.}
+  \caption{Alloy's four-role abstract machine. Top: the per-primitive schema that indexes tested primitives on every target (teal: memory, blue: copy, green: wait, orange: limits). Bottom: decisions left to the agent. PE: processing element, NoC: network-on-chip, ULP: unit in the last place.}
   \Description{Single-column diagram with two stacked boxes. Top box, Alloy's Four-Role Abstract Machine (Per-Primitive Contract), shows off-chip global memory linked via copy to per-PE shared scratchpad with limits byte budget and via NoC to dashed remote PE scratchpads, above three compute and sync boxes: Vector and Math (SIMD plus selectable-ULP), Matrix (mma tile multiply-accumulate), and Async Sync (wait on handle), with a bottom strip listing Tested native code plus waits, legal-shape rejections, and toolchain-keyed error record. Bottom dashed box, Intentionally Left to the Agent (No New IR or Compiler Backend), lists whole-kernel tiling, double buffering, fusion, loop nests, and barrier phases.}
   \label{fig:hardware-model}
 \end{figure}
@@ -150,6 +150,8 @@ Each primitive bundles one operation's contract (instruction sequence, operand p
   \centering\small
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{3.5pt}
+  \caption{Evaluated targets, problem sizes, and reference baselines per kernel. Dual-GEMM computes $AB$ and $AD$ with a shared $A$, Graupel is the cloud-microphysics kernel of the ICON weather and climate model, and the reference baseline sets the expert speed. Attention has $h$ heads, sequence length $L$, and head dimension $d$. GEMM and Dual-GEMM share one size per row. SoftHier pairs GEMM and Dual-GEMM at $M{=}N{=}K{=}1024$ ($4.6$\,min/grade in cycle-accurate GVSoC vs.\ $\sim$4.5\,h at $M{=}N{=}K{=}4096$) with sweeps at $M{=}N{=}K{=}64$ and Attention at $L{=}128$.}
+  \label{tab:setup}
   \begin{tabularx}{\textwidth}{@{}%
     >{\raggedright\arraybackslash}p{0.15\textwidth}V%
     >{\raggedright\arraybackslash}p{0.24\textwidth}V%
@@ -163,8 +165,6 @@ Each primitive bundles one operation's contract (instruction sequence, operand p
     Tensix (\texttt{ttsim}) & Blackhole mesh, 1.5\,MiB L1/core & $M{=}N{=}K{=}512$ bf16/f32 / $h{=}1$, $L{=}512$, $d{=}64$ / 1,024 cells f32 (L1-pressured) & Ref.\ \texttt{tt-metal} (functional Pass@1 only) \\
     \bottomrule
   \end{tabularx}
-  \caption{Evaluated targets, tensor shapes, and baselines. Dual-GEMM computes $AB$ and $AD$ with a shared $A$, Graupel is the cloud-microphysics kernel of the ICON weather and climate model, and the reference baseline sets the expert speed. Attention has $h$ heads, sequence length $L$, and head dimension $d$. GEMM and Dual-GEMM share one size per row. SoftHier pairs capacity-pressured GEMM and Dual-GEMM at $M{=}N{=}K{=}1024$ ($4.6$\,min/grade in cycle-accurate GVSoC vs.\ $\sim$4.5\,h at $M{=}N{=}K{=}4096$) with sweeps at $M{=}N{=}K{=}64$ and Attention at $L{=}128$ because of simulation cost.}
-  \label{tab:setup}
 \end{table*}
 
 \subsection{Queries and Answers}
@@ -180,7 +180,7 @@ where each operand specifies a memory space, data type (Table~\ref{tab:model-map
 \begin{figure}[t]
   \centering
   \input{figures/ask_mapping}
-  \caption{Alloy query for one Hopper copy and its wait. \textbf{(a)}~Copy and wait requests, \textbf{(b)}~typed operand binding and wait handle, and \textbf{(c)}~tested PTX (suffixes elided, palette matching Figure~\ref{fig:hardware-model}).}
+  \caption{Alloy query for one Hopper copy and its wait. \textbf{(a)}~Requests (memory space teal, type gray, shape brown, layout purple), \textbf{(b)}~typed operand binding and wait handle, and \textbf{(c)}~tested Parallel Thread Execution (PTX) code (copy rows blue, wait rows green, suffixes elided).}
   \Description{Single-column figure with three stacked code panels joined by downward arrows. Panel (a), Ask Query, shows two requests: ask sm90 copy --src global:f16:64x64 --dst shared:f16:64x64:row_major:b128, and ask sm90 wait --on mbarrier. A key colors the memory space teal, the type f16 gray, the shape 64x64 rust, and the layout row_major:b128 purple. Wait rows are green. An arrow labeled Alloy Binds the Operands leads to panel (b), Abstract Instruction: sync gets copy X, Y, with X a global f16 64 by 64 tile and Y a shared f16 64 by 64 tile in row_major b128 layout, followed by wait sync. An arrow labeled Alloy Returns the Tested Hopper Code leads to panel (c), NVIDIA Hopper PTX: mbarrier.arrive.expect_tx on the barrier with 8192 bytes (64 times 64 times 2), cp.async.bulk.tensor.2d from the tensor map of X at coordinates j, i into Y completing on the barrier, and a loop on mbarrier.try_wait.parity. Blue rows issue the copy and green rows wait on its handle.}
   \label{fig:ask-mapping}
 \end{figure}
@@ -208,6 +208,8 @@ The four porting steps (Section~\ref{sec:bp-output}) are hand-written: excluding
   \centering\small
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{2.2pt}
+  \caption{Alloy's schema and \texttt{ask\_all} drop five kinds of facts, each kept elsewhere. PE: processing element, WAR: write-after-read, DST: destination registers.}
+  \label{tab:simplifications}
   \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.29\columnwidth}V>{\raggedright\arraybackslash}p{0.34\columnwidth}V>{\raggedright\arraybackslash}X@{}}
     \toprule
     \textbf{Simplification} & \textbf{Dropped Fact} & \textbf{Kept In} \\
@@ -219,8 +221,6 @@ The four porting steps (Section~\ref{sec:bp-output}) are hand-written: excluding
     One op per primitive & schedule-coupled rules & agent, judge \\
     \bottomrule
   \end{tabularx}
-  \caption{Simplifications of the schema and \texttt{ask\_all}, with the place where each dropped fact lives instead.}
-  \label{tab:simplifications}
 \end{table}
 
 
@@ -237,7 +237,7 @@ Three ablations isolate delivery details: \texttt{alloy-raw} serves raw tested s
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/e3_core}
-  \caption{Outcome shares, Pass@1, speed over the expert kernels, and weighted token cost on SoftHier for three models and three configurations, with GEMM and Dual-GEMM at $M{=}N{=}K{=}64$ (f16) and Attention at $h{=}1$, $L{=}128$, $d{=}64$. Each column is one model and configuration on one kernel over 20 episodes: outcome shares in percent with Pass@1 above (top), passing-episode speed over the expert kernels (middle, log scale, geometric mean and 95\% CI, or dots for $<4$ passes), and weighted token cost $C^{w}$ in millions (bottom) for \texttt{none}, \texttt{docs-md}, and \texttt{alloy-lookup}.}
+  \caption{\texttt{alloy-lookup} raises SoftHier Pass@1 from 0 to 65\% for Qwen3.8~27B on GEMM and from 5 to 80\% for Kimi~K3.1 on Dual-GEMM, each against \texttt{docs-md}. Three models and configurations (\texttt{none} gray, \texttt{docs-md} orange, \texttt{alloy-lookup} blue), with GEMM and Dual-GEMM at $M{=}N{=}K{=}64$ (f16) and Attention at $h{=}1$, $L{=}128$, $d{=}64$, over 20 episodes per column. Top: outcome shares in percent with Pass@1 above ($\uparrow$). Middle: speed of passing episodes over the expert kernel (dashed line, log scale, $\uparrow$) as geometric mean with 95\% confidence interval (CI), or dots for $<4$ passes. Bottom: weighted token cost $C^{w}$ in millions ($\downarrow$).}
   \Description{Double-column figure with three rows over three kernel groups, GEMM, Dual-GEMM, and Attention. Each group has columns for GPT-OSS 120b, Kimi~K3.1, and Qwen3.8 27B, each with none in gray, docs-md in orange, and alloy-lookup in blue. Top row: 100 percent stacked outcome bars with Pass@1 above each bar. Dark green is a pass at 0.8x the expert or faster, light green a slower pass, then wrong output (pink), hang (purple, hatched), layout error (brown), build error (red, hatched), and crash (orange, dotted). Middle row: log-scale speed of passing episodes relative to the expert with a dashed line at 1x, as geometric mean with 95 percent interval or as dots for fewer than 4 passes. Bottom row: weighted token cost C^w per episode in millions.}
   \label{fig:e3-core}
 \end{figure*}
@@ -273,7 +273,7 @@ Tested primitives raise the fast$_{0.8}$ share of Kimi~K3.1 on SoftHier GEMM and
   \centering
   \includegraphics[width=\linewidth]{figures/e3_multitarget}
   \vspace{-6pt}
-  \caption{Pass@1 (percent) over planned GEMM and Dual-GEMM episodes per model and configuration (\texttt{none}, \texttt{docs-md}, \texttt{alloy-lookup}) on GH200 and MI300A at $M{=}N{=}K{=}4096$ and on Tensix at $M{=}N{=}K{=}512$, with 95\% Wilson intervals. Attention is excluded, and a missing or ungraded episode counts as a failure. Each kernel and configuration has 20 planned episodes, except the three MI300A Qwen3.8~27B markers, which are GEMM only (20 planned episodes each). Tensix points come from the \texttt{ttsim} simulator. All markers are circles, colored by configuration with the palette of Figure~\ref{fig:e3-core}.}
+  \caption{GPT-OSS~120b Pass@1 on MI300A falls from 85\% with \texttt{none} to 45\% with \texttt{docs-md}. Pass@1 in percent ($\uparrow$) over planned GEMM and Dual-GEMM episodes per model and configuration (\texttt{none} gray, \texttt{docs-md} orange, \texttt{alloy-lookup} blue) on (a) NVIDIA GH200 and (b) AMD MI300A at $M{=}N{=}K{=}4096$ and (c) Tenstorrent Tensix at $M{=}N{=}K{=}512$, with 95\% Wilson intervals. Each marker pools 40 planned episodes (20 per kernel), except the three MI300A Qwen3.8~27B markers (GEMM only, 20). Attention is excluded, a missing or ungraded episode counts as a failure, and Tensix points come from the \texttt{ttsim} simulator.}
   \Description{Three-panel scatter plot of Pass@1 from 0 to 100 percent on the y axis, one group of three side-by-side markers per model on the x axis: all as circles colored gray for none, orange for docs-md, and blue for alloy-lookup, each with a vertical 95 percent Wilson interval. Panel (a) NVIDIA GH200 shows GPT-OSS 120b, Haiku 5.5, and Sonnet 5.5. Panel (b) AMD MI300A shows GPT-OSS 120b, Qwen3.8 27B, Haiku 5.5, and Sonnet 5.5. Panel (c) Tenstorrent Tensix (simulated with ttsim) shows GPT-OSS 120b, Kimi K3.1, Haiku 5.5, and Sonnet 5.5.}
   \label{fig:e3-multitarget}
 \end{figure*}
@@ -301,6 +301,8 @@ Unassisted HAB-Recall correlates with unassisted blind Pass@1 across targets, wi
   \centering\small
   \renewcommand{\arraystretch}{1.04}
   \setlength{\tabcolsep}{1.9pt}
+  \caption{Delivery forms by HAB signal: \texttt{alloy-lookup} lifts Haiku~5.5 Pass@1 on SoftHier Dual-GEMM from 2/80 with the other three configurations pooled to 5/20. HAB: Hardware Awareness Benchmark.}
+  \label{tab:delivery-summary}
   \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.215\columnwidth}V>{\raggedright\arraybackslash}p{0.21\columnwidth}V>{\raggedright\arraybackslash}p{0.17\columnwidth}V>{\raggedright\arraybackslash}X@{}}
     \toprule
     \textbf{Delivery Form} & \textbf{HAB Signal} & \textbf{When Sufficient} & \textbf{Empirical Boundary} \\
@@ -310,15 +312,13 @@ Unassisted HAB-Recall correlates with unassisted blind Pass@1 across targets, wi
     \textbf{\texttt{alloy-lookup}} (interactive) & Capacity-pressured cold start & Capacity pressure, lower token spend & Pass@1 for Haiku~5.5 $M{=}N{=}K{=}1024$ Dual-GEMM (2/80 pooled to 5/20, $p=0.0033$). \\
     \bottomrule
   \end{tabularx}
-  \caption{Delivery forms (\texttt{none}, \texttt{docs-md}, \texttt{alloy-docs}, and \texttt{alloy-lookup}), each with its HAB signal, the setting where the form suffices, and the evaluation evidence cited for each form.}
-  \label{tab:delivery-summary}
 \end{table}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/e3_claude_softhier}
   \vspace{-6pt}
-  \caption{Outcome shares of Claude Haiku~5.5 and Sonnet~5.5 on SoftHier GEMM and Dual-GEMM at $M{=}N{=}K{=}1024$, Attention at $h{=}1$, $L{=}128$, $d{=}64$, and Graupel on 1,024 cells, for 20 planned episodes per configuration (\texttt{none}, \texttt{docs-md}, \texttt{alloy-docs}, \texttt{alloy-lookup}, left to right), with Pass@1 above. Timeout marks a kernel that exceeds the 1\,h GVSoC budget, distinct from an infinite-wait hang at $M{=}N{=}K{=}64$ and from ungraded episodes. For Attention, $L$ is the sequence length and $d$ the head dimension.}
+  \caption{Haiku~5.5 passes 25\% of SoftHier Dual-GEMM episodes at $M{=}N{=}K{=}1024$ with \texttt{alloy-lookup} and 0 to 10\% with the other configurations. Bars show outcome shares in percent of 20 planned episodes for Haiku~5.5 and Sonnet~5.5 on GEMM and Dual-GEMM ($M{=}N{=}K{=}1024$), Attention ($h{=}1$, $L{=}128$, $d{=}64$), and Graupel (1,024 cells), with Pass@1 above each bar ($\uparrow$) and configurations \texttt{none}, \texttt{docs-md}, \texttt{alloy-docs}, \texttt{alloy-lookup} left to right. Timeout marks a kernel that exceeds the 1\,h GVSoC budget, distinct from an infinite-wait hang at $M{=}N{=}K{=}64$ and from ungraded episodes.}
   \Description{Stacked outcome bars for Claude Haiku 5.5 and Sonnet 5.5 on four SoftHier kernels (GEMM and Dual-GEMM at M=N=K=1024, Attention with sequence length 128 and head dimension 64, and Graupel), four configurations each, with Pass@1 printed above every bar. Segments give the shares of passes, timeouts (gray), build errors, crashes, and wrong outputs.}
   \label{fig:claude-softhier}
 \end{figure*}
@@ -342,6 +342,8 @@ Across 60 SoftHier matrix episodes, Kimi~K3.1 spends $C^{w}=0.81$M per passing k
   \centering\small
   \renewcommand{\arraystretch}{1.0}
   \setlength{\tabcolsep}{2.2pt}
+  \caption{Agentic kernel-generation systems by evaluation hardware, output, knowledge source, first valid kernel, and verification and optimization (the non-agent libraries CUTLASS~\cite{cutlass} and ThunderKittens~\cite{spector2024thunderkittens}, the lifting compilers Teal~\cite{chandran2026teal} and Exo~2~\cite{ikarashi2025exo2}, and the downstream verifiers AccelSync~\cite{an2026accelsync} and TensorRace~\cite{yang2026tensorrace} are contrasted in prose). $^{\ast}$Chun re-verifies rules across SDK bumps in a single-target DSL loop. $^{\dagger}$Contour emits a verified default without executions while search uses live executions.}
+  \label{tab:related-compare}
   \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.215\textwidth}V>{\raggedright\arraybackslash}p{0.205\textwidth}V>{\raggedright\arraybackslash}p{0.105\textwidth}V>{\raggedright\arraybackslash}p{0.175\textwidth}V>{\raggedright\arraybackslash}p{0.085\textwidth}V>{\raggedright\arraybackslash}X@{}}
     \toprule
     \textbf{System} & \textbf{Eval Hardware} & \textbf{Output} & \textbf{Knowledge Source} & \textbf{1st Valid} & \textbf{Verification \& Opt.} \\
@@ -366,8 +368,6 @@ Across 60 SoftHier matrix episodes, Kimi~K3.1 spends $C^{w}=0.81$M per passing k
     \textbf{Alloy (this work)} & SoftHier, GH200, MI300A, Tensix & Bare native & Toolchain catalog & Zero-exec & Per-prim.\ + judge \\
     \bottomrule
   \end{tabularx}
-  \caption{Agentic kernel-generation systems (the non-agent libraries CUTLASS~\cite{cutlass} and ThunderKittens~\cite{spector2024thunderkittens}, the lifting compilers Teal~\cite{chandran2026teal} and Exo~2~\cite{ikarashi2025exo2}, and the downstream verifiers AccelSync~\cite{an2026accelsync} and TensorRace~\cite{yang2026tensorrace} are contrasted in prose). $^{\ast}$Chun re-verifies rules across SDK bumps in a single-target DSL loop. $^{\dagger}$Contour emits a verified default without executions while search uses live executions.}
-  \label{tab:related-compare}
 \end{table*}
 
 \section{Related Work}
