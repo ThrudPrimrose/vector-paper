@@ -14,8 +14,8 @@
 
   % Band 1: Verified Provenance (built once per target SDK)
   \node[figbox, draw=figblue!75, line width=1pt, fill=figbluebg, minimum width=600*\u, minimum height=114*\u, anchor=north west] (cat) at (0,0) {};
-  \node[ttl, text=figink] at ($(cat.north)+(0,-5*\u)$) {\textbf{Alloy}: Execution-Verified Primitive Catalog};
-  \node[sub] at ($(cat.north)+(0,-31*\u)$) {Tested on HW/Sim $\cdot$ Keyed by (Target, SDK, Compiler, Flags)};
+  \node[ttl, text=figink] at ($(cat.north)+(0,-5*\u)$) {\textbf{Alloy}: Verified Documentation Compression (3.3$\times$)};
+  \node[sub] at ($(cat.north)+(0,-31*\u)$) {Tested Primitives $\cdot$ Keyed by (Target, SDK, Compiler, Flags)};
   \node[chip, minimum width=116*\u, anchor=north west] (c0) at ($(cat.north west)+(18*\u,-62*\u)$) {Vector ISAs};
   \node[chip, right=8*\u of c0] (c1) {Hopper};
   \node[chip, right=8*\u of c1] (c2) {CDNA2/3};
@@ -24,14 +24,14 @@
 
   % Band 2: Adaptive Delivery (two views from the same verified catalog)
   \node[branch, draw=figgreen!65, line width=0.9pt, fill=figgreenbg!55!white] (static) at (0,-152*\u) {};
-  \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {Static View (\figcode{docs-facts})};
+  \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {Static Docs (\figcode{docs-facts})};
   \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(static.north)+(0,-34*\u)$)
-    {Compiled Markdown fact sheet\\[-1pt]\textbf{Enough:} frontier model,\\[-1pt]compact catalog (Kimi: 55\%)};
+    {Compressed verified Markdown\\[-1pt]\textbf{Enough:} strong models, small\\[-1pt]catalog (Kimi 55\%, Qwen 75\%)};
 
   \node[branch, draw=figblue!75, line width=0.9pt, fill=white] (tool) at (314*\u,-152*\u) {};
-  \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {Interactive Tool (\figcode{alloy\_isa})};
+  \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {Interactive Docs (\figcode{alloy\_isa})};
   \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(tool.north)+(0,-34*\u)$)
-    {On-demand lookup + rejections\\[-1pt]\textbf{Needed:} weaker models, large\\[-1pt]catalogs, $-$38--49\% probe spend};
+    {On-demand lookup + rejections\\[-1pt]\textbf{Needed:} weaker/cold-start,\\[-1pt]large catalog, $-$38--49\% spend};
 
   % Fork arrows from catalog to both delivery views (centered at x=143u and x=457u)
   \draw[arr, draw=figink] (143*\u,-114*\u) -- (static.north);
