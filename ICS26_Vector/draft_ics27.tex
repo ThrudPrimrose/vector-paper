@@ -59,14 +59,14 @@ Before spending tokens or slow simulation cycles on kernel synthesis, we want an
   \newcommand{\hdr}[1]{{\scriptsize\texttt{#1}}}
   \begin{tabular}{@{}llVrrrrVrrrVrrrVrrr@{}}
     \toprule
-    & & \multicolumn{4}{cV}{\textbf{HAB-Recall (\%)}} & \multicolumn{3}{cV}{\textbf{HAB-Exec (\%)}} & \multicolumn{3}{cV}{$\boldsymbol{C^{w}}$\textbf{/Q}} & \multicolumn{3}{c}{\textbf{API Spend (\$)}} \\
+    & & \multicolumn{4}{cV}{\textbf{HAB-Recall (\%)}} & \multicolumn{3}{cV}{\textbf{HAB-Exec (\%)}} & \multicolumn{3}{cV}{$\boldsymbol{C^{w}}$\textbf{/Question}} & \multicolumn{3}{c}{\textbf{API Spend (\$)}} \\
     \cmidrule(lr){3-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}\cmidrule(l){13-15}
     \textbf{Model} & \textbf{Target} & \hdr{none} & \hdr{docs-md} & \hdr{alloy-docs} & \hdr{alloy-lookup} & \hdr{docs-md} & \hdr{alloy-docs} & \hdr{alloy-lookup} & \hdr{docs-md} & \hdr{alloy-docs} & \hdr{alloy-lookup} & \hdr{docs-md} & \hdr{alloy-docs} & \hdr{alloy-lookup} \\
     \midrule
     \csname @@input\endcsname tables/hab_rows.tex
     \bottomrule
   \end{tabular}
-  \caption{Raw vendor manuals leave execution-only accuracy (\textbf{HAB-Exec}) at 0\% for all eight models, whereas \texttt{alloy-lookup} reaches 100\% on Tensix for all eight and on SoftHier for five, lifts GPT-OSS~120b SoftHier \textbf{HAB-Recall} from 8\% with \texttt{none} to 53\%, and cuts Kimi~K3.1 SoftHier weighted token cost ($C^{w}$/Q) from 160.8k with \texttt{docs-md} to 27.0k. Each target has 17 questions $\times$ 3 samples. HAB-Recall averages 0/1/2 scores normalized to percent. HAB-Exec is exact accuracy on the three execution-only questions (SoftHier Q6 and Q10, Tensix Q15), which GH200 and MI300A lack. $C^{w}=T_{\mathrm{fresh}}+0.1\,T_{\mathrm{cached}}+5\,T_{\mathrm{out}}$~\cite{hpcagentbench}. Bold marks the best value per model, target, and metric. A dash marks an unrun or incomplete configuration, and n/a marks a model without a list price.}
+  \caption{Raw vendor manuals leave execution-only accuracy (\textbf{HAB-Exec}) at 0\% for all eight models, whereas \texttt{alloy-lookup} reaches 100\% on Tensix for all eight and on SoftHier for five, lifts GPT-OSS~120b SoftHier \textbf{HAB-Recall} from 8\% with \texttt{none} to 53\%, and cuts Kimi~K3.1 SoftHier weighted token cost ($C^{w}$/Question) from 160.8k with \texttt{docs-md} to 27.0k. Each target has 17 questions $\times$ 3 samples. HAB-Recall averages 0/1/2 scores normalized to percent. HAB-Exec is exact accuracy on the three execution-only questions (SoftHier Q6 and Q10, Tensix Q15), which GH200 and MI300A lack. $C^{w}=T_{\mathrm{fresh}}+0.1\,T_{\mathrm{cached}}+5\,T_{\mathrm{out}}$~\cite{hpcagentbench}. Bold marks the best value per model, target, and metric. A dash marks an unrun or incomplete configuration, and n/a marks a model without a list price.}
   \label{tab:awareness}
 \end{table*}
 
