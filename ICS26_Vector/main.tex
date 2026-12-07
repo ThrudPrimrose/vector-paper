@@ -220,7 +220,7 @@ Coding agents write working kernels for mainstream GPUs but fail on emerging acc
     \cplain{5}{tile\_regs\_release(); \textcolor{codeann}{\textbf{cb\_push\_back}}(c16, 1);}
   \end{minipage}}
 
-  \caption{Same problem, different hardware: one tile of $C \mathrel{+}= A \times B$ with $M{=}N{=}K{=}64$ on three targets. The diagram shows the portable semantics, and panels (a)--(c) show each target's native code for steps \stepone--\stepfour{}, colored by step, key instructions bold (suffixes, bit-casts, boilerplate, loops elided).}
+  \caption{Same problem, different hardware: one tile of $C \mathrel{+}= A \times B$ with $M{=}N{=}K{=}64$ on three targets. The diagram shows the portable semantics, and panels (a)--(c) show each target's native code for steps \stepone--\stepfour{} (instruction suffixes, vector bit-casts, boilerplate, and outer loops elided).}
   \Description{Single-column figure with a four-column TikZ diagram at top (matrix A light orange row strip with darker orange active tile step 1 Load A, matrix B light blue column strip with darker blue active tile step 2 Load B, red Acc tile step 3 Accumulate, matrix C green output square step 4 Store C) above three line-numbered native code blocks: (a) NVIDIA Hopper PTX, (b) AMD CDNA3 HIP, and (c) Tenstorrent Blackhole Tensix.}
   \label{fig:gemm64-teaser}
 \end{figure}
