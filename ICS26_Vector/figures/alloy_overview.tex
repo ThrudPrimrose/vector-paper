@@ -23,31 +23,36 @@
   \node[chip, right=8*\u of c3] (c4) {SoftHier};
 
   % Band 2: Adaptive Delivery (two views from the same verified catalog)
-  \node[branch, draw=figgreen!65, line width=0.9pt, fill=figgreenbg!55!white] (static) at (0,-152*\u) {};
-  \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {Static Docs (\figcode{docs-facts})};
+  \node[branch, draw=figgreen!65, line width=0.9pt, fill=figgreenbg!55!white] (static) at (0,-156*\u) {};
+  \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {Alloy-Static (\figcode{docs-facts})};
   \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(static.north)+(0,-34*\u)$)
     {Compressed verified Markdown\\[-1pt]\textbf{Enough:} strong models, small\\[-1pt]catalog (Kimi 55\%, Qwen 75\%)};
 
-  \node[branch, draw=figblue!75, line width=0.9pt, fill=white] (tool) at (314*\u,-152*\u) {};
-  \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {Interactive Docs (\figcode{alloy\_isa})};
+  \node[branch, draw=figblue!75, line width=0.9pt, fill=white] (tool) at (314*\u,-156*\u) {};
+  \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {Alloy-Tool (\figcode{alloy\_isa})};
   \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(tool.north)+(0,-34*\u)$)
     {On-demand lookup + rejections\\[-1pt]\textbf{Needed:} weaker/cold-start,\\[-1pt]large catalog, $-$46--69\% tok/Q};
 
-  % Fork arrows from catalog to both delivery views (centered at x=143u and x=457u)
-  \draw[arr, draw=figink] (143*\u,-114*\u) -- (static.north);
-  \draw[arr, draw=figink] (457*\u,-114*\u) -- (tool.north);
-  \node[font=\fignote\sffamily\bfseries, text=figmuted, fill=white, inner sep=1.5pt] at (300*\u,-133*\u) {Adaptive Delivery};
+  % Fork arrows from catalog to both delivery views (centered at x=143u and x=457u), all labeled
+  \draw[arr, draw=figink] (143*\u,-114*\u) -- (static.north)
+    node[midway, left=3pt, font=\fignote\sffamily, text=figgreendark] {Export Static};
+  \draw[arr, draw=figink] (457*\u,-114*\u) -- (tool.north)
+    node[midway, right=2pt, font=\fignote\sffamily, text=figbluedark] {Serve Tool};
+  \node[font=\fignote\sffamily\bfseries, text=figmuted, fill=white, inner sep=1.5pt] at (300*\u,-135*\u) {HAB Selects};
 
   % Band 3: Coding Agent (bare native code boundary)
-  \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=66*\u, anchor=north west] (agent) at (0,-308*\u) {};
+  \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=66*\u, anchor=north west] (agent) at (0,-318*\u) {};
   \node[ttl, text=figink] at ($(agent.north)+(0,-6*\u)$) {\textbf{Coding Agent}: Native Kernel (C / CUDA / HIP / Metalium)};
   \node[sub] at ($(agent.north)+(0,-33*\u)$) {Owns Tiling $\cdot$ Fusion $\cdot$ Pipelining (No IR, No Compiler Backend)};
-  \draw[arr, draw=figink] (static.south) -- (143*\u,-308*\u);
-  \draw[arr, draw=figink] (tool.south) -- (457*\u,-308*\u);
+  \draw[arr, draw=figink] (static.south) -- (143*\u,-318*\u)
+    node[midway, left=3pt, font=\fignote\sffamily, text=figgreendark] {Static Context};
+  \draw[arr, draw=figink, {Stealth[length=4.5pt,width=4.5pt]}-{Stealth[length=4.5pt,width=4.5pt]}] (tool.south) -- (457*\u,-318*\u)
+    node[midway, right=2pt, font=\fignote\sffamily, text=figbluedark] {Query / Reply};
 
   % Band 4: External Judge
-  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=54*\u, anchor=north west] (judge) at (0,-406*\u) {};
-  \draw[arr, draw=figink] (agent.south) -- (judge.north);
+  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=54*\u, anchor=north west] (judge) at (0,-422*\u) {};
+  \draw[arr, draw=figink] (agent.south) -- (judge.north)
+    node[midway, right=4pt, font=\fignote\sffamily, text=figink] {Submit Native Source};
   \node[ttl, text=figink] at ($(judge.north)+(0,-5*\u)$) {\textbf{External Judge}: Hidden-Input Correctness \& Speed};
   \node[sub] at ($(judge.north)+(0,-29*\u)$) {Verifies Whole-Kernel Schedule Offline (Zero Runs During Synthesis)};
 \end{tikzpicture}
