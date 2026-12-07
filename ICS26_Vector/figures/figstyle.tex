@@ -49,12 +49,12 @@
 \pgfplotsset{compat=1.17}
 \pgfplotsset{
   figaxis/.style={
-    font=\sffamily\fighead, text=figink,
-    tick label style={font=\sffamily\figtext},
+    font=\figsans\fighead, text=figink,
+    tick label style={font=\figsans\figtext},
     axis line style={figmuted, line width=0.5pt}, tick style={figmuted, line width=0.5pt}, major tick length=2pt,
     scale only axis, axis lines*=left, ymajorgrids, yminorgrids, clip mode=individual,
     major grid style={figgray!45, line width=0.4pt}, minor grid style={figgray!25, line width=0.3pt},
-    legend style={font=\sffamily\figtext, draw=figgray, fill=white, inner sep=2pt,
+    legend style={font=\figsans\figtext, draw=figgray, fill=white, inner sep=2pt,
       legend cell align=left, /tikz/every even column/.append style={column sep=3pt}},
   },
 }

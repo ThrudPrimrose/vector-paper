@@ -1,58 +1,57 @@
 % Copyright 2026 ETH Zurich and the Alloy authors.
-% Alloy overview: toolchain-keyed verified catalog -> adaptive delivery (static docs-facts vs interactive alloy_isa)
+% Alloy overview: toolchain-keyed tested catalog -> two delivery forms (static docs-facts vs interactive alloy_isa)
 % -> coding agent emitting bare native code -> external judge.
 % Sizes in units u = column width / 600. Colors and styles: figstyle.tex.
 \begin{tikzpicture}
   \pgfmathsetlengthmacro{\u}{\columnwidth/600}
   \tikzset{
-    ttl/.style={font=\fighead\sffamily, anchor=north},
-    sub/.style={font=\fignote\sffamily, text=figmuted, anchor=north},
+    ttl/.style={font=\fighead\figsans, anchor=north},
+    sub/.style={font=\fignote\figsans, text=figmuted, anchor=north},
     chip/.style={figbox, draw=figmuted, fill=white, line width=0.55pt, minimum width=104*\u, minimum height=34*\u,
-      font=\fignote\sffamily\bfseries, text=figink, align=center},
+      font=\fignote\figsans, text=figink, align=center},
     branch/.style={figbox, minimum width=286*\u, minimum height=118*\u, anchor=north west},
     arr/.style={figarrow, line width=1pt}}
 
-  % Band 1: Verified Provenance (built once per target SDK)
+  % Band 1: Tested primitives (built once per target SDK)
   \node[figbox, draw=figblue!75, line width=1pt, fill=figbluebg, minimum width=600*\u, minimum height=114*\u, anchor=north west] (cat) at (0,0) {};
-  \node[ttl, text=figink] at ($(cat.north)+(0,-5*\u)$) {\textbf{Alloy}: Verified Documentation Compression (3.3$\times$)};
-  \node[sub] at ($(cat.north)+(0,-31*\u)$) {Tested Primitives $\cdot$ Keyed by (Target, SDK, Compiler, Flags)};
+  \node[ttl, text=figink] at ($(cat.north)+(0,-5*\u)$) {\textbf{Alloy}: Catalog of Tested Primitives};
+  \node[sub] at ($(cat.north)+(0,-31*\u)$) {Keyed by Target, SDK, Compiler, and Flags};
   \node[chip, minimum width=116*\u, anchor=north west] (c0) at ($(cat.north west)+(18*\u,-62*\u)$) {Vector ISAs};
   \node[chip, right=8*\u of c0] (c1) {Hopper};
   \node[chip, right=8*\u of c1] (c2) {CDNA2/3};
   \node[chip, right=8*\u of c2] (c3) {Tensix};
   \node[chip, right=8*\u of c3] (c4) {SoftHier};
 
-  % Band 2: Adaptive Delivery (two views from the same verified catalog)
+  % Band 2: two delivery forms of the same catalog
   \node[branch, draw=figgreen!65, line width=0.9pt, fill=figgreenbg!55!white] (static) at (0,-156*\u) {};
   \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-docs}} (Static)};
-  \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(static.north)+(0,-34*\u)$)
-    {Compressed verified Markdown\\[-1pt]\textbf{Enough:} strong models, small\\[-1pt]catalog (fast: Kimi 55\%)};
+  \node[font=\fignote\figsans, text=figink, align=center, anchor=north] at ($(static.north)+(0,-34*\u)$)
+    {Compressed Markdown,\\[-1pt]read as text};
 
   \node[branch, draw=figblue!75, line width=0.9pt, fill=white] (tool) at (314*\u,-156*\u) {};
   \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-lookup}} (Interactive)};
-  \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(tool.north)+(0,-34*\u)$)
-    {On-demand lookup + rejections\\[-1pt]\textbf{Needed:} weaker/cold-start,\\[-1pt]large catalog, $-$46--69\% tok/Q};
+  \node[font=\fignote\figsans, text=figink, align=center, anchor=north] at ($(tool.north)+(0,-34*\u)$)
+    {One query per primitive:\\[-1pt]tested code or a rejection};
 
-  % Fork arrows from catalog to both delivery views (centered at x=143u and x=457u), all labeled
+  % Fork arrows from catalog to both delivery views (x=143u and x=457u), labels on the inner sides to stay in the column
   \draw[arr, draw=figink] (143*\u,-114*\u) -- (static.north)
-    node[midway, left=3pt, font=\fignote\sffamily, text=figgreendark] {Export Static};
+    node[midway, right=3pt, font=\fignote\figsans, text=figgreendark] {Export Static};
   \draw[arr, draw=figink] (457*\u,-114*\u) -- (tool.north)
-    node[midway, right=2pt, font=\fignote\sffamily, text=figbluedark] {Serve Tool};
-  \node[font=\fignote\sffamily\bfseries, text=figmuted, fill=white, inner sep=1.5pt] at (300*\u,-135*\u) {HAB Selects};
+    node[midway, left=3pt, font=\fignote\figsans, text=figbluedark] {Serve Tool};
 
   % Band 3: Coding Agent (bare native code boundary)
-  \node[figbox, draw=figink, fill=white, minimum width=600*\u, minimum height=66*\u, anchor=north west] (agent) at (0,-318*\u) {};
-  \node[ttl, text=figink] at ($(agent.north)+(0,-6*\u)$) {\textbf{Coding Agent}: Native Kernel (C / CUDA / HIP / Metalium)};
-  \node[sub] at ($(agent.north)+(0,-33*\u)$) {Owns Tiling $\cdot$ Fusion $\cdot$ Pipelining (No IR, No Compiler Backend)};
+  \node[figbox, draw=figmuted, fill=white, minimum width=600*\u, minimum height=66*\u, anchor=north west] (agent) at (0,-318*\u) {};
+  \node[ttl, text=figink] at ($(agent.north)+(0,-6*\u)$) {\textbf{Coding Agent}: Native Kernel Source};
+  \node[sub] at ($(agent.north)+(0,-33*\u)$) {C / CUDA / HIP / Metalium $\cdot$ Owns Tiling and Fusion};
   \draw[arr, draw=figink] (static.south) -- (143*\u,-318*\u)
-    node[midway, left=3pt, font=\fignote\sffamily, text=figgreendark] {Static Context};
+    node[midway, right=3pt, font=\fignote\figsans, text=figgreendark] {Static Context};
   \draw[arr, draw=figink, {Stealth[length=4.5pt,width=4.5pt]}-{Stealth[length=4.5pt,width=4.5pt]}] (tool.south) -- (457*\u,-318*\u)
-    node[midway, right=2pt, font=\fignote\sffamily, text=figbluedark] {Query / Reply};
+    node[midway, left=3pt, font=\fignote\figsans, text=figbluedark] {Query / Reply};
 
   % Band 4: External Judge
-  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-422*\u) {};
+  \node[figbox, draw=figmuted, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-422*\u) {};
   \draw[arr, draw=figink] (agent.south) -- (judge.north)
-    node[midway, right=4pt, font=\fignote\sffamily, text=figink] {Submit Native Source};
-  \node[ttl, text=figink] at ($(judge.north)+(0,-5*\u)$) {\textbf{External Judge}: Hidden-Input Correctness \& Speed};
-  \node[sub] at ($(judge.north)+(0,-29*\u)$) {Grades the Whole Kernel Offline, After Synthesis};
+    node[midway, right=4pt, font=\fignote\figsans, text=figink] {Submit Native Source};
+  \node[ttl, text=figink] at ($(judge.north)+(0,-5*\u)$) {\textbf{External Judge}: Correctness \& Speed};
+  \node[sub] at ($(judge.north)+(0,-29*\u)$) {Hidden Inputs $\cdot$ Whole Kernel $\cdot$ After Synthesis};
 \end{tikzpicture}
