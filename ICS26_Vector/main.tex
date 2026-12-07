@@ -101,7 +101,7 @@
 \email{torsten.hoefler@inf.ethz.ch}
 
 \begin{abstract}
-Coding agents write working native kernels on mainstream GPUs, yet fail on emerging accelerators where public code is scarce and fast-moving SDKs omit runtime semantics. Because an agent's kernel-synthesis performance tracks how accurately it understands the target hardware, deploying documentation blindly either wastes context on familiar GPUs or leaves critical runtime traps unaddressed on emerging silicon. We introduce a principled three-step workflow: \emph{diagnose} hardware knowledge first, \emph{select} the minimal verified documentation regime that closes the gap, and then \emph{synthesize} kernels. First, we formalize the \textbf{Hardware Awareness Benchmark (HAB)}, a lightweight 17-question probe across seven portable kernel roles whose unassisted API score correlates strongly with end-to-end matrix synthesis Pass@1 across four accelerators and six models ($\rho = 0.81$, $p = 2.4\times10^{-4}$), while exposing that vendor manuals leave execution-only accuracy at 0--11\% (causing 73\% of Kimi~K3.1's SoftHier kernels to hang). Second, we present \textbf{Alloy}, which compiles toolchain-keyed execution-verified primitives into both compressed static Markdown (\texttt{alloy-docs}, 3.3$\times$ smaller than SoftHier manuals) and interactive lookup (\texttt{alloy-isa}), lifting HAB execution-only accuracy to 89--100\% while cutting tokens/question 46--69\% and API spend 39--50\%. Third, evaluating SoftHier, GH200, MI300A, and Tensix establishes clear empirical boundaries for delivery: skip documentation on code-abundant GPUs (Sonnet~5.5 passes 240/240 GH200 and 120/120 MI300A unassisted, while raw manuals regress GPT-OSS~120b MI300A 75\%$\to$53\%, $p=0.022$), use compressed static \texttt{alloy-docs} on compact emerging catalogs with strong models (lifting Kimi~K3.1 fast$_{0.8}$ 5\%$\to$55\%, $p=1.1\times10^{-6}$, and Qwen3.8~27B Pass@1 25\%$\to$75\%, $p=1.5\times10^{-5}$, tying lookup), and use interactive \texttt{alloy-isa} when weaker or cold-start models fail on static dumps (GPT-OSS~120b 15\% scalar$\to$32\% RedMulE at 40--142$\times$, and Haiku~5.5 $1024^2$ Dual-GEMM 0--10\%$\to$25\%, $p=0.0033$), on constraint-omitting targets (Kimi Tensix 18\%$\to$43\%, $p=0.027$), or as multi-target catalogs scale. Under simulator feedback, Alloy keeps a 5$\times$ hidden-seed fast$_{0.8}$ lead (27\% vs.\ 5\%, $p=2.0\times10^{-3}$).
+Coding agents write working kernels for mainstream GPUs but fail on emerging accelerators, where public code is scarce and vendor kits leave runtime contracts unstated. New accelerators ship faster than training data accumulates, so agents need another source of hardware knowledge, and each model needs a different amount of it. We present the \textbf{Hardware Awareness Benchmark (HAB)}, 17 questions that measure what a model knows about a target before synthesis, and \textbf{Alloy}, a catalog of execution-verified primitives that agents read as compressed documentation or query through an interactive lookup. Over 15 model--target pairs, the unassisted HAB score predicts blind synthesis, in which the agent submits one kernel but never runs it: the share of episodes whose kernel passes the judge follows the score ($\rho = 0.81$). Alloy raises accuracy on execution-only questions from 0--11\% under vendor manuals to 89--100\% for five of six models, and Kimi~K3.1 reaches 0.8$\times$ expert speed in 55\% of SoftHier GEMM and Dual-GEMM episodes with Alloy's compressed documentation instead of 5\% with vendor manuals. Measure hardware awareness first, then choose the delivery form.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
@@ -190,27 +190,8 @@ Coding agents write working native kernels on mainstream GPUs, yet fail on emerg
     \draw[arr, stepfourcol] (ACCout) -- ++(0.46,0) |- (CtileL);
   \end{tikzpicture}\par\vspace{2.5pt}
 
-  % Panel (a): Logical Data & Math (portable mathematical semantics across all targets)
-  \cpanelhdr{(a) Logical Data \& Math}{Portable $64{\times}64{\times}64$ Tile}
-  \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \cmrule{1}{hlone}{steponecol}{$\tilde{A} \leftarrow A[i{:}i{+}64,\; k{:}k{+}64]$}{Row Tile ($64{\times}64$)}
-    \cmrule{2}{hltwo}{steptwocol}{$\tilde{B} \leftarrow B[k{:}k{+}64,\; j{:}j{+}64]$}{Column Tile ($64{\times}64$)}
-    \cmrule{3}{hlthree}{stepthreecol}{$\mathrm{Acc} \leftarrow \mathrm{Acc} + \tilde{A}\,\tilde{B}$}{Tile Multiply-Add}
-    \cmrule{4}{hlfour}{stepfourcol}{$C[i{:}i{+}64,\; j{:}j{+}64] \leftarrow \mathrm{Acc}$}{Output Tile ($64{\times}64$)}
-  \end{minipage}}\par\vspace{2.0pt}
-
-  % Panel (b): x86 AVX-512
-  \cpanelhdr{(b) x86 AVX-512 (C Intrinsics)}{1$\times$16$\times$64 Slice (256/Tile)}
-  \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \cplain{1}{\textcolor{codekw}{\textbf{for}} (int p = k; p < k + 64; ++p) \{}
-    \crule{2}{hlone}{steponecol}{\ \ \_\_m512 va = \textcolor{codeann}{\textbf{\_mm512\_set1\_ps}}(a[i*K + p]);}
-    \crule{3}{hltwo}{steptwocol}{\ \ \_\_m512 vb = \textcolor{codeann}{\textbf{\_mm512\_loadu\_ps}}(\&b[p*N + j]);}
-    \crule{4}{hlthree}{stepthreecol}{\ \ acc = \textcolor{codeann}{\textbf{\_mm512\_fmadd\_ps}}(va, vb, acc); \}}
-    \crule{5}{hlfour}{stepfourcol}{\textcolor{codeann}{\textbf{\_mm512\_storeu\_ps}}(\&c[i*N + j], acc);}
-  \end{minipage}}\par\vspace{2.0pt}
-
-  % Panel (c): NVIDIA Hopper (PTX)
-  \cpanelhdr{(c) NVIDIA Hopper (PTX)}{1 of 4 $k{=}16$ Steps (TMA+WGMMA)}
+  % Panel (a): NVIDIA Hopper (PTX)
+  \cpanelhdr{(a) NVIDIA Hopper (PTX)}{1 of 4 $k{=}16$ Steps (TMA+WGMMA)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \crule{1}{hlone}{steponecol}{mbarrier.arrive.expect\_tx; \textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA];}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
@@ -219,8 +200,8 @@ Coding agents write working native kernels on mainstream GPUs, yet fail on emerg
     \crule{5}{hlfour}{stepfourcol}{wgmma.commit\_group; \textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.v2 [C],\{d0,d1\};}
   \end{minipage}}\par\vspace{2.0pt}
 
-  % Panel (d): AMD CDNA3 (HIP)
-  \cpanelhdr{(d) AMD CDNA3 (HIP)}{1 of 8 $k{=}8$ Steps (2$\times$2 Wave64)}
+  % Panel (b): AMD CDNA3 (HIP)
+  \cpanelhdr{(b) AMD CDNA3 (HIP)}{1 of 8 $k{=}8$ Steps (2$\times$2 Wave64)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \crule{1}{hlone}{steponecol}{sA[r*8+(c\textasciicircum(r\&7))] = *(long2*)(a + offA); // 16B load}
     \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\textasciicircum(r\&7))] = *(long2*)(b + offB); // XOR LDS}
@@ -229,8 +210,8 @@ Coding agents write working native kernels on mainstream GPUs, yet fail on emerg
     \crule{5}{hlfour}{stepfourcol}{C[row*N + col] = acc[g];}
   \end{minipage}}\par\vspace{2.0pt}
 
-  % Panel (e): Tenstorrent Blackhole (Tensix)
-  \cpanelhdr{(e) Tenstorrent Tensix}{1 of 8 $32{\times}32{\times}32$ Steps (L1 CB + DST)}
+  % Panel (c): Tenstorrent Blackhole (Tensix)
+  \cpanelhdr{(c) Tenstorrent Tensix}{1 of 8 $32{\times}32{\times}32$ Steps (L1 CB + DST)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
     \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}
@@ -239,8 +220,8 @@ Coding agents write working native kernels on mainstream GPUs, yet fail on emerg
     \cplain{5}{tile\_regs\_release(); \textcolor{codeann}{\textbf{cb\_push\_back}}(c16, 1);}
   \end{minipage}}
 
-  \caption{Same problem, different hardware: one $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ on four targets. Panel (a) shows the portable semantics, and panels (b)--(e) show each target's native code for steps \stepone--\stepfour{} (instruction suffixes, vector bit-casts, boilerplate, and outer loops elided).}
-  \Description{Single-column figure with a four-column TikZ diagram at top (matrix A light orange row strip with darker orange active tile step 1 Load A, matrix B light blue column strip with darker blue active tile step 2 Load B, red Acc tile step 3 Accumulate, matrix C green output square step 4 Store C) above five color-highlighted panels: (a) Logical Data and Math showing the four slice and matrix-product equations, followed by line-numbered native code blocks for (b) x86 AVX-512, (c) NVIDIA Hopper PTX, (d) AMD CDNA3 HIP, and (e) Tenstorrent Blackhole Tensix.}
+  \caption{Same problem, different hardware: one $64\times 64\times 64$ tile of $C \mathrel{+}= A \times B$ on three targets. The diagram shows the portable semantics, and panels (a)--(c) show each target's native code for steps \stepone--\stepfour{} (instruction suffixes, vector bit-casts, boilerplate, and outer loops elided).}
+  \Description{Single-column figure with a four-column TikZ diagram at top (matrix A light orange row strip with darker orange active tile step 1 Load A, matrix B light blue column strip with darker blue active tile step 2 Load B, red Acc tile step 3 Accumulate, matrix C green output square step 4 Store C) above three line-numbered native code blocks: (a) NVIDIA Hopper PTX, (b) AMD CDNA3 HIP, and (c) Tenstorrent Blackhole Tensix.}
   \label{fig:gemm64-teaser}
 \end{figure}
 

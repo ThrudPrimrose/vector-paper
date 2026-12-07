@@ -26,10 +26,10 @@
   \node[branch, draw=figgreen!65, line width=0.9pt, fill=figgreenbg!55!white] (static) at (0,-156*\u) {};
   \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-docs}} (Static)};
   \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(static.north)+(0,-34*\u)$)
-    {Compressed verified Markdown\\[-1pt]\textbf{Enough:} strong models, small\\[-1pt]catalog (Kimi 55\%, Qwen 75\%)};
+    {Compressed verified Markdown\\[-1pt]\textbf{Enough:} strong models, small\\[-1pt]catalog (fast: Kimi 55\%)};
 
   \node[branch, draw=figblue!75, line width=0.9pt, fill=white] (tool) at (314*\u,-156*\u) {};
-  \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-isa}} (Interactive)};
+  \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-lookup}} (Interactive)};
   \node[font=\fignote\sffamily, text=figink, align=center, anchor=north] at ($(tool.north)+(0,-34*\u)$)
     {On-demand lookup + rejections\\[-1pt]\textbf{Needed:} weaker/cold-start,\\[-1pt]large catalog, $-$46--69\% tok/Q};
 
@@ -50,9 +50,9 @@
     node[midway, right=2pt, font=\fignote\sffamily, text=figbluedark] {Query / Reply};
 
   % Band 4: External Judge
-  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=54*\u, anchor=north west] (judge) at (0,-422*\u) {};
+  \node[figbox, draw=figink, fill=figsurface, minimum width=600*\u, minimum height=58*\u, anchor=north west] (judge) at (0,-422*\u) {};
   \draw[arr, draw=figink] (agent.south) -- (judge.north)
     node[midway, right=4pt, font=\fignote\sffamily, text=figink] {Submit Native Source};
   \node[ttl, text=figink] at ($(judge.north)+(0,-5*\u)$) {\textbf{External Judge}: Hidden-Input Correctness \& Speed};
-  \node[sub] at ($(judge.north)+(0,-29*\u)$) {Verifies Whole-Kernel Schedule Offline (Zero Runs During Synthesis)};
+  \node[sub] at ($(judge.north)+(0,-29*\u)$) {Grades the Whole Kernel Offline, After Synthesis};
 \end{tikzpicture}

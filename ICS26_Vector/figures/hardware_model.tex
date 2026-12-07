@@ -11,9 +11,9 @@
   ]
   \def\W{8.4}  % column width, cm
 
-  % Outer frame: Alloy's Minimal 4-Role Primitive Schema
-  \node[box, draw=figblue!65, fill=figbluebg!35!white, minimum width=\W cm, minimum height=3.80cm] (schema) at (0, 0) {};
-  \node[title, text=figbluedark, anchor=north west] at (0.14, -0.07) {Alloy's Minimal 4-Role Schema};
+  % Outer frame: Alloy's four-role abstract machine
+  \node[box, draw=figblue!65, fill=figbluebg!35!white, minimum width=\W cm, minimum height=4.42cm] (schema) at (0, 0) {};
+  \node[title, text=figbluedark, anchor=north west] at (0.14, -0.07) {Alloy's Four-Role Abstract Machine};
 
   % Row 1: Memory hierarchy (global <-> shared/limits <-> remote)
   \node[box, draw=figteal, fill=white, minimum width=1.95cm, minimum height=1.08cm] (glob) at (0.16, -0.58) {};
@@ -34,28 +34,33 @@
   \draw[move, {Stealth[length=5pt, width=5pt]}-{Stealth[length=5pt, width=5pt]}] (shr.east) -- (rem.west)
     node[midway, above=1pt, font=\sffamily\fignote\bfseries, text=figbluedark] {NoC};
 
-  % Row 2: Compute units + Async wait
-  \node[box, draw=figmuted, fill=white, minimum width=2.66cm, minimum height=0.92cm] (vec) at (0.16, -1.86) {};
+  % Row 2: one per-PE box holding the compute units and the async wait, fed from shared by copy
+  \node[box, draw=figmuted, fill=figsurface, minimum width=8.08cm, minimum height=1.40cm] (pe) at (0.16, -2.08) {};
+  \node[font=\sffamily\fignote\bfseries, text=figmuted, anchor=north west] at (0.24, -2.10) {Compute \& Sync (per PE)};
+  \draw[move, {Stealth[length=5pt, width=5pt]}-{Stealth[length=5pt, width=5pt]}] (shr.south) -- (shr.south |- pe.north)
+    node[midway, right=1pt, font=\sffamily\fignote\bfseries, text=figbluedark] {\figcode{copy}};
+
+  \node[box, draw=figmuted, fill=white, minimum width=2.56cm, minimum height=0.86cm] (vec) at (0.28, -2.52) {};
   \node[font=\sffamily\figtext\bfseries, anchor=north] at ([yshift=-0.08cm]vec.north) {Vector \& Math};
-  \node[sub, anchor=south] at ([yshift=0.10cm]vec.south) {SIMD, Selectable-ULP};
+  \node[sub, anchor=south] at ([yshift=0.10cm]vec.south) {SIMD, ULP Tiers};
 
-  \node[box, draw=figmuted, fill=white, minimum width=2.54cm, minimum height=0.92cm] (mat) at (2.98, -1.86) {};
+  \node[box, draw=figmuted, fill=white, minimum width=2.44cm, minimum height=0.86cm] (mat) at (2.98, -2.52) {};
   \node[font=\sffamily\figtext\bfseries, anchor=north] at ([yshift=-0.08cm]mat.north) {Matrix (\figcode{mma})};
-  \node[sub, anchor=south] at ([yshift=0.10cm]mat.south) {Tile Multiply-Accum.};
+  \node[sub, anchor=south] at ([yshift=0.10cm]mat.south) {Tile Multiply-Add};
 
-  \node[box, draw=figgreen, fill=figgreenbg, minimum width=2.56cm, minimum height=0.92cm] (sync) at (5.68, -1.86) {};
+  \node[box, draw=figgreen, fill=figgreenbg, minimum width=2.56cm, minimum height=0.86cm] (sync) at (5.56, -2.52) {};
   \node[font=\sffamily\figtext\bfseries, text=figgreendark, anchor=north] at ([yshift=-0.08cm]sync.north) {Async Sync};
   \node[font=\sffamily\fignote, text=figgreendark, anchor=south] at ([yshift=0.10cm]sync.south) {\figcode{wait} on Handle};
 
-  % Bottom strip inside Alloy schema: wrapped cleanly inside 8.08cm
+  % Bottom strip inside Alloy schema
   \node[figbox, draw=figblue!60, fill=white, line width=0.6pt, minimum width=8.08cm, text width=7.84cm,
-        align=center, minimum height=0.66cm, font=\sffamily\fignote, text=figink, anchor=north west] at (0.16, -2.96)
+        align=center, minimum height=0.66cm, font=\sffamily\fignote, text=figink, anchor=north west] at (0.16, -3.58)
     {\textbf{Entry Output:} Tested native code + waits, legal-shape rejections, and toolchain-keyed error record};
 
   % Explicit boundary strip: What stays with the agent (wrapped cleanly inside 8.4cm)
-  \node[box, draw=figink, dashed, fill=figsurface, minimum width=\W cm, minimum height=1.14cm] (agent) at (0, -4.02) {};
-  \node[font=\sffamily\figtext\bfseries, text=figink, anchor=north west] at (0.18, -4.09)
+  \node[box, draw=figink, dashed, fill=figsurface, minimum width=\W cm, minimum height=1.14cm] (agent) at (0, -4.64) {};
+  \node[font=\sffamily\figtext\bfseries, text=figink, anchor=north west] at (0.18, -4.71)
     {Left to the Agent (No New IR or Compiler Backend)};
-  \node[sub, text width=8.0cm, align=left, anchor=north west] at (0.18, -4.46)
-    {Whole-kernel tiling, double buffering, fusion, loop nests, and barrier phases (verified offline by External Judge)};
+  \node[sub, text width=8.0cm, align=left, anchor=north west] at (0.18, -5.08)
+    {Whole-kernel tiling, double buffering, fusion, loop nests, and barrier phases};
 \end{tikzpicture}

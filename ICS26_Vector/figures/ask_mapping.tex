@@ -63,6 +63,6 @@
   % (c) the Hopper PTX
   \askpanel{-132.1}{(c) NVIDIA Hopper (\texttt{sm\_90a}, PTX)}{TMA + \texttt{mbarrier}}{3}
   \askrow{-137.3}{askissuebg}{figblue}{1}{mbarrier.arrive.expect\_tx \_, \askhdl{[bar]}, \asksh{8192};}{\asksh{64$\times$64}\,$\times$\,\askty{2}\,Bytes}
-  \askrow{-147.2}{askissuebg}{figblue}{2}{\askop{cp.async.bulk.tensor.2d} \askdst{[Y]}, \asksrc{[tmX,\{j,i\}]}, \askhdl{[bar]};}{Issue}
-  \askrow{-157.1}{askwaitbg}{figgreen}{3}{L: \askhdl{mbarrier.try\_wait.parity} p,\askhdl{[bar]},ph; @!p bra L;}{Wait}
+  \askrow{-147.2}{askissuebg}{figblue}{1}{\askop{cp.async.bulk.tensor.2d} \askdst{[Y]}, \asksrc{[tmX,\{j,i\}]}, \askhdl{[bar]};}{Issue}
+  \askrow{-157.1}{askwaitbg}{figgreen}{2}{L: \askhdl{mbarrier.try\_wait.parity} p,\askhdl{[bar]},ph; @!p bra L;}{Wait}
 \end{tikzpicture}
