@@ -26,7 +26,7 @@
   \node[branch, draw=figgreen!65, line width=0.9pt, fill=figgreenbg!55!white] (static) at (0,-156*\u) {};
   \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-docs}} (Static)};
   \node[font=\fignote\figsans, text=figink, align=center, anchor=north] at ($(static.north)+(0,-34*\u)$)
-    {Compressed Markdown,\\[-1pt]read as text};
+    {Markdown catalog page,\\[-1pt]read via docs tools};
 
   \node[branch, draw=figblue!75, line width=0.9pt, fill=white] (tool) at (314*\u,-156*\u) {};
   \node[ttl, text=figbluedark] at ($(tool.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-lookup}} (Interactive)};
@@ -44,7 +44,7 @@
   \node[ttl, text=figink] at ($(agent.north)+(0,-6*\u)$) {\textbf{Coding Agent}: Native Kernel Source};
   \node[sub] at ($(agent.north)+(0,-33*\u)$) {C / CUDA / HIP / Metalium $\cdot$ Owns Tiling and Fusion};
   \draw[arr, draw=figink] (static.south) -- (143*\u,-318*\u)
-    node[midway, right=3pt, font=\fignote\figsans, text=figgreendark] {Static Context};
+    node[midway, right=3pt, font=\fignote\figsans, text=figgreendark] {Read as Text};
   \draw[arr, draw=figink, {Stealth[length=4.5pt,width=4.5pt]}-{Stealth[length=4.5pt,width=4.5pt]}] (tool.south) -- (457*\u,-318*\u)
     node[midway, left=3pt, font=\fignote\figsans, text=figbluedark] {Query / Reply};
 
