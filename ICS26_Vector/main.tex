@@ -7,9 +7,8 @@
 % appendices; unmodified ACM sigconf template (a modified template is desk-rejected); double-blind.
 %
 % Build modes:
-%   Default / `make review`: ICS '27 anonymous double-blind review submission (acmart sigconf, review, anonymous).
-%   `make arxiv`:            arXiv preprint (named authors, nonacm).
-\ifdefined\arxivversion\else\def\icssubmission{}\fi
+%   Default (`make`, Overleaf): arXiv preprint (named authors, nonacm).
+%   `make review`:              ICS '27 anonymous double-blind review submission (sigconf, review, anonymous).
 \ifdefined\icssubmission
 \documentclass[sigconf, screen, review, anonymous]{acmart}
 \else
@@ -103,7 +102,6 @@
 \begin{abstract}
 Coding agents write working kernels for mainstream GPUs but fail on emerging accelerators, where public native code is scarce and vendor manuals omit runtime contracts. Because retraining per architecture does not scale and models differ sharply in what their weights already know about a target, agents need a way to diagnose missing hardware knowledge and supply it at inference time. We present the \textbf{Hardware Awareness Benchmark (HAB)}, 17 execution-free questions that measure a model's target knowledge before synthesis, and \textbf{Alloy}, a catalog of execution-tested kernel primitives delivered either appended to vendor manuals or via an interactive lookup tool that replaces them. Across 17 model--target pairs, unassisted HAB scores track matrix pass rates without target execution (Spearman $\rho = 0.62$), and all four pairs that score $\ge 95\%$ go on to pass 100\% of unassisted GPU matrix tasks. On two RISC-V many-PE accelerators, raw vendor manuals answer none of the execution-only contract questions, whereas Alloy supplies the missing rules and lifts the share of Kimi~K3.1's GEMM and Dual-GEMM kernels on the RISC-V research accelerator that are correct and run at least 80\% as fast as the best-known implementation from 5\% to 55\%. Verified content drives this jump rather than the tool wrapper: appended static primitives match interactive lookup in speed, while interactive lookup cuts Kimi~K3.1's weighted token cost per passing kernel by $4.9\times$ over the appended catalog on matrix kernels and $12.1\times$ over vendor manuals on the research accelerator's matrix and attention kernels. Hardware documentation for coding agents should therefore be organized around reusable, execution-tested primitives and delivered according to what the agent already knows.
 
-% Coding agents write working kernels for mainstream GPUs but fail on emerging accelerators, where public code is scarce and vendor manuals leave runtime contracts unstated. We present the \textbf{Hardware Awareness Benchmark (HAB)}, 17 questions that measure what a model knows about a target before it writes code, and \textbf{Alloy}, a catalog of execution-tested primitives that agents read appended to vendor manuals or query on demand. Architectural knowledge is measurable upfront: across 17 model--target pairs, the unassisted HAB score correlates with the pass rate of kernels written without execution (Spearman $\rho = 0.62$), and the four pairs scoring 95\% or more pass all unassisted GPU matrix tasks. Alloy's tested primitives supply what manuals omit: on two RISC-V many-PE accelerators, vendor manuals answer none of three execution-only questions. Alloy's appended catalog raises the share of open-weight models reaching 0.8$\times$ expert speed on accelerator GEMMs and Dual-GEMMs from 5\% to 55\%. Interactive lookup, which replaces the manuals, reaches the same share at 4.9$\times$ lower weighted token cost per passing kernel than the appended catalog, and 12.1$\times$ lower than vendor manuals. Our results demonstrate that hardware documentation for coding agents should be organized around reusable, execution-tested primitives and delivered according to the agent's existing knowledge of the target. 
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

@@ -8,7 +8,7 @@ LATEX = pdflatex -interaction=nonstopmode
 
 .PHONY: default all submission arxiv draft quick refs clean review check-review check-terms
 
-# Default is the ICS '27 submission: ACM sigconf, anonymous double-blind review format.
+# Default is the arXiv preprint (what Overleaf builds); `make review` is the ICS '27 anonymous submission.
 default: all
 
 all: $(TEX_DEPS)
@@ -17,15 +17,11 @@ all: $(TEX_DEPS)
 	$(LATEX) -jobname=main main
 	$(LATEX) -jobname=main main
 
-# The arXiv version: named authors, no venue metadata (isolated jobname).
-arxiv: $(TEX_DEPS)
-	$(LATEX) -jobname=alloy-arxiv "\def\arxivversion{}\input{main}"
-	bibtex alloy-arxiv
-	$(LATEX) -jobname=alloy-arxiv "\def\arxivversion{}\input{main}"
-	$(LATEX) -jobname=alloy-arxiv "\def\arxivversion{}\input{main}"
+# The arXiv version is the default build; kept for scripts that call it.
+arxiv: all
 
-# Former name of the default build, kept for scripts that call it.
-submission: all
+# The ICS '27 submission is the anonymous review build.
+submission: review
 
 draft: all
 
