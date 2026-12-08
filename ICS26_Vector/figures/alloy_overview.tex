@@ -23,8 +23,8 @@
   \node[chip, right=8*\u of c3] (c4) {SoftHier};
 
   % Band 2: two delivery forms of the same catalog
-  \node[branch, draw=figgreen!65, line width=0.9pt, fill=figgreenbg!55!white] (static) at (0,-156*\u) {};
-  \node[ttl, text=figgreendark] at ($(static.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-docs}} (Static)};
+  \node[branch, draw=cfgadocsedge, line width=0.9pt, fill=cfgadocsfill!55!white] (static) at (0,-156*\u) {};
+  \node[ttl, text=cfgadocsedge] at ($(static.north)+(0,-6*\u)$) {\textbf{\figcode{alloy-docs}} (Static)};
   \node[font=\fignote\figsans, text=figink, align=center, anchor=north] at ($(static.north)+(0,-34*\u)$)
     {Markdown catalog page,\\[-1pt]read via docs tools};
 
@@ -35,7 +35,7 @@
 
   % Fork arrows from catalog to both delivery views (x=143u and x=457u), labels on the inner sides to stay in the column
   \draw[arr, draw=figink] (143*\u,-114*\u) -- (static.north)
-    node[midway, right=3pt, font=\fignote\figsans, text=figgreendark] {Export Static};
+    node[midway, right=3pt, font=\fignote\figsans, text=cfgadocsedge] {Export Static};
   \draw[arr, draw=figink] (457*\u,-114*\u) -- (tool.north)
     node[midway, left=3pt, font=\fignote\figsans, text=figbluedark] {Serve Tool};
 
