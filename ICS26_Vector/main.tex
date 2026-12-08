@@ -51,24 +51,17 @@
 \captionsetup[table]{position=bottom}  % table captions below the table, as figure captions
 \usepackage{booktabs}
 \usepackage{colortbl}
-\usepackage{pifont}
 \usepackage{ragged2e}
 \usepackage{tabularx}
 \usepackage{multirow}
 % Light gray horizontal and vertical table separators for human readability across all tables.
 \newcommand{\trow}{\arrayrulecolor{black!16}\hline\arrayrulecolor{black}}
 \newcolumntype{V}{!{\color{black!16}\vrule}}
-% Colorblind-safe, XeTeX/pdfTeX-safe feature markers (matching CPF pifont convention).
-\newcommand{\featfull}{\textcolor{codenum}{\ding{51}}}
-\newcommand{\featpart}{\textcolor{codearr}{\raisebox{0.12ex}{\boldmath$\circ$}}}
-\newcommand{\featabsent}{\textcolor{codekw}{\ding{55}}}
 \usepackage{graphicx}
 \usepackage{subcaption}
 \usepackage{placeins}
 \usepackage[noabbrev]{cleveref}
 
-\newcommand{\warn}[1]{\textcolor{red}{#1}}
-\providecommand{\pending}[1]{\textcolor{orange!85!black}{\textbf{[pending: #1]}}}
 
 \begin{document}
 \setlength{\emergencystretch}{1.5em}
