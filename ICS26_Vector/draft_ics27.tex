@@ -184,7 +184,7 @@ To separate verified content from interactive delivery, a generator script queri
     \toprule
     \textbf{Target} & \textbf{Hardware \& Scratchpad} & \textbf{(Dual-)GEMM / Attention / Graupel} & \textbf{Reference Baselines} \\
     \midrule
-    SoftHier (GVSoC) & 4 clusters, 4\,MiB TCDM, RedMulE ($128{\times}32$ array) & $M{=}N{=}K{=}1024$ ($2.5\times$ TCDM) and $M{=}N{=}K{=}64$ f16 / $h{=}1$, $L{=}128$, $d{=}64$ f16 / 1,024 cells f32 & \texttt{SummaGEMM} at $1024^3$ (GEMM 2,211\,$\mu$s, Dual-GEMM 973\,$\mu$s) and $64^3$ (1.32 and 1.46\,$\mu$s), Attn (10.6\,$\mu$s), Graupel (140.7\,$\mu$s) \\ \trow
+    SoftHier (GVSoC) & 4 clusters, 4\,MiB TCDM, RedMulE ($128{\times}32$ array) & $M{=}N{=}K{=}1024$ ($2.5\times$ TCDM) and $M{=}N{=}K{=}64$ f16 / $h{=}1$, $L{=}128$, $d{=}64$ f16 / 1,024 cells f32 & Tiled RedMulE at $1024^3$ (GEMM 2,211\,$\mu$s, Dual-GEMM 973\,$\mu$s) and $64^3$ (1.32 and 1.46\,$\mu$s), Attn (10.6\,$\mu$s), Graupel (140.7\,$\mu$s) \\ \trow
     GH200 \& MI300A & 132 SMs (227\,KiB) / 228 CUs (64\,KiB LDS) & $M{=}N{=}K{=}4096$ f16 / $h{=}16$, $L{=}4096$, $d{=}64$ f16 / 2.95M cells f32 & cuBLASLt, hipBLASLt, ref.\ CUDA/HIP \\ \trow
     Tensix (\texttt{ttsim}) & Blackhole mesh, 1.5\,MiB L1/core & $M{=}N{=}K{=}512$ bf16/f32 / $h{=}1$, $L{=}512$, $d{=}64$ / 1,024 cells f32 (L1-pressured) & None (correctness only) \\
     \bottomrule
