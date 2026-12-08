@@ -341,7 +341,7 @@ Taken together, H2 holds for code-abundant GPUs (where high unassisted HAB-Recal
 \subsection{Cost per Passing Kernel}
 \label{sec:rq4}
 
-Across 60 SoftHier matrix episodes, \texttt{alloy-lookup} cuts Kimi~K3.1's weighted token cost $C^{w}$ per passing kernel $12.1\times$ relative to \texttt{docs-md} ($0.81$M over 22 passes across 17.7M tokens vs.\ $9.72$M over 2 passes across 19.4M tokens), mainly because of higher pass rates and partly because of lower per-episode spend (median $0.16$M vs.\ $0.22$M, with 19/20 fast passes finishing within $0.25$M). On HAB, \texttt{alloy-lookup} reduces $C^{w}$ per question across all seven comparable models and cuts API spend by 39--50\% on Claude and 35--48\% on GPT-6 (Table~\ref{tab:awareness}). Finally, authoring cost (968--1,594 lines per accelerator family, Section~\ref{sec:limitations}) is paid once and amortized across all kernels and models.
+Across 60 SoftHier matrix episodes, \texttt{alloy-lookup} cuts Kimi~K3.1's weighted token cost $C^{w}$ per passing kernel $12.1\times$ relative to \texttt{docs-md} ($0.81$M over 22 passes across 17.7M tokens vs.\ $9.72$M over 2 passes across 19.4M tokens), mainly because of higher pass rates and partly because of lower per-episode spend (median $0.16$M vs.\ $0.22$M, with 19/20 fast passes finishing within $0.25$M). On HAB, \texttt{alloy-lookup} reduces $C^{w}$ per question for every model on SoftHier and Tensix and cuts API spend there by 29--51\% on Claude and 33--55\% on GPT-6 (Table~\ref{tab:awareness}). Finally, authoring cost (968--1,594 lines per accelerator family, Section~\ref{sec:limitations}) is paid once and amortized across all kernels and models.
 
 
 \section{Related Work}
