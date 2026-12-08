@@ -65,7 +65,7 @@ Before spending tokens or simulation cycles, we check whether an LLM is ready to
     \csname @@input\endcsname tables/hab_rows.tex
     \bottomrule
   \end{tabular}
-  \caption{Raw vendor manuals leave execution-only accuracy (\textbf{HAB-Exec}) at 0\% for all eight models, whereas \texttt{alloy-lookup} reaches 100\% on Tensix for all eight and on SoftHier for five. Each target has 17 questions $\times$ 3 samples, and HAB-Exec scores the three execution-only ones (SoftHier Q6 and Q10, Tensix Q15). $C^{w}=T_{\mathrm{fresh}}+0.1\,T_{\mathrm{cached}}+5\,T_{\mathrm{out}}$~\cite{hpcagentbench}. A dash marks GPUs, which have no execution-only questions. Bold marks saturated scores ($\ge 95\%$) and the lowest cost, and n/a marks no list price. Tensix \texttt{alloy-docs} misses Q15 because its generated page lacks the \texttt{log} row.}
+  \caption{Raw vendor manuals leave execution-only accuracy (\textbf{HAB-Exec}) at 0\% for all eight models, whereas \texttt{alloy-lookup} reaches 100\% on Tensix for all eight and on SoftHier for five. Each target has 17 questions $\times$ 3 samples, and HAB-Exec scores the three execution-only ones (SoftHier Q6 and Q10, Tensix Q15). $C^{w}=T_{\mathrm{fresh}}+0.1\,T_{\mathrm{cached}}+5\,T_{\mathrm{out}}$~\cite{hpcagentbench}. A dash marks GPUs, which have no execution-only questions. Bold marks saturated scores ($\ge 95\%$), or the best score when none saturates, and the lowest cost, and n/a marks no list price. Tensix \texttt{alloy-docs} misses Q15 because its generated page lacks the \texttt{log} row.}
   \label{tab:awareness}
 \end{table*}
 
