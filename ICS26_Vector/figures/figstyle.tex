@@ -58,3 +58,18 @@
       legend cell align=left, /tikz/every even column/.append style={column sep=3pt}},
   },
 }
+
+% Inline legend symbols for captions: each matches the marker or fill it names in the plots.
+\definecolor{cfgnonefill}{HTML}{E1E4E9}\definecolor{cfgnoneedge}{HTML}{6B7280}
+\definecolor{cfgdocsfill}{HTML}{FFDDB8}\definecolor{cfgdocsedge}{HTML}{D9650B}
+\definecolor{cfgadocsfill}{HTML}{C4E6E1}\definecolor{cfgadocsedge}{HTML}{138A7E}
+\definecolor{cfglookupfill}{HTML}{C6DBF0}\definecolor{cfglookupedge}{HTML}{1F5F99}
+\DeclareRobustCommand{\symcircle}{\tikz[baseline=-0.6ex]\fill[figmuted] (0,0) circle (0.55ex);}
+\DeclareRobustCommand{\symdiamond}{\tikz[baseline=-0.6ex]\fill[figmuted] (0,0.75ex) -- (0.6ex,0) -- (0,-0.75ex) -- (-0.6ex,0) -- cycle;}
+\DeclareRobustCommand{\symsquare}{\tikz[baseline=-0.6ex]\fill[figmuted] (-0.5ex,-0.5ex) rectangle (0.5ex,0.5ex);}
+\DeclareRobustCommand{\symswatch}[2]{\tikz[baseline=-0.6ex]\draw[#2, fill=#1, line width=0.5pt] (-0.6ex,-0.6ex) rectangle (0.6ex,0.6ex);}
+\DeclareRobustCommand{\symnone}{\symswatch{cfgnonefill}{cfgnoneedge}}
+\DeclareRobustCommand{\symdocs}{\symswatch{cfgdocsfill}{cfgdocsedge}}
+\DeclareRobustCommand{\symadocs}{\symswatch{cfgadocsfill}{cfgadocsedge}}
+\DeclareRobustCommand{\symlookup}{\symswatch{cfglookupfill}{cfglookupedge}}
+\DeclareRobustCommand{\symunknown}{\tikz[baseline=-0.6ex]\draw[pattern=north east lines, pattern color=black!55, draw=black!55, line width=0.5pt] (-0.6ex,-0.7ex) rectangle (0.6ex,0.7ex);}
