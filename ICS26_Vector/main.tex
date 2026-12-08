@@ -74,7 +74,7 @@
 \begin{document}
 \setlength{\emergencystretch}{1.5em}
 
-\title{Beyond the Headers: Execution-Tested Kernel Primitives and Adaptive Delivery for Emerging Accelerators}
+\title{Beyond the Headers: Tested Primitives and Adaptive Delivery for Coding Agents on Emerging Accelerators}
 
 \author{Yakup Budanaz}
 \affiliation{%
@@ -101,7 +101,7 @@
 \email{torsten.hoefler@inf.ethz.ch}
 
 \begin{abstract}
-Coding agents write working kernels for mainstream GPUs but fail on emerging accelerators, where public code is scarce and vendor manuals leave runtime contracts unstated. We present the \textbf{Hardware Awareness Benchmark (HAB)}, 17 questions that measure what a model knows about a target before the model writes code, and \textbf{Alloy}, a catalog of execution-tested hardware primitives that agents read as compressed documentation or query on demand. Across 16 pairs of models and targets, unassisted HAB-Recall, the score without documentation, correlates with the share of kernels that pass when a model writes kernels without running the kernels (Spearman $\rho = 0.59$, partly from differences between targets). On GPUs with abundant public code, two closed-weight models pass every GEMM and Dual-GEMM task without help, and extra documentation can lower pass rates. On emerging accelerators, Alloy supplies the execution-only facts that vendor manuals omit. Accuracy on questions about execution-only facts is 0\% with vendor manuals for all eight models, and 100\% with Alloy's interactive lookup on Tensix for all eight models and on SoftHier for five. With Alloy's compressed documentation, an open-weight model writes GEMM and Dual-GEMM kernels that reach at least 0.8$\times$ the speed of an expert kernel in 55\% of episodes on a simulated RISC-V accelerator, against 5\% with vendor manuals, and with interactive lookup the same model has a 12.1$\times$ lower weighted token cost per passing kernel than with vendor manuals. For two strong models, compressed documentation and interactive lookup show no significant difference in pass rate.
+Coding agents write working kernels for mainstream GPUs but fail on emerging accelerators, where public code is scarce and vendor manuals leave runtime contracts unstated. We present the \textbf{Hardware Awareness Benchmark (HAB)}, 17 questions that measure what a model knows about a target before it writes code, and \textbf{Alloy}, a catalog of execution-tested primitives that agents read appended to vendor manuals or query on demand. First, readiness is measurable upfront: across 16 model--target pairs, the unassisted HAB score correlates with the pass rate of kernels written without execution (Spearman $\rho = 0.59$, partly across targets), and every pair scoring 95\% or more passes all unassisted GPU matrix tasks, where documentation does not help. Second, tested primitives supply what manuals omit: on a commercial RISC-V dataflow accelerator and a simulated RISC-V many-core research accelerator, vendor manuals answer none of three execution-only questions for any of eight models, and Alloy's appended catalog raises an open-weight model's share of research-accelerator GEMM and Dual-GEMM kernels reaching 0.8$\times$ expert speed from 5\% to 55\%. Third, the delivery form should adapt to the task: interactive lookup reaches the same share (23/40 vs.\ 22/40) at 4.9$\times$ lower weighted token cost per passing kernel than the appended catalog, and 12.1$\times$ lower than vendor manuals over 60 episodes.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
@@ -196,7 +196,7 @@ Coding agents write working kernels for mainstream GPUs but fail on emerging acc
     \crule{1}{hlone}{steponecol}{mbarrier.arrive.expect\_tx; \textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sA];}
     \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cp.async.bulk.tensor.2d}} [sB], [tmB,\{k,n\}], [bar];}
     \cplain{3}{L: mbarrier.try\_wait.parity p,[bar],ph; @!p bra L;}
-    \crule{4}{hlthree}{stepthreecol}{wgmma.fence; \textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}} d,da,db;}
+    \crule{4}{hlthree}{stepthreecol}{wgmma.fence; \textcolor{codeann}{\textbf{wgmma.mma\_async.m64n64k16}} \{d\},da,db,p,1,1,0,0;}
     \crule{5}{hlfour}{stepfourcol}{wgmma.commit\_group; \textcolor{codeann}{\textbf{wgmma.wait\_group}} 0; st.v2 [C],\{d0,d1\};}
   \end{minipage}}\par\vspace{2.0pt}
 
@@ -206,18 +206,18 @@ Coding agents write working kernels for mainstream GPUs but fail on emerging acc
     \crule{1}{hlone}{steponecol}{sA[r*8+(c\textasciicircum(r\&7))] = *(long2*)(a + offA); // 16B load}
     \crule{2}{hltwo}{steptwocol}{sB[r*8+(c\textasciicircum(r\&7))] = *(long2*)(b + offB); // XOR LDS}
     \cplain{3}{\_\_syncthreads(); long2 ca=sA[iA], cb=sB[iB]; // 16B}
-    \crule{4}{hlthree}{stepthreecol}{acc = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca.x,cb.x,acc);}
-    \crule{5}{hlfour}{stepfourcol}{C[row*N + col] = acc[g];}
+    \crule{4}{hlthree}{stepthreecol}{d = \textcolor{codeann}{\textbf{\_\_builtin\_amdgcn\_mfma\_f32\_32x32x8f16}}(ca.x,cb.x,d,0,0,0);}
+    \crule{5}{hlfour}{stepfourcol}{C[row*N + col] = d[g];}
   \end{minipage}}\par\vspace{2.0pt}
 
   % Panel (c): Tenstorrent Blackhole (Tensix)
   \cpanelhdr{(c) Tenstorrent Tensix}{1 of 8 $32{\times}32{\times}32$ Steps (L1 CB + DST)}
   \fboxsep=1.2pt\fcolorbox{black!22}{white}{\begin{minipage}{\dimexpr\columnwidth-2.8pt\relax}
-    \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c0, 1);}
-    \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{cb\_wait\_front}}(c1, 1);}
-    \crule{3}{hlthree}{stepthreecol}{tile\_regs\_acquire(); \textcolor{codeann}{\textbf{matmul\_tiles}}(c0,c1,0,0,0,false);}
-    \crule{4}{hlfour}{stepfourcol}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0,c16);}
-    \cplain{5}{tile\_regs\_release(); \textcolor{codeann}{\textbf{cb\_push\_back}}(c16, 1);}
+    \crule{1}{hlone}{steponecol}{\textcolor{codeann}{\textbf{noc\_async\_read\_tile}}(i*Kt+k, A, get\_write\_ptr(c0)); // reader}
+    \crule{2}{hltwo}{steptwocol}{\textcolor{codeann}{\textbf{noc\_async\_read\_tile}}(k*Nt+j, B, get\_write\_ptr(c1));}
+    \cplain{3}{cb\_wait\_front(c0,1); cb\_wait\_front(c1,1); // compute}
+    \crule{4}{hlthree}{stepthreecol}{tile\_regs\_acquire(); \textcolor{codeann}{\textbf{matmul\_tiles}}(c0,c1,0,0,0,false);}
+    \crule{5}{hlfour}{stepfourcol}{tile\_regs\_commit(); tile\_regs\_wait(); \textcolor{codeann}{\textbf{pack\_tile}}(0,c16);}
   \end{minipage}}
 
   \caption{Same problem, different hardware: one tile of $C \mathrel{+}= A \times B$ with $M{=}N{=}K{=}64$ on three targets. The diagram shows the portable semantics, and panels (a)--(c) show each target's native code for steps \stepone--\stepfour{} (instruction suffixes, vector bit-casts, boilerplate, and outer loops elided).}
