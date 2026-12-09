@@ -68,29 +68,42 @@
 
 \title{Beyond the Headers: Execution-Tested Hardware Documentation for Coding Agents}
 
-\author{Yakup Budanaz}
-\affiliation{%
-  \institution{ETH Zurich}
-  \country{Switzerland}}
+\author{Yakup Koray Budanaz}
 \email{yakupkoray.budanaz@inf.ethz.ch}
+\orcid{0009-0008-7855-2290}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
 
 \author{Shriram Chandran}
-\affiliation{%
-  \institution{ETH Zurich}
-  \country{Switzerland}}
 \email{shriram.chandran@inf.ethz.ch}
+\orcid{0009-0002-2239-8534}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
 
 \author{Alexandru Calotoiu}
-\affiliation{%
-  \institution{ETH Zurich}
-  \country{Switzerland}}
 \email{alexandru.calotoiu@inf.ethz.ch}
+\orcid{0000-0001-9095-9108}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
 
 \author{Torsten Hoefler}
-\affiliation{%
-  \institution{ETH Zurich}
-  \country{Switzerland}}
 \email{torsten.hoefler@inf.ethz.ch}
+\orcid{0000-0002-1333-9797}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
 
 \begin{abstract}
 Coding agents write working kernels for mainstream GPUs but fail on emerging accelerators, where public native code is scarce and vendor manuals omit runtime contracts. Because retraining per architecture does not scale and models differ sharply in what their weights already know about a target, agents need a way to diagnose missing hardware knowledge and supply it at inference time. We present the \textbf{Hardware Awareness Benchmark (HAB)}, 17 execution-free questions that measure a model's target knowledge before synthesis, and \textbf{Alloy}, a catalog of execution-tested kernel primitives delivered either appended to vendor manuals or via an interactive lookup tool that replaces them. Across 17 model--target pairs, unassisted HAB scores track matrix pass rates without target execution (Spearman $\rho = 0.62$), and all four pairs that score $\ge 95\%$ go on to pass 100\% of unassisted GPU matrix tasks. On two RISC-V many-PE accelerators, raw vendor manuals answer none of the execution-only contract questions, whereas Alloy supplies the missing rules and lifts the share of Kimi~K3.1's GEMM and Dual-GEMM kernels on the RISC-V research accelerator that are correct and run at least 80\% as fast as the best-known implementation from 5\% to 55\%. Verified content drives this jump rather than the tool wrapper: appended static primitives match interactive lookup in speed, while interactive lookup cuts Kimi~K3.1's weighted token cost per passing kernel by $4.9\times$ over the appended catalog on matrix kernels and $12.1\times$ over vendor manuals on the research accelerator's matrix and attention kernels. Hardware documentation for coding agents should therefore be organized around reusable, execution-tested primitives and delivered according to what the agent already knows.
